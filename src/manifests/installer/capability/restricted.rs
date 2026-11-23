@@ -23,6 +23,7 @@ pub enum RestrictedCapability {
     CellularDeviceIdentity,
     CellularMessaging,
     ChatSystem,
+    ChildWebContent,
     ConfirmAppClose,
     ContactsSystem,
     CortanaPermissions,
@@ -57,9 +58,19 @@ pub enum RestrictedCapability {
     InputObservation,
     InputSuppression,
     InteropServices,
+    IsolatedWin32AccessToPublisherDirectory,
+    IsolatedWin32DotNetBreadcrumbStore,
+    IsolatedWin32Print,
+    IsolatedWin32ProfilesRootMinimal,
+    IsolatedWin32PromptForAccess,
+    IsolatedWin32ShellExtensionContextMenu,
+    IsolatedWin32SysTrayIcon,
+    IsolatedWin32UserProfileMinimal,
+    IsolatedWin32VolumeRootMinimal,
     LocalSystemServices,
     LocationHistory,
     LocationSystem,
+    LpacMedia,
     ModifiableApp,
     NetworkConnectionManagerProvisioning,
     NetworkDataPlanProvisioning,
@@ -140,6 +151,7 @@ impl RestrictedCapability {
             Self::CellularDeviceIdentity => "cellularDeviceIdentity",
             Self::CellularMessaging => "cellularMessaging",
             Self::ChatSystem => "chatSystem",
+            Self::ChildWebContent => "childWebContent",
             Self::ConfirmAppClose => "confirmAppClose",
             Self::ContactsSystem => "contactsSystem",
             Self::CortanaPermissions => "cortanaPermissions",
@@ -174,9 +186,23 @@ impl RestrictedCapability {
             Self::InputObservation => "inputObservation",
             Self::InputSuppression => "inputSuppression",
             Self::InteropServices => "interopServices",
+            Self::IsolatedWin32AccessToPublisherDirectory => {
+                "isolatedWin32-accessToPublisherDirectory"
+            }
+            Self::IsolatedWin32DotNetBreadcrumbStore => "isolatedWin32-dotNetBreadcrumbStore",
+            Self::IsolatedWin32Print => "isolatedWin32-print",
+            Self::IsolatedWin32ProfilesRootMinimal => "isolatedWin32-profilesRootMinimal",
+            Self::IsolatedWin32PromptForAccess => "isolatedWin32-promptForAccess",
+            Self::IsolatedWin32ShellExtensionContextMenu => {
+                "isolatedWin32-shellExtensionContextMenu"
+            }
+            Self::IsolatedWin32SysTrayIcon => "isolatedWin32-sysTrayIcon",
+            Self::IsolatedWin32UserProfileMinimal => "isolatedWin32-userProfileMinimal",
+            Self::IsolatedWin32VolumeRootMinimal => "isolatedWin32-volumeRootMinimal",
             Self::LocalSystemServices => "localSystemServices",
             Self::LocationHistory => "locationHistory",
             Self::LocationSystem => "locationSystem",
+            Self::LpacMedia => "lpacMedia",
             Self::ModifiableApp => "modifiableApp",
             Self::NetworkConnectionManagerProvisioning => "networkConnectionManagerProvisioning",
             Self::NetworkDataPlanProvisioning => "networkDataPlanProvisioning",
@@ -266,6 +292,7 @@ impl FromStr for RestrictedCapability {
             "cellularDeviceIdentity" => Ok(Self::CellularDeviceIdentity),
             "cellularMessaging" => Ok(Self::CellularMessaging),
             "chatSystem" => Ok(Self::ChatSystem),
+            "childWebContent" => Ok(Self::ChildWebContent),
             "confirmAppClose" => Ok(Self::ConfirmAppClose),
             "contactsSystem" => Ok(Self::ContactsSystem),
             "cortanaPermissions" => Ok(Self::CortanaPermissions),
@@ -300,9 +327,23 @@ impl FromStr for RestrictedCapability {
             "inputObservation" => Ok(Self::InputObservation),
             "inputSuppression" => Ok(Self::InputSuppression),
             "interopServices" => Ok(Self::InteropServices),
+            "isolatedWin32-accessToPublisherDirectory" => {
+                Ok(Self::IsolatedWin32AccessToPublisherDirectory)
+            }
+            "isolatedWin32-dotNetBreadcrumbStore" => Ok(Self::IsolatedWin32DotNetBreadcrumbStore),
+            "isolatedWin32-print" => Ok(Self::IsolatedWin32Print),
+            "isolatedWin32-profilesRootMinimal" => Ok(Self::IsolatedWin32ProfilesRootMinimal),
+            "isolatedWin32-promptForAccess" => Ok(Self::IsolatedWin32PromptForAccess),
+            "isolatedWin32-shellExtensionContextMenu" => {
+                Ok(Self::IsolatedWin32ShellExtensionContextMenu)
+            }
+            "isolatedWin32-sysTrayIcon" => Ok(Self::IsolatedWin32SysTrayIcon),
+            "isolatedWin32-userProfileMinimal" => Ok(Self::IsolatedWin32UserProfileMinimal),
+            "isolatedWin32-volumeRootMinimal" => Ok(Self::IsolatedWin32VolumeRootMinimal),
             "localSystemServices" => Ok(Self::LocalSystemServices),
             "locationHistory" => Ok(Self::LocationHistory),
             "locationSystem" => Ok(Self::LocationSystem),
+            "lpacMedia" => Ok(Self::LpacMedia),
             "modifiableApp" => Ok(Self::ModifiableApp),
             "networkConnectionManagerProvisioning" => {
                 Ok(Self::NetworkConnectionManagerProvisioning)
@@ -513,11 +554,24 @@ mod tests {
     #[case("localSystemServices")]
     #[case("backgroundSpatialPerception")]
     #[case("uiAccess")]
+    #[case("childWebContent")]
+    #[case("isolatedWin32-accessToPublisherDirectory")]
+    #[case("isolatedWin32-dotNetBreadcrumbStore")]
+    #[case("isolatedWin32-print")]
+    #[case("isolatedWin32-profilesRootMinimal")]
+    #[case("isolatedWin32-promptForAccess")]
+    #[case("isolatedWin32-shellExtensionContextMenu")]
+    #[case("isolatedWin32-sysTrayIcon")]
+    #[case("isolatedWin32-userProfileMinimal")]
+    #[case("isolatedWin32-volumeRootMinimal")]
+    #[case("lpacMedia")]
     fn valid_restricted_capability(#[case] restricted_capability: &str) {
-        assert!(
+        assert_eq!(
             restricted_capability
                 .parse::<RestrictedCapability>()
-                .is_ok()
+                .unwrap()
+                .as_str(),
+            restricted_capability,
         );
     }
 

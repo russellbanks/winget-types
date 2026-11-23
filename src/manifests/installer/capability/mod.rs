@@ -14,6 +14,8 @@ pub enum Capability {
     BackgroundMediaPlayback,
     BlockedChatMessages,
     Bluetooth,
+    BluetoothGenericAttributeProfile,
+    BluetoothRfcomm,
     Chat,
     CodeGeneration,
     Contacts,
@@ -32,6 +34,7 @@ pub enum Capability {
     Microphone,
     MusicLibrary,
     Objects3D,
+    OfflineMapsManagement,
     Optical,
     PhoneCall,
     PhoneCallHistoryPublic,
@@ -45,6 +48,7 @@ pub enum Capability {
     RemovableStorage,
     SerialCommunication,
     SpatialPerception,
+    SystemAiModels,
     SystemManagement,
     Usb,
     UserAccountInformation,
@@ -68,6 +72,8 @@ impl Capability {
             Self::BackgroundMediaPlayback => "backgroundMediaPlayback",
             Self::BlockedChatMessages => "blockedChatMessages",
             Self::Bluetooth => "bluetooth",
+            Self::BluetoothGenericAttributeProfile => "bluetooth.genericAttributeProfile",
+            Self::BluetoothRfcomm => "bluetooth.rfcomm",
             Self::Chat => "chat",
             Self::CodeGeneration => "codeGeneration",
             Self::Contacts => "contacts",
@@ -86,6 +92,7 @@ impl Capability {
             Self::Microphone => "microphone",
             Self::MusicLibrary => "musicLibrary",
             Self::Objects3D => "objects3D",
+            Self::OfflineMapsManagement => "offlineMapsManagement",
             Self::Optical => "optical",
             Self::PhoneCall => "phoneCall",
             Self::PhoneCallHistoryPublic => "phoneCallHistoryPublic",
@@ -99,6 +106,7 @@ impl Capability {
             Self::RemovableStorage => "removableStorage",
             Self::SerialCommunication => "serialcommunication",
             Self::SpatialPerception => "spatialPerception",
+            Self::SystemAiModels => "systemAIModels",
             Self::SystemManagement => "systemManagement",
             Self::Usb => "usb",
             Self::UserAccountInformation => "userAccountInformation",
@@ -153,6 +161,8 @@ impl FromStr for Capability {
             "backgroundMediaPlayback" => Ok(Self::BackgroundMediaPlayback),
             "blockedChatMessages" => Ok(Self::BlockedChatMessages),
             "bluetooth" => Ok(Self::Bluetooth),
+            "bluetooth.genericAttributeProfile" => Ok(Self::BluetoothGenericAttributeProfile),
+            "bluetooth.rfcomm" => Ok(Self::BluetoothRfcomm),
             "chat" => Ok(Self::Chat),
             "codeGeneration" => Ok(Self::CodeGeneration),
             "contacts" => Ok(Self::Contacts),
@@ -171,6 +181,7 @@ impl FromStr for Capability {
             "microphone" => Ok(Self::Microphone),
             "musicLibrary" => Ok(Self::MusicLibrary),
             "objects3D" => Ok(Self::Objects3D),
+            "offlineMapsManagement" => Ok(Self::OfflineMapsManagement),
             "optical" => Ok(Self::Optical),
             "phoneCall" => Ok(Self::PhoneCall),
             "phoneCallHistoryPublic" => Ok(Self::PhoneCallHistoryPublic),
@@ -184,6 +195,7 @@ impl FromStr for Capability {
             "removableStorage" => Ok(Self::RemovableStorage),
             "serialcommunication" => Ok(Self::SerialCommunication),
             "spatialPerception" => Ok(Self::SpatialPerception),
+            "systemAIModels" => Ok(Self::SystemAiModels),
             "systemManagement" => Ok(Self::SystemManagement),
             "usb" => Ok(Self::Usb),
             "userAccountInformation" => Ok(Self::UserAccountInformation),
@@ -268,10 +280,12 @@ mod tests {
     #[case("recordedCallsFolder")]
     #[case("userAccountInformation")]
     #[case("objects3D")]
+    #[case("offlineMapsManagement")]
     #[case("chat")]
     #[case("blockedChatMessages")]
     #[case("lowLevelDevices")]
     #[case("systemManagement")]
+    #[case("systemAIModels")]
     #[case("backgroundMediaPlayback")]
     #[case("remoteSystem")]
     #[case("spatialPerception")]
@@ -282,7 +296,10 @@ mod tests {
     #[case("userDataTasks")]
     #[case("userNotificationListener")]
     fn valid_general_capability(#[case] capability: &str) {
-        assert!(capability.parse::<Capability>().is_ok());
+        assert_eq!(
+            capability.parse::<Capability>().unwrap().as_str(),
+            capability
+        );
     }
 
     #[rstest]
@@ -294,6 +311,8 @@ mod tests {
     #[case("humaninterfacedevice")]
     #[case("pointOfService")]
     #[case("bluetooth")]
+    #[case("bluetooth.genericAttributeProfile")]
+    #[case("bluetooth.rfcomm")]
     #[case("wiFiControl")]
     #[case("radios")]
     #[case("optical")]
@@ -303,7 +322,10 @@ mod tests {
     #[case("gazeInput")]
     #[case("lowLevel")]
     fn valid_device_capability(#[case] capability: &str) {
-        assert!(capability.parse::<Capability>().is_ok());
+        assert_eq!(
+            capability.parse::<Capability>().unwrap().as_str(),
+            capability
+        );
     }
 
     #[test]
