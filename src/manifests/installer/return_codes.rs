@@ -287,6 +287,9 @@ impl<'de> serde::Deserialize<'de> for ReturnCodes {
 #[cfg(test)]
 mod tests {
     #[cfg(feature = "serde")]
+    use alloc::string::ToString;
+
+    #[cfg(feature = "serde")]
     use indoc::indoc;
     #[cfg(feature = "serde")]
     use rstest::rstest;
