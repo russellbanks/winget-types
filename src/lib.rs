@@ -14,6 +14,7 @@ pub mod version;
 
 #[cfg(feature = "std")]
 pub use camino;
+pub use compact_str;
 pub use icu_locale;
 pub use manifest::Manifest;
 pub use manifest_type::{ManifestType, ManifestTypeWithLocale};

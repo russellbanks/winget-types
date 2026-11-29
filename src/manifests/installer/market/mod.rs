@@ -1,6 +1,5 @@
 use core::{borrow::Borrow, fmt, str::FromStr};
 
-use compact_str::CompactString;
 use heapless::String;
 pub use markets::{Markets, MarketsError};
 use thiserror::Error;
@@ -8,8 +7,7 @@ use thiserror::Error;
 mod markets;
 
 #[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
-#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(feature = "serde", serde(try_from = "CompactString"))]
+#[cfg_attr(feature = "serde", derive(serde::Serialize))]
 #[repr(transparent)]
 pub struct Market(String<2>);
 
@@ -110,11 +108,13 @@ impl FromStr for Market {
     }
 }
 
-impl TryFrom<CompactString> for Market {
-    type Error = MarketError;
-
+#[cfg(feature = "serde")]
+impl<'de> serde::Deserialize<'de> for Market {
     #[inline]
-    fn try_from(value: CompactString) -> Result<Self, Self::Error> {
-        Self::new(value)
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        crate::utils::deserialize_from_str(deserializer)
     }
 }
