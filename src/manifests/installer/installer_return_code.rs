@@ -521,6 +521,8 @@ impl<'de> serde::Deserialize<'de> for InstallerReturnCode {
 
 #[cfg(test)]
 mod tests {
+    #[cfg(feature = "serde")]
+    use alloc::string::ToString;
     use core::num::IntErrorKind;
     #[cfg(feature = "serde")]
     use core::num::NonZeroU32;
