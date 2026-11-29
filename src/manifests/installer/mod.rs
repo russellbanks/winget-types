@@ -21,6 +21,7 @@ mod nested;
 mod platform;
 mod protocol;
 mod repair_behavior;
+mod return_codes;
 mod return_response;
 mod scope;
 pub mod switches;
@@ -58,6 +59,7 @@ pub use package_family_name::PackageFamilyName;
 pub use platform::{Platform, PlatformParseError};
 pub use protocol::{Protocol, ProtocolError};
 pub use repair_behavior::RepairBehavior;
+pub use return_codes::{DuplicateReturnCodeError, ReturnCodes};
 pub use return_response::ReturnResponse;
 pub use scope::{Scope, ScopeParseError};
 pub use switches::Switches;
@@ -219,23 +221,10 @@ pub struct InstallerManifest {
     )]
     pub switches: Switches,
 
-    /// Any status codes returned by the installer representing a success condition other than zero.
-    #[cfg_attr(
-        feature = "serde",
-        serde(
-            rename = "InstallerSuccessCodes",
-            skip_serializing_if = "BTreeSet::is_empty",
-            default
-        )
-    )]
-    pub success_codes: BTreeSet<InstallerSuccessCode>,
-
-    /// Any status codes returned by the installer representing a condition other than zero.
-    #[cfg_attr(
-        feature = "serde",
-        serde(skip_serializing_if = "BTreeSet::is_empty", default)
-    )]
-    pub expected_return_codes: BTreeSet<ExpectedReturnCode>,
+    /// Any status codes returned by the installer representing a success condition other than
+    /// zero, and any other status codes with the response WinGet should give for them.
+    #[cfg_attr(feature = "serde", serde(flatten))]
+    pub return_codes: ReturnCodes,
 
     /// What the Windows Package Manager should do regarding the currently installed package during
     /// a package upgrade.
@@ -490,8 +479,7 @@ impl Default for InstallerManifest {
             scope: None,
             install_modes: InstallModes::default(),
             switches: Switches::default(),
-            success_codes: BTreeSet::default(),
-            expected_return_codes: BTreeSet::default(),
+            return_codes: ReturnCodes::new(),
             upgrade_behavior: None,
             commands: BTreeSet::default(),
             protocols: BTreeSet::default(),
@@ -611,8 +599,8 @@ impl InstallerManifest {
             switches.upgrade,
             switches.custom,
             switches.repair,
-            success_codes,
-            expected_return_codes,
+            return_codes.success,
+            return_codes.expected,
             upgrade_behavior,
             commands,
             protocols,
@@ -765,23 +753,10 @@ pub struct Installer {
     )]
     pub switches: Switches,
 
-    /// Any status codes returned by the installer representing a success condition other than zero.
-    #[cfg_attr(
-        feature = "serde",
-        serde(
-            rename = "InstallerSuccessCodes",
-            skip_serializing_if = "BTreeSet::is_empty",
-            default
-        )
-    )]
-    pub success_codes: BTreeSet<InstallerSuccessCode>,
-
-    /// Any status codes returned by the installer representing a condition other than zero.
-    #[cfg_attr(
-        feature = "serde",
-        serde(skip_serializing_if = "BTreeSet::is_empty", default)
-    )]
-    pub expected_return_codes: BTreeSet<ExpectedReturnCode>,
+    /// Any status codes returned by the installer representing a success condition other than
+    /// zero, and any other status codes with the response WinGet should give for them.
+    #[cfg_attr(feature = "serde", serde(flatten))]
+    pub return_codes: ReturnCodes,
 
     /// What the Windows Package Manager should do regarding the currently installed package during
     /// a package upgrade.
@@ -1064,8 +1039,8 @@ impl Installer {
             nested_installer_files,
             scope,
             install_modes,
-            success_codes,
-            expected_return_codes,
+            return_codes.success,
+            return_codes.expected,
             upgrade_behavior,
             commands,
             protocols,
@@ -1276,5 +1251,54 @@ mod tests {
                 ..InstallerManifest::default()
             }
         )
+    }
+
+    #[test]
+    fn optimize_moves_return_code_lists_separately() {
+        use crate::installer::{
+            ExpectedReturnCode, InstallerReturnCode, ReturnCodes, ReturnResponse,
+        };
+
+        let success = InstallerReturnCode::new(3010).unwrap();
+        let expected = ExpectedReturnCode::new(
+            InstallerReturnCode::new(1618).unwrap(),
+            ReturnResponse::InstallInProgress,
+        );
+
+        // The root's success codes apply to both installers, but only the second installer has
+        // expected return codes of its own.
+        let mut manifest = InstallerManifest {
+            return_codes: ReturnCodes::try_new([success], []).unwrap(),
+            installers: vec![
+                Installer {
+                    architecture: Architecture::X86,
+                    ..Installer::default()
+                },
+                Installer {
+                    architecture: Architecture::X64,
+                    return_codes: ReturnCodes::try_new([], [expected.clone()]).unwrap(),
+                    ..Installer::default()
+                },
+            ],
+            ..InstallerManifest::default()
+        };
+
+        manifest.optimize();
+
+        assert_eq!(
+            manifest.return_codes,
+            ReturnCodes::try_new([success], []).unwrap()
+        );
+        assert_eq!(
+            manifest
+                .installers
+                .iter()
+                .map(|installer| installer.return_codes.clone())
+                .collect::<vec::Vec<_>>(),
+            [
+                ReturnCodes::new(),
+                ReturnCodes::try_new([], [expected]).unwrap()
+            ]
+        );
     }
 }
