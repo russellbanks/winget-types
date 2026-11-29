@@ -1,6 +1,5 @@
 use core::{fmt, str::FromStr};
 
-use compact_str::CompactString;
 use heapless::String;
 use sha2::{Sha256, digest::Output};
 use thiserror::Error;
@@ -10,8 +9,7 @@ const SHA256_LEN: usize = 256 / 0xF_u8.count_ones() as usize;
 
 /// A SHA-256 hash as 64 uppercase hexadecimal characters.
 #[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
-#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(feature = "serde", serde(try_from = "CompactString"))]
+#[cfg_attr(feature = "serde", derive(serde::Serialize))]
 pub struct Sha256String(String<SHA256_LEN>);
 
 #[derive(Debug, Error, Eq, PartialEq)]
@@ -169,12 +167,14 @@ impl FromStr for Sha256String {
     }
 }
 
-impl TryFrom<CompactString> for Sha256String {
-    type Error = Sha256StringError;
-
+#[cfg(feature = "serde")]
+impl<'de> serde::Deserialize<'de> for Sha256String {
     #[inline]
-    fn try_from(value: CompactString) -> Result<Self, Self::Error> {
-        Self::new(value)
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        crate::utils::deserialize_from_str(deserializer)
     }
 }
 

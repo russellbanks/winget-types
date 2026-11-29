@@ -12,7 +12,6 @@ use core::{
     str::FromStr,
 };
 
-use compact_str::CompactString;
 pub use copyright_url::CopyrightUrl;
 pub use license_url::LicenseUrl;
 pub use package_url::PackageUrl;
@@ -28,8 +27,7 @@ use url::{ParseError, Url};
 /// the URL, such as `%2F` (`/`), `%3F` (`?`), `%23` (`#`), `%25` (`%`) or `%20` (space), are kept.
 /// The query and fragment are left as they are.
 #[derive(Clone, Debug, Eq, PartialEq, PartialOrd, Ord, Hash)]
-#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(feature = "serde", serde(try_from = "CompactString"))]
+#[cfg_attr(feature = "serde", derive(serde::Serialize))]
 pub struct DecodedUrl(Url);
 
 /// Returns true if a byte means the same thing in a URL path whether it is percent-encoded or not.
@@ -155,12 +153,14 @@ impl FromStr for DecodedUrl {
     }
 }
 
-impl TryFrom<CompactString> for DecodedUrl {
-    type Error = ParseError;
-
+#[cfg(feature = "serde")]
+impl<'de> serde::Deserialize<'de> for DecodedUrl {
     #[inline]
-    fn try_from(value: CompactString) -> Result<Self, Self::Error> {
-        value.parse()
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        crate::utils::deserialize_from_str(deserializer)
     }
 }
 
