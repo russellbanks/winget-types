@@ -65,7 +65,7 @@ fn multi_installer_manifest() {
     let manifest = round_trip::<InstallerManifest>(INSTALLER_MULTI);
 
     assert_eq!(manifest.installers.len(), 2);
-    assert_eq!(manifest.expected_return_codes.len(), 2);
+    assert_eq!(manifest.return_codes.expected_return_codes().len(), 2);
     assert_eq!(
         manifest
             .installers
@@ -124,6 +124,33 @@ fn schema_urls_match_manifest_version() {
         assert!(
             schema.ends_with(&format!(".{version}.schema.json")),
             "{schema} does not match manifest version {version}"
+        );
+    }
+}
+
+#[test]
+fn duplicate_return_codes_are_rejected() {
+    let fixture = INSTALLER_MULTI.replace("\r\n", "\n");
+
+    // A root success code that is also a root expected return code
+    let root = fixture.replace(
+        "InstallerSuccessCodes:\n- 3010",
+        "InstallerSuccessCodes:\n- 1618",
+    );
+
+    // An installer's own success code that is also its own expected return code
+    let installer = fixture.replace(
+        "  Scope: user\n",
+        "  Scope: user\n  InstallerSuccessCodes:\n  - 5\n  ExpectedReturnCodes:\n  - InstallerReturnCode: 5\n    ReturnResponse: custom\n",
+    );
+
+    for manifest in [root, installer] {
+        let error = serde_yaml::from_str::<InstallerManifest>(&manifest).unwrap_err();
+        assert!(
+            error
+                .to_string()
+                .contains("Duplicate installer return code"),
+            "{error}"
         );
     }
 }
