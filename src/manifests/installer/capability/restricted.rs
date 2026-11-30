@@ -1,8 +1,14 @@
 use core::{fmt, str::FromStr};
 
-use super::CapabilityError;
+use super::{CapabilityError, UnknownCapability};
 
-#[derive(Copy, Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+/// A restricted capability declared by an MSIX or AppX package.
+///
+/// Restricted capabilities that aren't named variants, such as custom capabilities or
+/// capabilities added to Windows after this version of the crate, parse as
+/// [`RestrictedCapability::Unknown`].
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum RestrictedCapability {
     AccessoryManager,
     AllAppMods,
@@ -116,6 +122,8 @@ pub enum RestrictedCapability {
     UserSystemId,
     WalletSystem,
     XboxAccessoryManagement,
+    /// A restricted capability without a named variant, such as a custom capability.
+    Unknown(UnknownCapability),
 }
 
 impl AsRef<str> for RestrictedCapability {
@@ -126,11 +134,12 @@ impl AsRef<str> for RestrictedCapability {
 }
 
 impl RestrictedCapability {
+    /// The maximum length of a restricted capability, in characters.
     pub const MAX_LEN: usize = 40;
 
     #[expect(clippy::too_many_lines, reason = "Necessary for an exhaustive match")]
     #[must_use]
-    pub const fn as_str(self) -> &'static str {
+    pub fn as_str(&self) -> &str {
         match self {
             Self::AccessoryManager => "accessoryManager",
             Self::AllAppMods => "allAppMods",
@@ -250,6 +259,7 @@ impl RestrictedCapability {
             Self::UserSystemId => "userSystemId",
             Self::WalletSystem => "walletSystem",
             Self::XboxAccessoryManagement => "xboxAccessoryManagement",
+            Self::Unknown(unknown) => unknown.as_str(),
         }
     }
 }
@@ -268,10 +278,6 @@ impl FromStr for RestrictedCapability {
         reason = "Necessary for an exhaustive from_str"
     )]
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        if s.is_empty() {
-            return Err(Self::Err::Empty);
-        }
-
         match s {
             "accessoryManager" => Ok(Self::AccessoryManager),
             "allAppMods" => Ok(Self::AllAppMods),
@@ -393,10 +399,7 @@ impl FromStr for RestrictedCapability {
             "userSystemId" => Ok(Self::UserSystemId),
             "walletSystem" => Ok(Self::WalletSystem),
             "xboxAccessoryManagement" => Ok(Self::XboxAccessoryManagement),
-            _ => Err(Self::Err::Unknown(
-                s.parse::<heapless::String<{ Self::MAX_LEN }>>()
-                    .map_err(|_| Self::Err::TooLong(s.len()))?,
-            )),
+            _ => UnknownCapability::new(s).map(Self::Unknown),
         }
     }
 }
@@ -566,13 +569,11 @@ mod tests {
     #[case("isolatedWin32-volumeRootMinimal")]
     #[case("lpacMedia")]
     fn valid_restricted_capability(#[case] restricted_capability: &str) {
-        assert_eq!(
-            restricted_capability
-                .parse::<RestrictedCapability>()
-                .unwrap()
-                .as_str(),
-            restricted_capability,
-        );
+        let parsed = restricted_capability
+            .parse::<RestrictedCapability>()
+            .unwrap();
+        assert!(!matches!(parsed, RestrictedCapability::Unknown(_)));
+        assert_eq!(parsed.as_str(), restricted_capability);
     }
 
     #[test]
@@ -580,6 +581,45 @@ mod tests {
         assert_eq!(
             "".parse::<RestrictedCapability>().err(),
             Some(CapabilityError::Empty)
+        );
+    }
+
+    #[rstest]
+    #[case("Contoso.customCapability_8wekyb3d8bbwe")]
+    #[case("futureRestrictedCapability")]
+    // A general capability is unknown to `RestrictedCapability`
+    #[case("internetClient")]
+    fn unknown_restricted_capability_is_preserved(#[case] restricted_capability: &str) {
+        let parsed = restricted_capability
+            .parse::<RestrictedCapability>()
+            .unwrap();
+        assert!(matches!(
+            &parsed,
+            RestrictedCapability::Unknown(unknown) if unknown.as_str() == restricted_capability
+        ));
+        assert_eq!(parsed.as_str(), restricted_capability);
+    }
+
+    #[test]
+    fn restricted_length_limit() {
+        let max = "a".repeat(RestrictedCapability::MAX_LEN);
+        assert_eq!(max.parse::<RestrictedCapability>().unwrap().as_str(), max);
+
+        let too_long = "a".repeat(RestrictedCapability::MAX_LEN + 1);
+        assert_eq!(
+            too_long.parse::<RestrictedCapability>().err(),
+            Some(CapabilityError::TooLong(RestrictedCapability::MAX_LEN + 1))
+        );
+    }
+
+    #[rstest]
+    #[case("caf\u{e9}", '\u{e9}')]
+    #[case("run full trust", ' ')]
+    #[case("isolatedWin32:print", ':')]
+    fn restricted_disallowed_character(#[case] restricted_capability: &str, #[case] invalid: char) {
+        assert_eq!(
+            restricted_capability.parse::<RestrictedCapability>().err(),
+            Some(CapabilityError::InvalidCharacter(invalid))
         );
     }
 }

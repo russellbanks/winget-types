@@ -34,7 +34,7 @@ use alloc::{collections::BTreeSet, string::String, vec::Vec};
 pub use apps_and_features_entries::{AppsAndFeaturesEntries, AppsAndFeaturesEntry};
 pub use architecture::{Architecture, ParseArchitectureError};
 pub use authentication::Authentication;
-pub use capability::{Capability, CapabilityError, RestrictedCapability};
+pub use capability::{Capability, CapabilityError, RestrictedCapability, UnknownCapability};
 pub use channel::{Channel, ChannelError};
 pub use command::{Command, CommandError};
 pub use dependencies::{Dependencies, PackageDependency};
