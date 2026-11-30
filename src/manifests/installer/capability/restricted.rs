@@ -601,15 +601,25 @@ mod tests {
     }
 
     #[test]
-    fn restricted_length_is_counted_in_characters() {
-        // 40 characters, 80 bytes
-        let max = "é".repeat(RestrictedCapability::MAX_LEN);
+    fn restricted_length_limit() {
+        let max = "a".repeat(RestrictedCapability::MAX_LEN);
         assert_eq!(max.parse::<RestrictedCapability>().unwrap().as_str(), max);
 
-        let too_long = "é".repeat(RestrictedCapability::MAX_LEN + 1);
+        let too_long = "a".repeat(RestrictedCapability::MAX_LEN + 1);
         assert_eq!(
             too_long.parse::<RestrictedCapability>().err(),
             Some(CapabilityError::TooLong(RestrictedCapability::MAX_LEN + 1))
+        );
+    }
+
+    #[rstest]
+    #[case("caf\u{e9}", '\u{e9}')]
+    #[case("run full trust", ' ')]
+    #[case("isolatedWin32:print", ':')]
+    fn restricted_disallowed_character(#[case] restricted_capability: &str, #[case] invalid: char) {
+        assert_eq!(
+            restricted_capability.parse::<RestrictedCapability>().err(),
+            Some(CapabilityError::InvalidCharacter(invalid))
         );
     }
 }

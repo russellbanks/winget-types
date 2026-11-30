@@ -2,7 +2,7 @@ mod restricted;
 
 use core::{fmt, str::FromStr};
 
-use compact_str::CompactString;
+use heapless::String;
 pub use restricted::RestrictedCapability;
 use thiserror::Error;
 
@@ -135,24 +135,33 @@ impl Capability {
 /// capabilities added to Windows after this version of the crate.
 ///
 /// It can only be created by parsing a [`Capability`] or [`RestrictedCapability`], so it is never
-/// empty, never longer than 40 characters, and never the name of a named variant of the enum it
-/// was parsed as.
+/// empty, never longer than 40 characters, only contains ASCII letters, digits, `-`, `_` and `.`,
+/// and is never the name of a named variant of the enum it was parsed as.
+///
+/// Those are the only characters that the AppxManifest schemas allow in a general, device,
+/// restricted or custom capability name.
 #[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
-pub struct UnknownCapability(CompactString);
+pub struct UnknownCapability(String<{ Capability::MAX_LEN }>);
 
 impl UnknownCapability {
-    /// Validates the length of a capability that didn't match a named variant.
+    /// Validates a capability that didn't match a named variant.
     fn new(capability: &str) -> Result<Self, CapabilityError> {
         if capability.is_empty() {
             return Err(CapabilityError::Empty);
         }
 
-        let len = capability.chars().count();
-        if len > Capability::MAX_LEN {
-            return Err(CapabilityError::TooLong(len));
+        if let Some(invalid) = capability
+            .chars()
+            .find(|&char| !(char.is_ascii_alphanumeric() || matches!(char, '-' | '_' | '.')))
+        {
+            return Err(CapabilityError::InvalidCharacter(invalid));
         }
 
-        Ok(Self(CompactString::from(capability)))
+        // Every character is ASCII at this point, so the byte length is the character length
+        capability
+            .parse::<String<{ Capability::MAX_LEN }>>()
+            .map(Self)
+            .map_err(|_| CapabilityError::TooLong(capability.len()))
     }
 
     #[must_use]
@@ -197,6 +206,10 @@ pub enum CapabilityError {
         Capability::MAX_LEN
     )]
     TooLong(usize),
+    #[error(
+        "Capability must only contain ASCII letters, digits, '-', '_' and '.' but contains {_0:?}"
+    )]
+    InvalidCharacter(char),
 }
 
 impl FromStr for Capability {
@@ -380,6 +393,9 @@ mod tests {
     #[rstest]
     #[case("Contoso.customCapability_8wekyb3d8bbwe")]
     #[case("futureCapability")]
+    #[case("isolatedWin32-futureCapability")]
+    // Device capabilities can be GUIDs
+    #[case("0a1b2c3d-0000-1111-2222-333344445555")]
     // A restricted capability is unknown to `Capability`
     #[case("runFullTrust")]
     fn unknown_capability_is_preserved(#[case] capability: &str) {
@@ -390,15 +406,28 @@ mod tests {
     }
 
     #[test]
-    fn length_is_counted_in_characters() {
-        // 40 characters, 80 bytes
-        let max = "é".repeat(Capability::MAX_LEN);
+    fn length_limit() {
+        let max = "a".repeat(Capability::MAX_LEN);
         assert_eq!(max.parse::<Capability>().unwrap().as_str(), max);
 
-        let too_long = "é".repeat(Capability::MAX_LEN + 1);
+        let too_long = "a".repeat(Capability::MAX_LEN + 1);
         assert_eq!(
             too_long.parse::<Capability>().err(),
             Some(CapabilityError::TooLong(Capability::MAX_LEN + 1))
+        );
+    }
+
+    #[rstest]
+    #[case("caf\u{e9}", '\u{e9}')]
+    // 13 characters but 39 bytes, so it fits in the buffer and must be rejected by character
+    #[case(&"\u{4e2d}".repeat(13), '\u{4e2d}')]
+    #[case("internet client", ' ')]
+    #[case("Contoso/capability", '/')]
+    #[case("capability@contoso", '@')]
+    fn disallowed_character(#[case] capability: &str, #[case] invalid: char) {
+        assert_eq!(
+            capability.parse::<Capability>().err(),
+            Some(CapabilityError::InvalidCharacter(invalid))
         );
     }
 
