@@ -2,11 +2,16 @@ mod restricted;
 
 use core::{fmt, str::FromStr};
 
-use heapless::String;
+use compact_str::CompactString;
 pub use restricted::RestrictedCapability;
 use thiserror::Error;
 
-#[derive(Copy, Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+/// A capability declared by an MSIX or AppX package.
+///
+/// Capabilities that aren't named variants, such as custom capabilities or capabilities added to
+/// Windows after this version of the crate, parse as [`Capability::Unknown`].
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[non_exhaustive]
 pub enum Capability {
     Activity,
     AllJoyn,
@@ -58,13 +63,16 @@ pub enum Capability {
     VoipCall,
     Webcam,
     WiFiControl,
+    /// A capability without a named variant, such as a custom capability.
+    Unknown(UnknownCapability),
 }
 
 impl Capability {
+    /// The maximum length of a capability, in characters.
     pub const MAX_LEN: usize = 40;
 
     #[must_use]
-    pub const fn as_str(self) -> &'static str {
+    pub fn as_str(&self) -> &str {
         match self {
             Self::Activity => "activity",
             Self::AllJoyn => "allJoyn",
@@ -116,7 +124,54 @@ impl Capability {
             Self::VoipCall => "voipCall",
             Self::Webcam => "webcam",
             Self::WiFiControl => "wiFiControl",
+            Self::Unknown(unknown) => unknown.as_str(),
         }
+    }
+}
+
+/// A capability that has no named variant in [`Capability`] or [`RestrictedCapability`].
+///
+/// This holds custom capabilities, such as `CompanyName.capabilityName_PublisherID`, and
+/// capabilities added to Windows after this version of the crate.
+///
+/// It can only be created by parsing a [`Capability`] or [`RestrictedCapability`], so it is never
+/// empty, never longer than 40 characters, and never the name of a named variant of the enum it
+/// was parsed as.
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+pub struct UnknownCapability(CompactString);
+
+impl UnknownCapability {
+    /// Validates the length of a capability that didn't match a named variant.
+    fn new(capability: &str) -> Result<Self, CapabilityError> {
+        if capability.is_empty() {
+            return Err(CapabilityError::Empty);
+        }
+
+        let len = capability.chars().count();
+        if len > Capability::MAX_LEN {
+            return Err(CapabilityError::TooLong(len));
+        }
+
+        Ok(Self(CompactString::from(capability)))
+    }
+
+    #[must_use]
+    #[inline]
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+impl AsRef<str> for UnknownCapability {
+    #[inline]
+    fn as_ref(&self) -> &str {
+        self.as_str()
+    }
+}
+
+impl fmt::Display for UnknownCapability {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        self.as_str().fmt(f)
     }
 }
 
@@ -138,22 +193,16 @@ pub enum CapabilityError {
     #[error("Capability must not be empty")]
     Empty,
     #[error(
-        "Capability must not have more than {} ASCII characters but has {_0}",
+        "Capability must not have more than {} characters but has {_0}",
         Capability::MAX_LEN
     )]
     TooLong(usize),
-    #[error(r#""{_0}" is not a known capability"#)]
-    Unknown(String<40>),
 }
 
 impl FromStr for Capability {
     type Err = CapabilityError;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        if s.is_empty() {
-            return Err(Self::Err::Empty);
-        }
-
         match s {
             "activity" => Ok(Self::Activity),
             "allJoyn" => Ok(Self::AllJoyn),
@@ -205,10 +254,7 @@ impl FromStr for Capability {
             "voipCall" => Ok(Self::VoipCall),
             "webcam" => Ok(Self::Webcam),
             "wiFiControl" => Ok(Self::WiFiControl),
-            _ => Err(Self::Err::Unknown(
-                s.parse::<String<{ Self::MAX_LEN }>>()
-                    .map_err(|_| Self::Err::TooLong(s.len()))?,
-            )),
+            _ => UnknownCapability::new(s).map(Self::Unknown),
         }
     }
 }
@@ -296,10 +342,9 @@ mod tests {
     #[case("userDataTasks")]
     #[case("userNotificationListener")]
     fn valid_general_capability(#[case] capability: &str) {
-        assert_eq!(
-            capability.parse::<Capability>().unwrap().as_str(),
-            capability
-        );
+        let parsed = capability.parse::<Capability>().unwrap();
+        assert!(!matches!(parsed, Capability::Unknown(_)));
+        assert_eq!(parsed.as_str(), capability);
     }
 
     #[rstest]
@@ -322,14 +367,49 @@ mod tests {
     #[case("gazeInput")]
     #[case("lowLevel")]
     fn valid_device_capability(#[case] capability: &str) {
-        assert_eq!(
-            capability.parse::<Capability>().unwrap().as_str(),
-            capability
-        );
+        let parsed = capability.parse::<Capability>().unwrap();
+        assert!(!matches!(parsed, Capability::Unknown(_)));
+        assert_eq!(parsed.as_str(), capability);
     }
 
     #[test]
     fn invalid_capability() {
         assert_eq!("".parse::<Capability>().err(), Some(CapabilityError::Empty));
+    }
+
+    #[rstest]
+    #[case("Contoso.customCapability_8wekyb3d8bbwe")]
+    #[case("futureCapability")]
+    // A restricted capability is unknown to `Capability`
+    #[case("runFullTrust")]
+    fn unknown_capability_is_preserved(#[case] capability: &str) {
+        let parsed = capability.parse::<Capability>().unwrap();
+        assert!(matches!(&parsed, Capability::Unknown(unknown) if unknown.as_str() == capability));
+        assert_eq!(parsed.as_str(), capability);
+        assert_eq!(alloc::format!("{parsed}"), capability);
+    }
+
+    #[test]
+    fn length_is_counted_in_characters() {
+        // 40 characters, 80 bytes
+        let max = "é".repeat(Capability::MAX_LEN);
+        assert_eq!(max.parse::<Capability>().unwrap().as_str(), max);
+
+        let too_long = "é".repeat(Capability::MAX_LEN + 1);
+        assert_eq!(
+            too_long.parse::<Capability>().err(),
+            Some(CapabilityError::TooLong(Capability::MAX_LEN + 1))
+        );
+    }
+
+    #[cfg(feature = "serde")]
+    #[test]
+    fn unknown_capability_round_trips_through_yaml() {
+        use alloc::collections::BTreeSet;
+
+        let yaml = "- internetClient\n- Contoso.customCapability_8wekyb3d8bbwe\n";
+        let capabilities = serde_yaml::from_str::<BTreeSet<Capability>>(yaml).unwrap();
+        assert!(capabilities.contains(&Capability::InternetClient));
+        assert_eq!(serde_yaml::to_string(&capabilities).unwrap(), yaml);
     }
 }
