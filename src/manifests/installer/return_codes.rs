@@ -322,10 +322,17 @@ impl<'de> serde::Deserialize<'de> for ReturnCodes {
         #[derive(serde::Deserialize)]
         #[serde(rename_all = "PascalCase")]
         struct Repr {
-            #[serde(rename = "InstallerSuccessCodes", default)]
+            #[serde(
+                rename = "InstallerSuccessCodes",
+                default,
+                deserialize_with = "crate::utils::deserialize_null_as_default"
+            )]
             success: BTreeSet<InstallerSuccessCode>,
 
-            #[serde(default)]
+            #[serde(
+                default,
+                deserialize_with = "crate::utils::deserialize_null_as_default"
+            )]
             expected_return_codes: Vec<ExpectedReturnCode>,
         }
 
