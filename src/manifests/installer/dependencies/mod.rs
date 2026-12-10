@@ -30,7 +30,11 @@ pub struct Dependencies {
     /// List of Windows feature dependencies.
     #[cfg_attr(
         feature = "serde",
-        serde(skip_serializing_if = "BTreeSet::is_empty", default)
+        serde(
+            skip_serializing_if = "BTreeSet::is_empty",
+            default,
+            deserialize_with = "crate::utils::deserialize_null_as_default"
+        )
     )]
     #[builder(default)]
     pub windows_features: BTreeSet<String>,
@@ -38,7 +42,11 @@ pub struct Dependencies {
     /// List of Windows library dependencies.
     #[cfg_attr(
         feature = "serde",
-        serde(skip_serializing_if = "BTreeSet::is_empty", default)
+        serde(
+            skip_serializing_if = "BTreeSet::is_empty",
+            default,
+            deserialize_with = "crate::utils::deserialize_null_as_default"
+        )
     )]
     #[builder(default)]
     pub windows_libraries: BTreeSet<String>,
@@ -49,7 +57,8 @@ pub struct Dependencies {
         serde(
             rename = "PackageDependencies",
             skip_serializing_if = "BTreeSet::is_empty",
-            default
+            default,
+            deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
     #[builder(default)]
@@ -61,7 +70,8 @@ pub struct Dependencies {
         serde(
             rename = "ExternalDependencies",
             skip_serializing_if = "BTreeSet::is_empty",
-            default
+            default,
+            deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
     #[builder(default)]

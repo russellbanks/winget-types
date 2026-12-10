@@ -19,7 +19,11 @@ pub struct InstallationMetadata {
     /// The files installed for the package.
     #[cfg_attr(
         feature = "serde",
-        serde(skip_serializing_if = "BTreeSet::is_empty", default)
+        serde(
+            skip_serializing_if = "BTreeSet::is_empty",
+            default,
+            deserialize_with = "crate::utils::deserialize_null_as_default"
+        )
     )]
     pub(super) files: BTreeSet<InstalledFile>,
 }

@@ -17,7 +17,11 @@ pub struct Authentication {
     /// from Entra Id secured private sources.
     #[cfg_attr(
         feature = "serde",
-        serde(skip_serializing_if = "MicrosoftEntraIdAuthenticationInfo::is_empty")
+        serde(
+            skip_serializing_if = "MicrosoftEntraIdAuthenticationInfo::is_empty",
+            default,
+            deserialize_with = "crate::utils::deserialize_null_as_default"
+        )
     )]
     pub microsoft_entra_id_authentication_info: MicrosoftEntraIdAuthenticationInfo,
 }

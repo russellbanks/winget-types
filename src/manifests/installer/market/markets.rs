@@ -388,13 +388,20 @@ impl<'de> serde::Deserialize<'de> for Markets {
                             if allowed.is_some() {
                                 return Err(serde::de::Error::duplicate_field("AllowedMarkets"));
                             }
-                            allowed = Some(map.next_value()?);
+                            // The schema allows `null` in place of the list
+                            allowed = Some(
+                                map.next_value::<Option<BTreeSet<Market>>>()?
+                                    .unwrap_or_default(),
+                            );
                         }
                         "ExcludedMarkets" => {
                             if excluded.is_some() {
                                 return Err(serde::de::Error::duplicate_field("ExcludedMarkets"));
                             }
-                            excluded = Some(map.next_value()?);
+                            excluded = Some(
+                                map.next_value::<Option<BTreeSet<Market>>>()?
+                                    .unwrap_or_default(),
+                            );
                         }
                         _ => {
                             return Err(serde::de::Error::unknown_field(

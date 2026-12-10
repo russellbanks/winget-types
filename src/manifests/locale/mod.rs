@@ -196,7 +196,11 @@ pub struct DefaultLocaleManifest {
     /// spaces.
     #[cfg_attr(
         feature = "serde",
-        serde(skip_serializing_if = "BTreeSet::is_empty", default)
+        serde(
+            skip_serializing_if = "BTreeSet::is_empty",
+            default,
+            deserialize_with = "crate::utils::deserialize_null_as_default"
+        )
     )]
     pub tags: BTreeSet<Tag>,
 
@@ -206,7 +210,11 @@ pub struct DefaultLocaleManifest {
     /// verified developer.
     #[cfg_attr(
         feature = "serde",
-        serde(skip_serializing_if = "BTreeSet::is_empty", default)
+        serde(
+            skip_serializing_if = "BTreeSet::is_empty",
+            default,
+            deserialize_with = "crate::utils::deserialize_null_as_default"
+        )
     )]
     pub agreements: BTreeSet<Agreement>,
 
@@ -229,13 +237,21 @@ pub struct DefaultLocaleManifest {
     /// Any documentation for providing software guides such as manuals and troubleshooting URLs.
     #[cfg_attr(
         feature = "serde",
-        serde(skip_serializing_if = "BTreeSet::is_empty", default)
+        serde(
+            skip_serializing_if = "BTreeSet::is_empty",
+            default,
+            deserialize_with = "crate::utils::deserialize_null_as_default"
+        )
     )]
     pub documentations: BTreeSet<Documentation>,
 
     #[cfg_attr(
         feature = "serde",
-        serde(skip_serializing_if = "BTreeSet::is_empty", default)
+        serde(
+            skip_serializing_if = "BTreeSet::is_empty",
+            default,
+            deserialize_with = "crate::utils::deserialize_null_as_default"
+        )
     )]
     pub icons: BTreeSet<Icon>,
 
@@ -461,7 +477,11 @@ pub struct LocaleManifest {
     /// spaces.
     #[cfg_attr(
         feature = "serde",
-        serde(skip_serializing_if = "BTreeSet::is_empty", default)
+        serde(
+            skip_serializing_if = "BTreeSet::is_empty",
+            default,
+            deserialize_with = "crate::utils::deserialize_null_as_default"
+        )
     )]
     pub tags: BTreeSet<Tag>,
 
@@ -471,7 +491,11 @@ pub struct LocaleManifest {
     /// verified developer.
     #[cfg_attr(
         feature = "serde",
-        serde(skip_serializing_if = "BTreeSet::is_empty", default)
+        serde(
+            skip_serializing_if = "BTreeSet::is_empty",
+            default,
+            deserialize_with = "crate::utils::deserialize_null_as_default"
+        )
     )]
     pub agreements: BTreeSet<Agreement>,
 
@@ -494,13 +518,21 @@ pub struct LocaleManifest {
     /// Any documentation for providing software guides such as manuals and troubleshooting URLs.
     #[cfg_attr(
         feature = "serde",
-        serde(skip_serializing_if = "BTreeSet::is_empty", default)
+        serde(
+            skip_serializing_if = "BTreeSet::is_empty",
+            default,
+            deserialize_with = "crate::utils::deserialize_null_as_default"
+        )
     )]
     pub documentations: BTreeSet<Documentation>,
 
     #[cfg_attr(
         feature = "serde",
-        serde(skip_serializing_if = "BTreeSet::is_empty", default)
+        serde(
+            skip_serializing_if = "BTreeSet::is_empty",
+            default,
+            deserialize_with = "crate::utils::deserialize_null_as_default"
+        )
     )]
     pub icons: BTreeSet<Icon>,
 

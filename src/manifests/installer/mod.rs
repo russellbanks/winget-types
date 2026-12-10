@@ -153,7 +153,11 @@ pub struct InstallerManifest {
     /// The Windows Package Manager currently supports "Windows.Desktop" and "Windows.Universal".
     #[cfg_attr(
         feature = "serde",
-        serde(skip_serializing_if = "Platform::is_empty", default)
+        serde(
+            skip_serializing_if = "Platform::is_empty",
+            default,
+            deserialize_with = "crate::utils::deserialize_null_as_default"
+        )
     )]
     pub platform: Platform,
 
@@ -191,7 +195,11 @@ pub struct InstallerManifest {
     /// A list of all the installers to be executed within an archive.
     #[cfg_attr(
         feature = "serde",
-        serde(skip_serializing_if = "BTreeSet::is_empty", default)
+        serde(
+            skip_serializing_if = "BTreeSet::is_empty",
+            default,
+            deserialize_with = "crate::utils::deserialize_null_as_default"
+        )
     )]
     pub nested_installer_files: BTreeSet<NestedInstallerFiles>,
 
@@ -212,7 +220,11 @@ pub struct InstallerManifest {
     /// "silent with progress". The Windows Package Manager also supports "interactive" installers.
     #[cfg_attr(
         feature = "serde",
-        serde(skip_serializing_if = "InstallModes::is_empty", default)
+        serde(
+            skip_serializing_if = "InstallModes::is_empty",
+            default,
+            deserialize_with = "crate::utils::deserialize_null_as_default"
+        )
     )]
     pub install_modes: InstallModes,
 
@@ -247,7 +259,11 @@ pub struct InstallerManifest {
     /// Any commands or aliases used to execute the package after it has been installed.
     #[cfg_attr(
         feature = "serde",
-        serde(skip_serializing_if = "BTreeSet::is_empty", default)
+        serde(
+            skip_serializing_if = "BTreeSet::is_empty",
+            default,
+            deserialize_with = "crate::utils::deserialize_null_as_default"
+        )
     )]
     pub commands: BTreeSet<Command>,
 
@@ -256,7 +272,11 @@ pub struct InstallerManifest {
     /// behavior related to protocols handled by a package.
     #[cfg_attr(
         feature = "serde",
-        serde(skip_serializing_if = "BTreeSet::is_empty", default)
+        serde(
+            skip_serializing_if = "BTreeSet::is_empty",
+            default,
+            deserialize_with = "crate::utils::deserialize_null_as_default"
+        )
     )]
     pub protocols: BTreeSet<Protocol>,
 
@@ -267,14 +287,22 @@ pub struct InstallerManifest {
     /// package.
     #[cfg_attr(
         feature = "serde",
-        serde(skip_serializing_if = "BTreeSet::is_empty", default)
+        serde(
+            skip_serializing_if = "BTreeSet::is_empty",
+            default,
+            deserialize_with = "crate::utils::deserialize_null_as_default"
+        )
     )]
     pub file_extensions: BTreeSet<FileExtension>,
 
     /// Any dependencies required to install or run the package.
     #[cfg_attr(
         feature = "serde",
-        serde(skip_serializing_if = "Dependencies::is_empty", default)
+        serde(
+            skip_serializing_if = "Dependencies::is_empty",
+            default,
+            deserialize_with = "crate::utils::deserialize_null_as_default"
+        )
     )]
     pub dependencies: Dependencies,
 
@@ -303,7 +331,11 @@ pub struct InstallerManifest {
     /// [App capability declarations]: https://docs.microsoft.com/windows/uwp/packaging/app-capability-declarations
     #[cfg_attr(
         feature = "serde",
-        serde(skip_serializing_if = "BTreeSet::is_empty", default)
+        serde(
+            skip_serializing_if = "BTreeSet::is_empty",
+            default,
+            deserialize_with = "crate::utils::deserialize_null_as_default"
+        )
     )]
     pub capabilities: BTreeSet<Capability>,
 
@@ -314,7 +346,11 @@ pub struct InstallerManifest {
     /// [App capability declarations]: https://docs.microsoft.com/windows/uwp/packaging/app-capability-declarations
     #[cfg_attr(
         feature = "serde",
-        serde(skip_serializing_if = "BTreeSet::is_empty", default)
+        serde(
+            skip_serializing_if = "BTreeSet::is_empty",
+            default,
+            deserialize_with = "crate::utils::deserialize_null_as_default"
+        )
     )]
     pub restricted_capabilities: BTreeSet<RestrictedCapability>,
 
@@ -330,7 +366,8 @@ pub struct InstallerManifest {
         serde(
             rename = "InstallerAbortsTerminal",
             skip_serializing_if = "core::ops::Not::not",
-            default
+            default,
+            deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
     pub aborts_terminal: bool,
@@ -344,7 +381,11 @@ pub struct InstallerManifest {
     /// These installers are known to deploy files to the location the installer is executed in.
     #[cfg_attr(
         feature = "serde",
-        serde(skip_serializing_if = "core::ops::Not::not", default)
+        serde(
+            skip_serializing_if = "core::ops::Not::not",
+            default,
+            deserialize_with = "crate::utils::deserialize_null_as_default"
+        )
     )]
     pub install_location_required: bool,
 
@@ -353,7 +394,11 @@ pub struct InstallerManifest {
     /// By default, they are excluded from `winget upgrade --all`.
     #[cfg_attr(
         feature = "serde",
-        serde(skip_serializing_if = "core::ops::Not::not", default)
+        serde(
+            skip_serializing_if = "core::ops::Not::not",
+            default,
+            deserialize_with = "crate::utils::deserialize_null_as_default"
+        )
     )]
     pub require_explicit_upgrade: bool,
 
@@ -361,7 +406,11 @@ pub struct InstallerManifest {
     /// package is known to interfere with any running applications.
     #[cfg_attr(
         feature = "serde",
-        serde(skip_serializing_if = "core::ops::Not::not", default)
+        serde(
+            skip_serializing_if = "core::ops::Not::not",
+            default,
+            deserialize_with = "crate::utils::deserialize_null_as_default"
+        )
     )]
     pub display_install_warnings: bool,
 
@@ -373,7 +422,8 @@ pub struct InstallerManifest {
         serde(
             rename = "UnsupportedOSArchitectures",
             skip_serializing_if = "UnsupportedOSArchitecture::is_empty",
-            default
+            default,
+            deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
     pub unsupported_os_architectures: UnsupportedOSArchitecture,
@@ -384,7 +434,11 @@ pub struct InstallerManifest {
     /// installer.
     #[cfg_attr(
         feature = "serde",
-        serde(skip_serializing_if = "UnsupportedArguments::is_empty", default)
+        serde(
+            skip_serializing_if = "UnsupportedArguments::is_empty",
+            default,
+            deserialize_with = "crate::utils::deserialize_null_as_default"
+        )
     )]
     pub unsupported_arguments: UnsupportedArguments,
 
@@ -393,7 +447,11 @@ pub struct InstallerManifest {
     /// When a package is installed, entries are made into the Windows Registry.
     #[cfg_attr(
         feature = "serde",
-        serde(skip_serializing_if = "AppsAndFeaturesEntries::is_empty", default)
+        serde(
+            skip_serializing_if = "AppsAndFeaturesEntries::is_empty",
+            default,
+            deserialize_with = "crate::utils::deserialize_null_as_default"
+        )
     )]
     pub apps_and_features_entries: AppsAndFeaturesEntries,
 
@@ -415,7 +473,11 @@ pub struct InstallerManifest {
     /// installation with the winget download command.
     #[cfg_attr(
         feature = "serde",
-        serde(skip_serializing_if = "core::ops::Not::not", default)
+        serde(
+            skip_serializing_if = "core::ops::Not::not",
+            default,
+            deserialize_with = "crate::utils::deserialize_null_as_default"
+        )
     )]
     pub download_command_prohibited: bool,
 
@@ -438,7 +500,11 @@ pub struct InstallerManifest {
     /// supported.
     #[cfg_attr(
         feature = "serde",
-        serde(skip_serializing_if = "core::ops::Not::not", default)
+        serde(
+            skip_serializing_if = "core::ops::Not::not",
+            default,
+            deserialize_with = "crate::utils::deserialize_null_as_default"
+        )
     )]
     pub archive_binaries_depend_on_path: bool,
 
@@ -727,7 +793,11 @@ pub struct Installer {
     /// The Windows Package Manager currently supports "Windows.Desktop" and "Windows.Universal".
     #[cfg_attr(
         feature = "serde",
-        serde(skip_serializing_if = "Platform::is_empty", default)
+        serde(
+            skip_serializing_if = "Platform::is_empty",
+            default,
+            deserialize_with = "crate::utils::deserialize_null_as_default"
+        )
     )]
     pub platform: Platform,
 
@@ -774,7 +844,11 @@ pub struct Installer {
     /// A list of all the installers to be executed within an archive.
     #[cfg_attr(
         feature = "serde",
-        serde(skip_serializing_if = "BTreeSet::is_empty", default)
+        serde(
+            skip_serializing_if = "BTreeSet::is_empty",
+            default,
+            deserialize_with = "crate::utils::deserialize_null_as_default"
+        )
     )]
     pub nested_installer_files: BTreeSet<NestedInstallerFiles>,
 
@@ -810,7 +884,11 @@ pub struct Installer {
     /// "silent with progress". The Windows Package Manager also supports "interactive" installers.
     #[cfg_attr(
         feature = "serde",
-        serde(skip_serializing_if = "InstallModes::is_empty", default)
+        serde(
+            skip_serializing_if = "InstallModes::is_empty",
+            default,
+            deserialize_with = "crate::utils::deserialize_null_as_default"
+        )
     )]
     pub install_modes: InstallModes,
 
@@ -845,7 +923,11 @@ pub struct Installer {
     /// Any commands or aliases used to execute the package after it has been installed.
     #[cfg_attr(
         feature = "serde",
-        serde(skip_serializing_if = "BTreeSet::is_empty", default)
+        serde(
+            skip_serializing_if = "BTreeSet::is_empty",
+            default,
+            deserialize_with = "crate::utils::deserialize_null_as_default"
+        )
     )]
     pub commands: BTreeSet<Command>,
 
@@ -854,7 +936,11 @@ pub struct Installer {
     /// behavior related to protocols handled by a package.
     #[cfg_attr(
         feature = "serde",
-        serde(skip_serializing_if = "BTreeSet::is_empty", default)
+        serde(
+            skip_serializing_if = "BTreeSet::is_empty",
+            default,
+            deserialize_with = "crate::utils::deserialize_null_as_default"
+        )
     )]
     pub protocols: BTreeSet<Protocol>,
 
@@ -865,14 +951,22 @@ pub struct Installer {
     /// package.
     #[cfg_attr(
         feature = "serde",
-        serde(skip_serializing_if = "BTreeSet::is_empty", default)
+        serde(
+            skip_serializing_if = "BTreeSet::is_empty",
+            default,
+            deserialize_with = "crate::utils::deserialize_null_as_default"
+        )
     )]
     pub file_extensions: BTreeSet<FileExtension>,
 
     /// Any dependencies required to install or run the package.
     #[cfg_attr(
         feature = "serde",
-        serde(skip_serializing_if = "Dependencies::is_empty", default)
+        serde(
+            skip_serializing_if = "Dependencies::is_empty",
+            default,
+            deserialize_with = "crate::utils::deserialize_null_as_default"
+        )
     )]
     pub dependencies: Dependencies,
 
@@ -901,7 +995,11 @@ pub struct Installer {
     /// [App capability declarations]: https://docs.microsoft.com/windows/uwp/packaging/app-capability-declarations
     #[cfg_attr(
         feature = "serde",
-        serde(skip_serializing_if = "BTreeSet::is_empty", default)
+        serde(
+            skip_serializing_if = "BTreeSet::is_empty",
+            default,
+            deserialize_with = "crate::utils::deserialize_null_as_default"
+        )
     )]
     pub capabilities: BTreeSet<Capability>,
 
@@ -912,7 +1010,11 @@ pub struct Installer {
     /// [App capability declarations]: https://docs.microsoft.com/windows/uwp/packaging/app-capability-declarations
     #[cfg_attr(
         feature = "serde",
-        serde(skip_serializing_if = "BTreeSet::is_empty", default)
+        serde(
+            skip_serializing_if = "BTreeSet::is_empty",
+            default,
+            deserialize_with = "crate::utils::deserialize_null_as_default"
+        )
     )]
     pub restricted_capabilities: BTreeSet<RestrictedCapability>,
 
@@ -928,7 +1030,8 @@ pub struct Installer {
         serde(
             rename = "InstallerAbortsTerminal",
             skip_serializing_if = "core::ops::Not::not",
-            default
+            default,
+            deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
     pub aborts_terminal: bool,
@@ -942,7 +1045,11 @@ pub struct Installer {
     /// These installers are known to deploy files to the location the installer is executed in.
     #[cfg_attr(
         feature = "serde",
-        serde(skip_serializing_if = "core::ops::Not::not", default)
+        serde(
+            skip_serializing_if = "core::ops::Not::not",
+            default,
+            deserialize_with = "crate::utils::deserialize_null_as_default"
+        )
     )]
     pub install_location_required: bool,
 
@@ -951,7 +1058,11 @@ pub struct Installer {
     /// By default, they are excluded from `winget upgrade --all`.
     #[cfg_attr(
         feature = "serde",
-        serde(skip_serializing_if = "core::ops::Not::not", default)
+        serde(
+            skip_serializing_if = "core::ops::Not::not",
+            default,
+            deserialize_with = "crate::utils::deserialize_null_as_default"
+        )
     )]
     pub require_explicit_upgrade: bool,
 
@@ -959,7 +1070,11 @@ pub struct Installer {
     /// package is known to interfere with any running applications.
     #[cfg_attr(
         feature = "serde",
-        serde(skip_serializing_if = "core::ops::Not::not", default)
+        serde(
+            skip_serializing_if = "core::ops::Not::not",
+            default,
+            deserialize_with = "crate::utils::deserialize_null_as_default"
+        )
     )]
     pub display_install_warnings: bool,
 
@@ -971,7 +1086,8 @@ pub struct Installer {
         serde(
             rename = "UnsupportedOSArchitectures",
             skip_serializing_if = "UnsupportedOSArchitecture::is_empty",
-            default
+            default,
+            deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
     pub unsupported_os_architectures: UnsupportedOSArchitecture,
@@ -982,7 +1098,11 @@ pub struct Installer {
     /// installer.
     #[cfg_attr(
         feature = "serde",
-        serde(skip_serializing_if = "UnsupportedArguments::is_empty", default)
+        serde(
+            skip_serializing_if = "UnsupportedArguments::is_empty",
+            default,
+            deserialize_with = "crate::utils::deserialize_null_as_default"
+        )
     )]
     pub unsupported_arguments: UnsupportedArguments,
 
@@ -991,7 +1111,11 @@ pub struct Installer {
     /// When a package is installed, entries are made into the Windows Registry.
     #[cfg_attr(
         feature = "serde",
-        serde(skip_serializing_if = "AppsAndFeaturesEntries::is_empty", default)
+        serde(
+            skip_serializing_if = "AppsAndFeaturesEntries::is_empty",
+            default,
+            deserialize_with = "crate::utils::deserialize_null_as_default"
+        )
     )]
     pub apps_and_features_entries: AppsAndFeaturesEntries,
 
@@ -1013,7 +1137,11 @@ pub struct Installer {
     /// installation with the winget download command.
     #[cfg_attr(
         feature = "serde",
-        serde(skip_serializing_if = "core::ops::Not::not", default)
+        serde(
+            skip_serializing_if = "core::ops::Not::not",
+            default,
+            deserialize_with = "crate::utils::deserialize_null_as_default"
+        )
     )]
     pub download_command_prohibited: bool,
 
@@ -1036,7 +1164,11 @@ pub struct Installer {
     /// supported.
     #[cfg_attr(
         feature = "serde",
-        serde(skip_serializing_if = "core::ops::Not::not", default)
+        serde(
+            skip_serializing_if = "core::ops::Not::not",
+            default,
+            deserialize_with = "crate::utils::deserialize_null_as_default"
+        )
     )]
     pub archive_binaries_depend_on_path: bool,
 
