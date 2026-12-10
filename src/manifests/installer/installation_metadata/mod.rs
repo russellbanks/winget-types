@@ -10,16 +10,18 @@ use crate::PathBuf;
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "PascalCase"))]
 pub struct InstallationMetadata {
+    // These are visible to the parent module so that `flatten` and `optimize` can move each value
+    // on its own, as WinGet inherits each value on its own.
     /// The default install location for the package.
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    default_install_location: Option<PathBuf>,
+    pub(super) default_install_location: Option<PathBuf>,
 
     /// The files installed for the package.
     #[cfg_attr(
         feature = "serde",
         serde(skip_serializing_if = "BTreeSet::is_empty", default)
     )]
-    files: BTreeSet<InstalledFile>,
+    pub(super) files: BTreeSet<InstalledFile>,
 }
 
 impl InstallationMetadata {
@@ -46,6 +48,43 @@ impl InstallationMetadata {
         Self {
             default_install_location: default_install_location.into(),
             files: BTreeSet::new(),
+        }
+    }
+
+    /// Returns this installation metadata, with each value that isn't set taken from `fallback`.
+    ///
+    /// This is how an installer's installation metadata combines with the installation metadata at
+    /// the root of a manifest, as the default install location and the installed files are each
+    /// inherited on their own.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use winget_types::{
+    ///     PathBuf,
+    ///     installer::{InstallationMetadata, InstalledFile},
+    /// };
+    ///
+    /// let files = [InstalledFile::builder().file_path("app.exe".into()).build()];
+    /// let installer = InstallationMetadata::new_install_location(PathBuf::from(r"%ProgramFiles%\App"));
+    /// let root = InstallationMetadata::new(PathBuf::from(r"%LocalAppData%\App"), files.clone());
+    ///
+    /// assert_eq!(
+    ///     installer.or(root),
+    ///     InstallationMetadata::new(PathBuf::from(r"%ProgramFiles%\App"), files)
+    /// );
+    /// ```
+    #[must_use]
+    pub fn or(self, fallback: Self) -> Self {
+        Self {
+            default_install_location: self
+                .default_install_location
+                .or(fallback.default_install_location),
+            files: if self.files.is_empty() {
+                fallback.files
+            } else {
+                self.files
+            },
         }
     }
 

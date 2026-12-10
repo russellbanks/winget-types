@@ -10,68 +10,38 @@ use crate::{Manifest, Version, installer::InstallerType, locale::DefaultLocaleMa
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "PascalCase"))]
 pub struct AppsAndFeaturesEntry {
+    /// The package name as it appears in Apps and Features.
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[builder(into)]
-    display_name: Option<CompactString>,
+    pub display_name: Option<CompactString>,
 
+    /// The publisher as it appears in Apps and Features.
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[builder(into)]
-    publisher: Option<CompactString>,
+    pub publisher: Option<CompactString>,
 
+    /// The version as it appears in Apps and Features.
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[builder(into)]
-    display_version: Option<Version>,
+    pub display_version: Option<Version>,
 
+    /// The product code of the installed package.
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[builder(into)]
-    product_code: Option<String>,
+    pub product_code: Option<String>,
 
+    /// The upgrade code of the installed package, shared by its versions.
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[builder(into)]
-    upgrade_code: Option<String>,
+    pub upgrade_code: Option<String>,
 
+    /// The type of installer the entry was installed with.
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     #[builder(into)]
-    installer_type: Option<InstallerType>,
+    pub installer_type: Option<InstallerType>,
 }
 
 impl AppsAndFeaturesEntry {
-    /// Returns the display name, if any.
-    #[must_use]
-    pub fn display_name(&self) -> Option<&str> {
-        self.display_name.as_deref()
-    }
-
-    /// Returns the publisher, if any.
-    #[must_use]
-    pub fn publisher(&self) -> Option<&str> {
-        self.publisher.as_deref()
-    }
-
-    /// Returns the display version, if any.
-    #[must_use]
-    pub const fn display_version(&self) -> Option<&Version> {
-        self.display_version.as_ref()
-    }
-
-    /// Returns the product code, if any.
-    #[must_use]
-    pub fn product_code(&self) -> Option<&str> {
-        self.product_code.as_deref()
-    }
-
-    /// Returns the upgrade code, if any.
-    #[must_use]
-    pub fn upgrade_code(&self) -> Option<&str> {
-        self.upgrade_code.as_deref()
-    }
-
-    /// Returns the installer type, if any.
-    #[must_use]
-    pub const fn installer_type(&self) -> Option<InstallerType> {
-        self.installer_type
-    }
-
     /// Returns `true` if all the `AppsAndFeatureEntry` fields are `None`.
     ///
     /// # Examples
@@ -123,12 +93,12 @@ impl AppsAndFeaturesEntry {
 impl fmt::Debug for AppsAndFeaturesEntry {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.debug_struct("AppsAndFeaturesEntry")
-            .field("DisplayName", &self.display_name())
-            .field("Publisher", &self.publisher())
-            .field("DisplayVersion", &self.display_version())
-            .field("ProductCode", &self.product_code())
-            .field("UpgradeCode", &self.upgrade_code())
-            .field("InstallerType", &self.installer_type())
+            .field("DisplayName", &self.display_name)
+            .field("Publisher", &self.publisher)
+            .field("DisplayVersion", &self.display_version)
+            .field("ProductCode", &self.product_code)
+            .field("UpgradeCode", &self.upgrade_code)
+            .field("InstallerType", &self.installer_type)
             .finish()
     }
 }

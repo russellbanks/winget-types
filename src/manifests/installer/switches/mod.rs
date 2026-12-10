@@ -131,6 +131,42 @@ impl Switches {
         self.repair.as_ref()
     }
 
+    /// Returns these switches, with each switch that isn't set taken from `fallback`.
+    ///
+    /// This is how an installer's switches combine with the switches at the root of a manifest:
+    /// a switch the installer sets replaces the root's switch of the same kind, rather than adding
+    /// to it.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use winget_types::installer::Switches;
+    ///
+    /// let installer = Switches::builder().maybe_custom("/OWN".parse().ok()).build();
+    /// let root = Switches::builder()
+    ///     .maybe_silent("/S".parse().ok())
+    ///     .maybe_custom("/ROOT".parse().ok())
+    ///     .build();
+    ///
+    /// let switches = installer.or(root);
+    ///
+    /// assert_eq!(switches.silent().map(ToString::to_string).as_deref(), Some("/S"));
+    /// assert_eq!(switches.custom().map(ToString::to_string).as_deref(), Some("/OWN"));
+    /// ```
+    #[must_use]
+    pub fn or(self, fallback: Self) -> Self {
+        Self {
+            silent: self.silent.or(fallback.silent),
+            silent_with_progress: self.silent_with_progress.or(fallback.silent_with_progress),
+            interactive: self.interactive.or(fallback.interactive),
+            install_location: self.install_location.or(fallback.install_location),
+            log: self.log.or(fallback.log),
+            upgrade: self.upgrade.or(fallback.upgrade),
+            custom: self.custom.or(fallback.custom),
+            repair: self.repair.or(fallback.repair),
+        }
+    }
+
     /// Returns `true` if no switches are present.
     ///
     /// # Examples

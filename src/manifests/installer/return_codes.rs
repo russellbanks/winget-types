@@ -60,8 +60,8 @@ impl DuplicateReturnCodeError {
 /// ```
 #[derive(Clone, Debug, Default, Eq, PartialEq, Ord, PartialOrd, Hash)]
 pub struct ReturnCodes {
-    // These are visible to the parent module so that `optimize` and `merge_with` can move each
-    // list on its own, as WinGet inherits each list on its own.
+    // These are visible to the parent module so that `flatten` and `optimize` can move each list
+    // on its own, as WinGet inherits each list on its own.
     pub(super) success: BTreeSet<InstallerSuccessCode>,
     pub(super) expected: BTreeSet<ExpectedReturnCode>,
 }
@@ -210,6 +210,56 @@ impl ReturnCodes {
         Some(expected_return_code)
     }
 
+    /// Returns these return codes, with each list that is empty taken from `fallback`.
+    ///
+    /// This is how an installer's return codes combine with the return codes at the root of a
+    /// manifest, as each list is inherited on its own. Where a code taken from `fallback` repeats
+    /// one of these codes, it's left out, so every code stays unique.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use winget_types::installer::{
+    ///     ExpectedReturnCode, InstallerReturnCode, ReturnCodes, ReturnResponse,
+    /// };
+    ///
+    /// # fn doctest() -> Option<()> {
+    /// let installer = ReturnCodes::try_new([InstallerReturnCode::new(3010)?], []).ok()?;
+    /// let root = ReturnCodes::try_new(
+    ///     [InstallerReturnCode::new(1641)?],
+    ///     [ExpectedReturnCode::new(
+    ///         InstallerReturnCode::new(1618)?,
+    ///         ReturnResponse::InstallInProgress,
+    ///     )],
+    /// )
+    /// .ok()?;
+    ///
+    /// let return_codes = installer.or(root);
+    ///
+    /// assert_eq!(return_codes.success_codes().len(), 1);
+    /// assert!(return_codes.expected_return_code(InstallerReturnCode::new(1618)?).is_some());
+    /// # Some(())
+    /// # }
+    /// # doctest().unwrap();
+    /// ```
+    #[must_use]
+    pub fn or(mut self, fallback: Self) -> Self {
+        // A code that's already present is rejected, which keeps the code from `self`
+        if self.success.is_empty() {
+            for code in fallback.success {
+                let _ = self.insert_success_code(code);
+            }
+        }
+
+        if self.expected.is_empty() {
+            for expected_return_code in fallback.expected {
+                let _ = self.insert_expected_return_code(expected_return_code);
+            }
+        }
+
+        self
+    }
+
     /// Returns `true` if there are no success codes and no expected return codes.
     #[must_use]
     #[inline]
@@ -303,6 +353,36 @@ mod tests {
 
     fn expected(n: i64) -> ExpectedReturnCode {
         ExpectedReturnCode::new(code(n), ReturnResponse::InstallInProgress)
+    }
+
+    #[test]
+    fn or_takes_each_empty_list_from_fallback() {
+        let own = ReturnCodes::try_new([code(3010)], []).unwrap();
+        let fallback = ReturnCodes::try_new([code(1641)], [expected(1618)]).unwrap();
+
+        let return_codes = own.or(fallback);
+
+        assert_eq!(
+            return_codes
+                .success_codes()
+                .iter()
+                .copied()
+                .collect::<alloc::vec::Vec<_>>(),
+            [code(3010)]
+        );
+        assert!(return_codes.expected_return_code(code(1618)).is_some());
+    }
+
+    #[test]
+    fn or_leaves_out_fallback_codes_that_repeat_own_codes() {
+        let own = ReturnCodes::try_new([code(1618)], []).unwrap();
+        let fallback = ReturnCodes::try_new([], [expected(1618), expected(-1)]).unwrap();
+
+        let return_codes = own.or(fallback);
+
+        assert_eq!(return_codes.success_codes().len(), 1);
+        assert!(return_codes.expected_return_code(code(1618)).is_none());
+        assert!(return_codes.expected_return_code(code(-1)).is_some());
     }
 
     #[test]
