@@ -57,6 +57,8 @@ impl<'de> serde::Deserialize<'de> for InstallModes {
     where
         D: serde::Deserializer<'de>,
     {
+        use crate::utils::VariantSeed;
+
         struct InstallModesVisitor;
 
         impl<'de> serde::de::Visitor<'de> for InstallModesVisitor {
@@ -72,18 +74,18 @@ impl<'de> serde::Deserialize<'de> for InstallModes {
             {
                 let mut modes = InstallModes::empty();
 
-                while let Some(value) = seq.next_element::<&str>()? {
-                    match value {
-                        INTERACTIVE => modes |= InstallModes::INTERACTIVE,
-                        SILENT => modes |= InstallModes::SILENT,
-                        SILENT_WITH_PROGRESS => modes |= InstallModes::SILENT_WITH_PROGRESS,
-                        _ => {
-                            return Err(serde::de::Error::unknown_variant(
-                                value,
-                                &[INTERACTIVE, SILENT, SILENT_WITH_PROGRESS],
-                            ));
+                let seed =
+                    VariantSeed::new(&[INTERACTIVE, SILENT, SILENT_WITH_PROGRESS], |value| {
+                        match value {
+                            INTERACTIVE => Some(InstallModes::INTERACTIVE),
+                            SILENT => Some(InstallModes::SILENT),
+                            SILENT_WITH_PROGRESS => Some(InstallModes::SILENT_WITH_PROGRESS),
+                            _ => None,
                         }
-                    }
+                    });
+
+                while let Some(flag) = seq.next_element_seed(seed)? {
+                    modes |= flag;
                 }
 
                 Ok(modes)
@@ -170,6 +172,36 @@ mod tests {
         assert_eq!(
             serde_yaml::from_str::<InstallModes>(input).unwrap(),
             expected
+        );
+    }
+
+    /// `from_reader` can't lend out strings borrowed from its input.
+    #[test]
+    #[cfg(feature = "serde")]
+    fn deserialize_install_modes_from_reader() {
+        let input = indoc! {"
+            - silent
+            - silentWithProgress
+        "};
+
+        assert_eq!(
+            serde_yaml::from_reader::<_, InstallModes>(input.as_bytes()).unwrap(),
+            InstallModes::SILENT | InstallModes::SILENT_WITH_PROGRESS
+        );
+    }
+
+    #[test]
+    #[cfg(feature = "serde")]
+    fn deserialize_unknown_install_mode() {
+        use alloc::string::ToString;
+
+        let error = serde_yaml::from_str::<InstallModes>("- quiet").unwrap_err();
+
+        assert!(
+            error.to_string().contains(
+                "unknown variant `quiet`, expected one of `interactive`, `silent`, `silentWithProgress`"
+            ),
+            "{error}"
         );
     }
 

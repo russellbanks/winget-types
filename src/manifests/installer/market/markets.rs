@@ -366,6 +366,13 @@ impl<'de> serde::Deserialize<'de> for Markets {
     where
         D: serde::Deserializer<'de>,
     {
+        #[derive(serde::Deserialize)]
+        #[serde(field_identifier)]
+        enum Field {
+            AllowedMarkets,
+            ExcludedMarkets,
+        }
+
         struct MarketsVisitor;
 
         impl<'de> serde::de::Visitor<'de> for MarketsVisitor {
@@ -382,9 +389,9 @@ impl<'de> serde::Deserialize<'de> for Markets {
                 let mut allowed: Option<BTreeSet<Market>> = None;
                 let mut excluded: Option<BTreeSet<Market>> = None;
 
-                while let Some(key) = map.next_key::<&str>()? {
+                while let Some(key) = map.next_key::<Field>()? {
                     match key {
-                        "AllowedMarkets" => {
+                        Field::AllowedMarkets => {
                             if allowed.is_some() {
                                 return Err(serde::de::Error::duplicate_field("AllowedMarkets"));
                             }
@@ -394,7 +401,7 @@ impl<'de> serde::Deserialize<'de> for Markets {
                                     .unwrap_or_default(),
                             );
                         }
-                        "ExcludedMarkets" => {
+                        Field::ExcludedMarkets => {
                             if excluded.is_some() {
                                 return Err(serde::de::Error::duplicate_field("ExcludedMarkets"));
                             }
@@ -402,12 +409,6 @@ impl<'de> serde::Deserialize<'de> for Markets {
                                 map.next_value::<Option<BTreeSet<Market>>>()?
                                     .unwrap_or_default(),
                             );
-                        }
-                        _ => {
-                            return Err(serde::de::Error::unknown_field(
-                                key,
-                                &["AllowedMarkets", "ExcludedMarkets"],
-                            ));
                         }
                     }
 
@@ -490,6 +491,40 @@ mod tests {
             "})
             .unwrap(),
             Markets::excluded_from_iter(["UK", "US"]).unwrap()
+        );
+    }
+
+    /// `from_reader` can't lend out strings borrowed from its input.
+    #[cfg(feature = "serde")]
+    #[test]
+    fn deserialize_markets_from_reader() {
+        let input = indoc! {"
+            ExcludedMarkets:
+            - US
+        "};
+
+        assert_eq!(
+            serde_yaml::from_reader::<_, Markets>(input.as_bytes()).unwrap(),
+            Markets::excluded_from_iter(["US"]).unwrap()
+        );
+    }
+
+    #[cfg(feature = "serde")]
+    #[test]
+    fn deserialize_unknown_markets_field() {
+        use alloc::string::ToString;
+
+        let error = serde_yaml::from_str::<Markets>(indoc! {"
+            BlockedMarkets:
+            - US
+        "})
+        .unwrap_err();
+
+        assert!(
+            error.to_string().contains(
+                "unknown field `BlockedMarkets`, expected `AllowedMarkets` or `ExcludedMarkets`"
+            ),
+            "{error}"
         );
     }
 

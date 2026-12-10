@@ -58,6 +58,8 @@ impl<'de> serde::Deserialize<'de> for UnsupportedOSArchitecture {
     where
         D: serde::Deserializer<'de>,
     {
+        use crate::utils::VariantSeed;
+
         struct UnsupportedOSArchitectureVisitor;
 
         impl<'de> serde::de::Visitor<'de> for UnsupportedOSArchitectureVisitor {
@@ -73,19 +75,16 @@ impl<'de> serde::Deserialize<'de> for UnsupportedOSArchitecture {
             {
                 let mut unsupported_os_architectures = UnsupportedOSArchitecture::empty();
 
-                while let Some(value) = seq.next_element::<&str>()? {
-                    match value {
-                        X86 => unsupported_os_architectures |= UnsupportedOSArchitecture::X86,
-                        X64 => unsupported_os_architectures |= UnsupportedOSArchitecture::X64,
-                        ARM => unsupported_os_architectures |= UnsupportedOSArchitecture::ARM,
-                        ARM64 => unsupported_os_architectures |= UnsupportedOSArchitecture::ARM64,
-                        _ => {
-                            return Err(serde::de::Error::unknown_variant(
-                                value,
-                                &[X86, X64, ARM, ARM64],
-                            ));
-                        }
-                    }
+                let seed = VariantSeed::new(&[X86, X64, ARM, ARM64], |value| match value {
+                    X86 => Some(UnsupportedOSArchitecture::X86),
+                    X64 => Some(UnsupportedOSArchitecture::X64),
+                    ARM => Some(UnsupportedOSArchitecture::ARM),
+                    ARM64 => Some(UnsupportedOSArchitecture::ARM64),
+                    _ => None,
+                });
+
+                while let Some(flag) = seq.next_element_seed(seed)? {
+                    unsupported_os_architectures |= flag;
                 }
 
                 Ok(unsupported_os_architectures)
@@ -175,6 +174,34 @@ mod tests {
         assert_eq!(
             serde_yaml::from_str::<UnsupportedOSArchitecture>(input).unwrap(),
             expected
+        );
+    }
+
+    /// `from_reader` can't lend out strings borrowed from its input.
+    #[test]
+    fn deserialize_unsupported_os_architectures_from_reader() {
+        let input = indoc! {"
+            - x86
+            - arm64
+        "};
+
+        assert_eq!(
+            serde_yaml::from_reader::<_, UnsupportedOSArchitecture>(input.as_bytes()).unwrap(),
+            UnsupportedOSArchitecture::X86 | UnsupportedOSArchitecture::ARM64
+        );
+    }
+
+    #[test]
+    fn deserialize_unknown_unsupported_os_architecture() {
+        use alloc::string::ToString;
+
+        let error = serde_yaml::from_str::<UnsupportedOSArchitecture>("- neutral").unwrap_err();
+
+        assert!(
+            error.to_string().contains(
+                "unknown variant `neutral`, expected one of `x86`, `x64`, `arm`, `arm64`"
+            ),
+            "{error}"
         );
     }
 

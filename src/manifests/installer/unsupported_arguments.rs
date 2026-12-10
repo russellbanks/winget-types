@@ -50,6 +50,8 @@ impl<'de> serde::Deserialize<'de> for UnsupportedArguments {
     where
         D: serde::Deserializer<'de>,
     {
+        use crate::utils::VariantSeed;
+
         struct UnsupportedArgumentsVisitor;
 
         impl<'de> serde::de::Visitor<'de> for UnsupportedArgumentsVisitor {
@@ -65,14 +67,14 @@ impl<'de> serde::Deserialize<'de> for UnsupportedArguments {
             {
                 let mut unsupported_arguments = UnsupportedArguments::empty();
 
-                while let Some(value) = seq.next_element::<&str>()? {
-                    match value {
-                        LOG => unsupported_arguments |= UnsupportedArguments::LOG,
-                        LOCATION => unsupported_arguments |= UnsupportedArguments::LOCATION,
-                        _ => {
-                            return Err(serde::de::Error::unknown_variant(value, &[LOG, LOCATION]));
-                        }
-                    }
+                let seed = VariantSeed::new(&[LOG, LOCATION], |value| match value {
+                    LOG => Some(UnsupportedArguments::LOG),
+                    LOCATION => Some(UnsupportedArguments::LOCATION),
+                    _ => None,
+                });
+
+                while let Some(flag) = seq.next_element_seed(seed)? {
+                    unsupported_arguments |= flag;
                 }
 
                 Ok(unsupported_arguments)
@@ -164,6 +166,34 @@ mod tests {
         assert_eq!(
             serde_yaml::from_str::<UnsupportedArguments>(input).unwrap(),
             expected
+        );
+    }
+
+    /// `from_reader` can't lend out strings borrowed from its input.
+    #[test]
+    fn deserialize_unsupported_arguments_from_reader() {
+        let input = indoc! {"
+            - log
+            - location
+        "};
+
+        assert_eq!(
+            serde_yaml::from_reader::<_, UnsupportedArguments>(input.as_bytes()).unwrap(),
+            UnsupportedArguments::all()
+        );
+    }
+
+    #[test]
+    fn deserialize_unknown_unsupported_argument() {
+        use alloc::string::ToString;
+
+        let error = serde_yaml::from_str::<UnsupportedArguments>("- silent").unwrap_err();
+
+        assert!(
+            error
+                .to_string()
+                .contains("unknown variant `silent`, expected `log` or `location`"),
+            "{error}"
         );
     }
 

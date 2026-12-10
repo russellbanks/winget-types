@@ -16,6 +16,8 @@ Markets:
   - US
 UnsupportedOSArchitectures:
 - arm
+UnsupportedArguments:
+- log
 Installers:
 - Architecture: x64
   InstallerUrl: https://contoso.com/downloads/Contoso.Store_3.4.5.0_x64.msixbundle
