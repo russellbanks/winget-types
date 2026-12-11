@@ -46,68 +46,10 @@ impl FromStr for Platform {
 }
 
 #[cfg(feature = "serde")]
-impl serde::Serialize for Platform {
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-    where
-        S: serde::Serializer,
-    {
-        use serde::ser::SerializeSeq;
-
-        let mut seq = serializer.serialize_seq(Some(self.iter().count()))?;
-        for platform in self.iter() {
-            match platform {
-                Self::WINDOWS_DESKTOP => seq.serialize_element(WINDOWS_DESKTOP)?,
-                Self::WINDOWS_UNIVERSAL => seq.serialize_element(WINDOWS_UNIVERSAL)?,
-                _ => {}
-            }
-        }
-        seq.end()
-    }
-}
-
-#[cfg(feature = "serde")]
-impl<'de> serde::Deserialize<'de> for Platform {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        use crate::utils::VariantSeed;
-
-        struct PlatformVisitor;
-
-        impl<'de> serde::de::Visitor<'de> for PlatformVisitor {
-            type Value = Platform;
-
-            fn expecting(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
-                formatter.write_str("a sequence of platform strings")
-            }
-
-            fn visit_seq<V>(self, mut seq: V) -> Result<Self::Value, V::Error>
-            where
-                V: serde::de::SeqAccess<'de>,
-            {
-                let mut platform = Platform::empty();
-
-                let seed =
-                    VariantSeed::new(&[WINDOWS_DESKTOP, WINDOWS_UNIVERSAL], |value| match value {
-                        WINDOWS_DESKTOP => Some(Platform::WINDOWS_DESKTOP),
-                        WINDOWS_UNIVERSAL => Some(Platform::WINDOWS_UNIVERSAL),
-                        _ => None,
-                    });
-
-                // A repeated value is merged rather than rejected, as with most of the crate's
-                // other lists
-                while let Some(flag) = seq.next_element_seed(seed)? {
-                    platform |= flag;
-                }
-
-                Ok(platform)
-            }
-        }
-
-        deserializer.deserialize_seq(PlatformVisitor)
-    }
-}
+crate::utils::named_flags!(Platform, "a sequence of platform strings", [
+    WINDOWS_DESKTOP => WINDOWS_DESKTOP,
+    WINDOWS_UNIVERSAL => WINDOWS_UNIVERSAL,
+]);
 
 #[cfg(test)]
 mod tests {
