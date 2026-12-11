@@ -1,15 +1,22 @@
-use core::{borrow::Borrow, fmt, str::FromStr};
+use core::{
+    borrow::Borrow,
+    fmt,
+    hash::{Hash, Hasher},
+    str::FromStr,
+};
 
-use heapless::String;
 pub use markets::{Markets, MarketsError};
 use thiserror::Error;
 
 mod markets;
 
-#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
-#[cfg_attr(feature = "serde", derive(serde::Serialize))]
+/// A market, as 2 ASCII uppercase characters such as `US`.
+///
+/// It's stored inline, so a `Market` is `Copy` and never allocates.
+// Comparing the bytes orders markets as their strings would be ordered, which `Borrow<str>` needs
+#[derive(Clone, Copy, Eq, PartialEq, Ord, PartialOrd)]
 #[repr(transparent)]
-pub struct Market(String<2>);
+pub struct Market([u8; Market::LEN]);
 
 #[derive(Error, Debug, Eq, PartialEq)]
 #[error(
@@ -30,16 +37,10 @@ impl Market {
     ///
     /// Returns an `Err` if the value is not exactly 2 ASCII characters.
     pub fn new<T: AsRef<str>>(market: T) -> Result<Self, MarketError> {
-        let market = market
-            .as_ref()
-            .parse::<String<{ Self::LEN }>>()
+        let market = <[u8; Self::LEN]>::try_from(market.as_ref().as_bytes())
             .map_err(|_| MarketError::InvalidLength)?;
 
-        if market.len() != Self::LEN {
-            return Err(MarketError::InvalidLength);
-        }
-
-        if !market.as_bytes().iter().all(u8::is_ascii_uppercase) {
+        if !market.iter().all(u8::is_ascii_uppercase) {
             return Err(MarketError::InvalidCharacter);
         }
 
@@ -54,12 +55,7 @@ impl Market {
     ///
     /// The value must be exactly 2 ASCII uppercase characters.
     pub unsafe fn new_unchecked<T: AsRef<str>>(market: T) -> Self {
-        Self(unsafe {
-            market
-                .as_ref()
-                .parse::<String<{ Self::LEN }>>()
-                .unwrap_unchecked()
-        })
+        Self(unsafe { <[u8; Self::LEN]>::try_from(market.as_ref().as_bytes()).unwrap_unchecked() })
     }
 
     /// Extracts a string slice containing the entire `Market`.
@@ -75,8 +71,23 @@ impl Market {
     /// ```
     #[must_use]
     #[inline]
-    pub fn as_str(&self) -> &str {
-        self.0.as_str()
+    pub const fn as_str(&self) -> &str {
+        // SAFETY: a `Market` only holds ASCII uppercase characters, which are valid UTF-8
+        unsafe { core::str::from_utf8_unchecked(&self.0) }
+    }
+}
+
+impl fmt::Debug for Market {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_tuple("Market").field(&self.as_str()).finish()
+    }
+}
+
+// Hashed as a `str`, as `Borrow<str>` requires
+impl Hash for Market {
+    #[inline]
+    fn hash<H: Hasher>(&self, state: &mut H) {
+        self.as_str().hash(state);
     }
 }
 
@@ -96,7 +107,7 @@ impl Borrow<str> for Market {
 
 impl fmt::Display for Market {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        self.0.fmt(f)
+        f.write_str(self.as_str())
     }
 }
 
@@ -109,6 +120,16 @@ impl FromStr for Market {
 }
 
 #[cfg(feature = "serde")]
+impl serde::Serialize for Market {
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        serializer.serialize_str(self.as_str())
+    }
+}
+
+#[cfg(feature = "serde")]
 impl<'de> serde::Deserialize<'de> for Market {
     #[inline]
     fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
@@ -116,5 +137,60 @@ impl<'de> serde::Deserialize<'de> for Market {
         D: serde::Deserializer<'de>,
     {
         crate::utils::deserialize_from_str(deserializer)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use core::hash::BuildHasher;
+
+    use rstest::rstest;
+    use rustc_hash::FxBuildHasher;
+
+    use super::{Market, MarketError};
+
+    #[test]
+    fn size() {
+        assert_eq!(size_of::<Market>(), 2);
+    }
+
+    #[rstest]
+    #[case::empty("", MarketError::InvalidLength)]
+    #[case::too_short("U", MarketError::InvalidLength)]
+    #[case::too_long("USA", MarketError::InvalidLength)]
+    #[case::lowercase("us", MarketError::InvalidCharacter)]
+    #[case::digit("U1", MarketError::InvalidCharacter)]
+    // 2 bytes, but 1 character
+    #[case::non_ascii("é", MarketError::InvalidCharacter)]
+    fn invalid(#[case] market: &str, #[case] error: MarketError) {
+        assert_eq!(Market::new(market), Err(error));
+    }
+
+    #[test]
+    fn as_str() {
+        assert_eq!(Market::new("US").unwrap().as_str(), "US");
+    }
+
+    #[test]
+    fn debug() {
+        assert_eq!(
+            alloc::format!("{:?}", Market::new("US").unwrap()),
+            r#"Market("US")"#
+        );
+    }
+
+    #[test]
+    fn ordered_as_str() {
+        assert!(Market::new("GB").unwrap() < Market::new("US").unwrap());
+        assert!(Market::new("UA").unwrap() < Market::new("US").unwrap());
+    }
+
+    #[test]
+    fn hashed_as_str() {
+        let hasher = FxBuildHasher;
+        assert_eq!(
+            hasher.hash_one(Market::new("US").unwrap()),
+            hasher.hash_one("US")
+        );
     }
 }
