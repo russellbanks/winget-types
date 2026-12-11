@@ -3,7 +3,11 @@ use core::fmt;
 use bitflags::bitflags;
 
 bitflags! {
-    /// A list of unsupported arguments internally represented as bit flags
+    /// A list of unsupported arguments internally represented as bit flags.
+    ///
+    /// The WinGet schema doesn't allow a value to be listed more than once. When deserializing,
+    /// a repeated value is kept once rather than rejected, as with most of this crate's other
+    /// lists, so manifests that WinGet's validator would reject can still be read.
     #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Ord, PartialOrd, Hash)]
     pub struct UnsupportedArguments: u8 {
         const LOG = 1;
@@ -73,6 +77,8 @@ impl<'de> serde::Deserialize<'de> for UnsupportedArguments {
                     _ => None,
                 });
 
+                // A repeated value is merged rather than rejected, as with most of the crate's
+                // other lists
                 while let Some(flag) = seq.next_element_seed(seed)? {
                     unsupported_arguments |= flag;
                 }
@@ -151,14 +157,6 @@ mod tests {
         "},
         UnsupportedArguments::LOCATION
     )]
-    #[case(
-        indoc! {"
-            - location
-            - location
-            - location
-        "},
-        UnsupportedArguments::LOCATION
-    )]
     fn deserialize_unsupported_arguments(
         #[case] input: &str,
         #[case] expected: UnsupportedArguments,
@@ -166,6 +164,21 @@ mod tests {
         assert_eq!(
             serde_yaml::from_str::<UnsupportedArguments>(input).unwrap(),
             expected
+        );
+    }
+
+    /// The schema doesn't allow repeated values, but they're merged rather than rejected.
+    #[test]
+    fn deserialize_merges_repeated_unsupported_arguments() {
+        let input = indoc! {"
+            - location
+            - log
+            - location
+        "};
+
+        assert_eq!(
+            serde_yaml::from_str::<UnsupportedArguments>(input).unwrap(),
+            UnsupportedArguments::all()
         );
     }
 
