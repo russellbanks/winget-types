@@ -20,9 +20,19 @@ const INSTALLER_ZIP_PORTABLE: &str = include_str!("fixtures/installer_zip_portab
 const INSTALLER_MSIX: &str = include_str!("fixtures/installer_msix.yaml");
 
 /// Deserializes a fixture, checks it serializes back to the same text, and returns it.
+///
+/// The fixture is also read through [`serde_yaml::from_reader`], which can't lend out strings
+/// borrowed from its input, to check that no type requires a borrowed string.
 fn round_trip<T: Serialize + DeserializeOwned>(fixture: &str) -> T {
     // Fixtures may be checked out with CRLF line endings on Windows
     let fixture = fixture.replace("\r\n", "\n");
+
+    let from_reader = serde_yaml::from_reader::<_, T>(fixture.as_bytes()).unwrap();
+    assert_eq!(
+        serde_yaml::to_string(&from_reader).unwrap(),
+        fixture,
+        "manifest read from a reader differs from fixture"
+    );
 
     let manifest = serde_yaml::from_str::<T>(&fixture).unwrap();
     let serialized = serde_yaml::to_string(&manifest).unwrap();
@@ -96,6 +106,7 @@ fn msix_installer_manifest() {
 
     assert!(manifest.package_family_name.is_some());
     assert!(manifest.markets.is_some());
+    assert!(!manifest.unsupported_arguments.is_empty());
     assert!(manifest.installers[0].signature_sha_256.is_some());
 }
 

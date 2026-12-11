@@ -16,8 +16,6 @@ use smallvec::SmallVec;
 
 /// A version with no restrictions on convention.
 #[derive(Clone, Debug, Default, Eq)]
-#[cfg_attr(feature = "serde", derive(serde::Deserialize))]
-#[cfg_attr(feature = "serde", serde(from = "&str"))]
 pub struct Version {
     /// The original version string, used for display and serialization
     raw: CompactString,
@@ -268,6 +266,16 @@ impl Ord for Version {
                     .unwrap_or(Ordering::Equal),
             },
         }
+    }
+}
+
+#[cfg(feature = "serde")]
+impl<'de> serde::Deserialize<'de> for Version {
+    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
+    where
+        D: serde::Deserializer<'de>,
+    {
+        crate::utils::deserialize_from_str(deserializer)
     }
 }
 

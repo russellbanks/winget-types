@@ -6,6 +6,8 @@ mod relative_dirs;
 #[cfg(feature = "serde")]
 mod serde_from_str;
 pub mod sha_256;
+#[cfg(feature = "serde")]
+mod variant_seed;
 
 pub use generic_manifest::GenericManifest;
 #[cfg(feature = "serde")]
@@ -13,3 +15,5 @@ pub(crate) use null_as_default::deserialize_null_as_default;
 pub use relative_dirs::RelativeDir;
 #[cfg(feature = "serde")]
 pub(crate) use serde_from_str::deserialize_from_str;
+#[cfg(feature = "serde")]
+pub(crate) use variant_seed::VariantSeed;

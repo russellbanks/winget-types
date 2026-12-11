@@ -67,6 +67,8 @@ impl<'de> serde::Deserialize<'de> for Platform {
     where
         D: serde::Deserializer<'de>,
     {
+        use crate::utils::VariantSeed;
+
         struct PlatformVisitor;
 
         impl<'de> serde::de::Visitor<'de> for PlatformVisitor {
@@ -82,17 +84,15 @@ impl<'de> serde::Deserialize<'de> for Platform {
             {
                 let mut platform = Platform::empty();
 
-                while let Some(value) = seq.next_element::<&str>()? {
-                    match value {
-                        WINDOWS_DESKTOP => platform |= Platform::WINDOWS_DESKTOP,
-                        WINDOWS_UNIVERSAL => platform |= Platform::WINDOWS_UNIVERSAL,
-                        _ => {
-                            return Err(serde::de::Error::unknown_variant(
-                                value,
-                                &[WINDOWS_DESKTOP, WINDOWS_UNIVERSAL],
-                            ));
-                        }
-                    }
+                let seed =
+                    VariantSeed::new(&[WINDOWS_DESKTOP, WINDOWS_UNIVERSAL], |value| match value {
+                        WINDOWS_DESKTOP => Some(Platform::WINDOWS_DESKTOP),
+                        WINDOWS_UNIVERSAL => Some(Platform::WINDOWS_UNIVERSAL),
+                        _ => None,
+                    });
+
+                while let Some(flag) = seq.next_element_seed(seed)? {
+                    platform |= flag;
                 }
 
                 Ok(platform)
@@ -172,6 +172,35 @@ mod tests {
     )]
     fn deserialize_platform(#[case] input: &str, #[case] expected: Platform) {
         assert_eq!(serde_yaml::from_str::<Platform>(input).unwrap(), expected);
+    }
+
+    /// `from_reader` can't lend out strings borrowed from its input.
+    #[cfg(feature = "serde")]
+    #[test]
+    fn deserialize_platform_from_reader() {
+        let input = indoc! {"
+            - Windows.Universal
+        "};
+
+        assert_eq!(
+            serde_yaml::from_reader::<_, Platform>(input.as_bytes()).unwrap(),
+            Platform::WINDOWS_UNIVERSAL
+        );
+    }
+
+    #[cfg(feature = "serde")]
+    #[test]
+    fn deserialize_unknown_platform() {
+        use alloc::string::ToString;
+
+        let error = serde_yaml::from_str::<Platform>("- Windows.Xbox").unwrap_err();
+
+        assert!(
+            error.to_string().contains(
+                "unknown variant `Windows.Xbox`, expected `Windows.Desktop` or `Windows.Universal`"
+            ),
+            "{error}"
+        );
     }
 
     #[cfg(feature = "serde")]
