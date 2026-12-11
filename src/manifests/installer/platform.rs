@@ -5,6 +5,10 @@ use thiserror::Error;
 
 bitflags! {
     /// A list of installer supported operating systems internally represented as bit flags.
+    ///
+    /// The WinGet schema doesn't allow a value to be listed more than once. When deserializing,
+    /// a repeated value is kept once rather than rejected, as with most of this crate's other
+    /// lists, so manifests that WinGet's validator would reject can still be read.
     #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Ord, PartialOrd, Hash)]
     pub struct Platform: u8 {
         const WINDOWS_DESKTOP = 1;
@@ -91,6 +95,8 @@ impl<'de> serde::Deserialize<'de> for Platform {
                         _ => None,
                     });
 
+                // A repeated value is merged rather than rejected, as with most of the crate's
+                // other lists
                 while let Some(flag) = seq.next_element_seed(seed)? {
                     platform |= flag;
                 }
@@ -172,6 +178,22 @@ mod tests {
     )]
     fn deserialize_platform(#[case] input: &str, #[case] expected: Platform) {
         assert_eq!(serde_yaml::from_str::<Platform>(input).unwrap(), expected);
+    }
+
+    /// The schema doesn't allow repeated values, but they're merged rather than rejected.
+    #[cfg(feature = "serde")]
+    #[test]
+    fn deserialize_merges_repeated_platforms() {
+        let input = indoc! {"
+            - Windows.Desktop
+            - Windows.Universal
+            - Windows.Desktop
+        "};
+
+        assert_eq!(
+            serde_yaml::from_str::<Platform>(input).unwrap(),
+            Platform::all()
+        );
     }
 
     /// `from_reader` can't lend out strings borrowed from its input.
