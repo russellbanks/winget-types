@@ -29,67 +29,10 @@ impl fmt::Display for UnsupportedArguments {
 }
 
 #[cfg(feature = "serde")]
-impl serde::Serialize for UnsupportedArguments {
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-    where
-        S: serde::Serializer,
-    {
-        use serde::ser::SerializeSeq;
-
-        let mut seq = serializer.serialize_seq(Some(self.iter().count()))?;
-        for unsupported_argument in self.iter() {
-            match unsupported_argument {
-                Self::LOG => seq.serialize_element(LOG)?,
-                Self::LOCATION => seq.serialize_element(LOCATION)?,
-                _ => {}
-            }
-        }
-        seq.end()
-    }
-}
-
-#[cfg(feature = "serde")]
-impl<'de> serde::Deserialize<'de> for UnsupportedArguments {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        use crate::utils::VariantSeed;
-
-        struct UnsupportedArgumentsVisitor;
-
-        impl<'de> serde::de::Visitor<'de> for UnsupportedArgumentsVisitor {
-            type Value = UnsupportedArguments;
-
-            fn expecting(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
-                formatter.write_str("a sequence of unsupported arguments")
-            }
-
-            fn visit_seq<V>(self, mut seq: V) -> Result<Self::Value, V::Error>
-            where
-                V: serde::de::SeqAccess<'de>,
-            {
-                let mut unsupported_arguments = UnsupportedArguments::empty();
-
-                let seed = VariantSeed::new(&[LOG, LOCATION], |value| match value {
-                    LOG => Some(UnsupportedArguments::LOG),
-                    LOCATION => Some(UnsupportedArguments::LOCATION),
-                    _ => None,
-                });
-
-                // A repeated value is merged rather than rejected, as with most of the crate's
-                // other lists
-                while let Some(flag) = seq.next_element_seed(seed)? {
-                    unsupported_arguments |= flag;
-                }
-
-                Ok(unsupported_arguments)
-            }
-        }
-
-        deserializer.deserialize_seq(UnsupportedArgumentsVisitor)
-    }
-}
+crate::utils::named_flags!(UnsupportedArguments, "a sequence of unsupported arguments", [
+    LOG => LOG,
+    LOCATION => LOCATION,
+]);
 
 #[cfg(all(test, feature = "serde"))]
 mod tests {

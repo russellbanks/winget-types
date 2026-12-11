@@ -35,71 +35,12 @@ impl fmt::Display for UnsupportedOSArchitecture {
 }
 
 #[cfg(feature = "serde")]
-impl serde::Serialize for UnsupportedOSArchitecture {
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-    where
-        S: serde::Serializer,
-    {
-        use serde::ser::SerializeSeq;
-
-        let mut seq = serializer.serialize_seq(Some(self.iter().count()))?;
-        for architecture in self.iter() {
-            match architecture {
-                Self::X86 => seq.serialize_element(X86)?,
-                Self::X64 => seq.serialize_element(X64)?,
-                Self::ARM => seq.serialize_element(ARM)?,
-                Self::ARM64 => seq.serialize_element(ARM64)?,
-                _ => {}
-            }
-        }
-        seq.end()
-    }
-}
-
-#[cfg(feature = "serde")]
-impl<'de> serde::Deserialize<'de> for UnsupportedOSArchitecture {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        use crate::utils::VariantSeed;
-
-        struct UnsupportedOSArchitectureVisitor;
-
-        impl<'de> serde::de::Visitor<'de> for UnsupportedOSArchitectureVisitor {
-            type Value = UnsupportedOSArchitecture;
-
-            fn expecting(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
-                formatter.write_str("a sequence of unsupported OS architectures")
-            }
-
-            fn visit_seq<V>(self, mut seq: V) -> Result<Self::Value, V::Error>
-            where
-                V: serde::de::SeqAccess<'de>,
-            {
-                let mut unsupported_os_architectures = UnsupportedOSArchitecture::empty();
-
-                let seed = VariantSeed::new(&[X86, X64, ARM, ARM64], |value| match value {
-                    X86 => Some(UnsupportedOSArchitecture::X86),
-                    X64 => Some(UnsupportedOSArchitecture::X64),
-                    ARM => Some(UnsupportedOSArchitecture::ARM),
-                    ARM64 => Some(UnsupportedOSArchitecture::ARM64),
-                    _ => None,
-                });
-
-                // A repeated value is merged rather than rejected, as with most of the crate's
-                // other lists
-                while let Some(flag) = seq.next_element_seed(seed)? {
-                    unsupported_os_architectures |= flag;
-                }
-
-                Ok(unsupported_os_architectures)
-            }
-        }
-
-        deserializer.deserialize_seq(UnsupportedOSArchitectureVisitor)
-    }
-}
+crate::utils::named_flags!(UnsupportedOSArchitecture, "a sequence of unsupported OS architectures", [
+    X86 => X86,
+    X64 => X64,
+    ARM => ARM,
+    ARM64 => ARM64,
+]);
 
 #[cfg(all(test, feature = "serde"))]
 mod tests {

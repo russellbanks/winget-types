@@ -35,72 +35,11 @@ impl fmt::Display for InstallModes {
 }
 
 #[cfg(feature = "serde")]
-impl serde::Serialize for InstallModes {
-    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
-    where
-        S: serde::Serializer,
-    {
-        use serde::ser::SerializeSeq;
-
-        let mut seq = serializer.serialize_seq(Some(self.iter().count()))?;
-        for mode in self.iter() {
-            match mode {
-                Self::INTERACTIVE => seq.serialize_element(INTERACTIVE)?,
-                Self::SILENT => seq.serialize_element(SILENT)?,
-                Self::SILENT_WITH_PROGRESS => seq.serialize_element(SILENT_WITH_PROGRESS)?,
-                _ => {}
-            }
-        }
-        seq.end()
-    }
-}
-
-#[cfg(feature = "serde")]
-impl<'de> serde::Deserialize<'de> for InstallModes {
-    fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
-    where
-        D: serde::Deserializer<'de>,
-    {
-        use crate::utils::VariantSeed;
-
-        struct InstallModesVisitor;
-
-        impl<'de> serde::de::Visitor<'de> for InstallModesVisitor {
-            type Value = InstallModes;
-
-            fn expecting(&self, formatter: &mut fmt::Formatter) -> fmt::Result {
-                formatter.write_str("a sequence of install mode strings")
-            }
-
-            fn visit_seq<V>(self, mut seq: V) -> Result<Self::Value, V::Error>
-            where
-                V: serde::de::SeqAccess<'de>,
-            {
-                let mut modes = InstallModes::empty();
-
-                let seed =
-                    VariantSeed::new(&[INTERACTIVE, SILENT, SILENT_WITH_PROGRESS], |value| {
-                        match value {
-                            INTERACTIVE => Some(InstallModes::INTERACTIVE),
-                            SILENT => Some(InstallModes::SILENT),
-                            SILENT_WITH_PROGRESS => Some(InstallModes::SILENT_WITH_PROGRESS),
-                            _ => None,
-                        }
-                    });
-
-                // A repeated value is merged rather than rejected, as with most of the crate's
-                // other lists
-                while let Some(flag) = seq.next_element_seed(seed)? {
-                    modes |= flag;
-                }
-
-                Ok(modes)
-            }
-        }
-
-        deserializer.deserialize_seq(InstallModesVisitor)
-    }
-}
+crate::utils::named_flags!(InstallModes, "a sequence of install mode strings", [
+    INTERACTIVE => INTERACTIVE,
+    SILENT => SILENT,
+    SILENT_WITH_PROGRESS => SILENT_WITH_PROGRESS,
+]);
 
 #[cfg(test)]
 mod tests {
