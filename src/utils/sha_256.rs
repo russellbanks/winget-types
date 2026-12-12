@@ -4,13 +4,22 @@ use heapless::String;
 use sha2::{Sha256, digest::Output};
 use thiserror::Error;
 
-// 256 bits / 4 bits per hex character
-const SHA256_LEN: usize = 256 / 0xF_u8.count_ones() as usize;
+/// The number of bytes in a SHA-256 hash.
+const DIGEST_LEN: usize = 256 / u8::BITS as usize;
 
-/// A SHA-256 hash as 64 uppercase hexadecimal characters.
-#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
-#[cfg_attr(feature = "serde", derive(serde::Serialize))]
-pub struct Sha256String(String<SHA256_LEN>);
+/// The number of hexadecimal characters in a SHA-256 hash, as each byte takes 2.
+const SHA256_LEN: usize = DIGEST_LEN * 2;
+
+/// A SHA-256 hash, written in a manifest as 64 uppercase hexadecimal characters.
+///
+/// It's stored as the 32 bytes of the hash, so a `Sha256String` is `Copy` and never allocates.
+/// Use [`to_hex`] or [`Display`] for its text.
+///
+/// [`to_hex`]: Self::to_hex
+/// [`Display`]: fmt::Display
+// Uppercase hexadecimal sorts as the bytes it encodes do, so ordering is the same as by the text
+#[derive(Clone, Copy, Default, Eq, PartialEq, Ord, PartialOrd, Hash)]
+pub struct Sha256String([u8; DIGEST_LEN]);
 
 #[derive(Debug, Error, Eq, PartialEq)]
 pub enum Sha256StringError {
@@ -23,7 +32,7 @@ pub enum Sha256StringError {
 impl Sha256String {
     /// Creates a new `Sha256String` from a string of 64 hexadecimal characters.
     ///
-    /// Lowercase hexadecimal characters are accepted and normalized to uppercase.
+    /// Uppercase and lowercase hexadecimal characters are both accepted.
     ///
     /// # Errors
     ///
@@ -42,7 +51,7 @@ impl Sha256String {
     /// )?;
     ///
     /// assert_eq!(
-    ///     hash.as_str(),
+    ///     hash.to_hex(),
     ///     "BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD"
     /// );
     /// # Ok(())
@@ -51,20 +60,36 @@ impl Sha256String {
     pub fn new<T: AsRef<str>>(hash: T) -> Result<Self, Sha256StringError> {
         let hash = hash.as_ref();
 
+        if let Some(bytes) = decode(hash.as_bytes()) {
+            return Ok(Self(bytes));
+        }
+
+        // Only an invalid value gets this far, so it's searched again to say what's wrong with it.
+        // A non-hexadecimal character is reported before a wrong length.
         if let Some(invalid) = hash.chars().find(|char| !char.is_ascii_hexdigit()) {
             return Err(Sha256StringError::InvalidCharacter(invalid));
         }
 
         // Every character is ASCII at this point, so the byte length is the character length
-        let mut hash = hash
-            .parse::<String<SHA256_LEN>>()
-            .ok()
-            .filter(|hash| hash.len() == SHA256_LEN)
-            .ok_or(Sha256StringError::InvalidLength(hash.len()))?;
+        Err(Sha256StringError::InvalidLength(hash.len()))
+    }
 
-        hash.make_ascii_uppercase();
-
-        Ok(Self(hash))
+    /// Creates a `Sha256String` from the 32 bytes of a SHA-256 hash.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use winget_types::Sha256String;
+    ///
+    /// let hash = Sha256String::from_bytes([0xAB; 32]);
+    ///
+    /// assert_eq!(hash.as_bytes(), &[0xAB; 32]);
+    /// assert!(hash.to_hex().starts_with("ABAB"));
+    /// ```
+    #[must_use]
+    #[inline]
+    pub const fn from_bytes(bytes: [u8; DIGEST_LEN]) -> Self {
+        Self(bytes)
     }
 
     /// Creates a `Sha256String` from a Sha256 digest.
@@ -78,22 +103,16 @@ impl Sha256String {
     /// let sha256_digest = Sha256::digest("abc");
     ///
     /// assert_eq!(
-    ///     Sha256String::from_digest(&sha256_digest).as_str(),
+    ///     Sha256String::from_digest(&sha256_digest).to_hex(),
     ///     "BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD"
     /// );
     /// ```
     #[must_use]
+    #[inline]
     pub fn from_digest(digest: &Output<Sha256>) -> Self {
-        let mut encode_buf = [0; SHA256_LEN];
-
-        Self(
-            base16ct::upper::encode_str(digest, &mut encode_buf)
-                .unwrap_or_else(|_| unreachable!("SHA256 digests should always be 32 bytes long"))
-                .parse::<String<SHA256_LEN>>()
-                .unwrap_or_else(|_| {
-                    unreachable!("Sha256 hashes should always be {SHA256_LEN} bytes long")
-                }),
-        )
+        let mut bytes = [0; DIGEST_LEN];
+        bytes.copy_from_slice(digest);
+        Self(bytes)
     }
 
     /// Creates a `Sha256String` by hashing data from a reader.
@@ -144,17 +163,87 @@ impl Sha256String {
         Ok(Self::from_digest(&hasher.finalize()))
     }
 
-    /// Extracts a string slice containing the entire `Sha256String`.
+    /// Returns the 32 bytes of the hash.
     #[must_use]
     #[inline]
-    pub fn as_str(&self) -> &str {
-        self.0.as_str()
+    pub const fn as_bytes(&self) -> &[u8; DIGEST_LEN] {
+        &self.0
+    }
+
+    /// Returns the hash as 64 uppercase hexadecimal characters, in a string on the stack.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use winget_types::Sha256String;
+    ///
+    /// let hash = Sha256String::from_bytes([0; 32]);
+    ///
+    /// assert_eq!(hash.to_hex(), "0".repeat(64).as_str());
+    /// ```
+    #[must_use]
+    // Written as a number so the docs show it
+    pub fn to_hex(&self) -> String<64> {
+        let mut hex = String::new();
+        // A `String` of `SHA256_LEN` bytes always has room for the hexadecimal characters
+        let _ = hex.push_str(self.encode(&mut [0; SHA256_LEN]));
+        hex
+    }
+
+    /// Writes the hash as uppercase hexadecimal characters into `buffer`.
+    fn encode<'buffer>(&self, buffer: &'buffer mut [u8; SHA256_LEN]) -> &'buffer str {
+        /// Returns the uppercase hexadecimal digit for a value from 0 to 15.
+        const fn digit(nibble: u8) -> u8 {
+            // `9 - nibble` wraps around to 128 or more when the nibble is a letter, which then
+            // adds the 7 characters between `9` and `A`
+            nibble + b'0' + (9_u8.wrapping_sub(nibble) >> 7) * (b'A' - b'9' - 1)
+        }
+
+        for (pair, byte) in buffer.as_chunks_mut::<2>().0.iter_mut().zip(self.0) {
+            *pair = [digit(byte >> 4), digit(byte & 0xF)];
+        }
+
+        // SAFETY: every byte of the buffer has been set to an ASCII hexadecimal digit
+        unsafe { core::str::from_utf8_unchecked(buffer) }
     }
 }
 
-impl Default for Sha256String {
-    fn default() -> Self {
-        Self(core::iter::repeat_n('0', SHA256_LEN).collect::<_>())
+/// Decodes 64 hexadecimal characters of either case into the bytes they encode.
+///
+/// Returns `None` if the value isn't exactly 64 hexadecimal characters.
+fn decode(hex: &[u8]) -> Option<[u8; DIGEST_LEN]> {
+    const fn digit(char: u8) -> Option<u8> {
+        match char {
+            b'0'..=b'9' => Some(char - b'0'),
+            b'A'..=b'F' => Some(char - b'A' + 10),
+            b'a'..=b'f' => Some(char - b'a' + 10),
+            _ => None,
+        }
+    }
+
+    if hex.len() != SHA256_LEN {
+        return None;
+    }
+
+    let mut bytes = [0; DIGEST_LEN];
+    for (byte, &[high, low]) in bytes.iter_mut().zip(hex.as_chunks::<2>().0) {
+        *byte = digit(high)? << 4 | digit(low)?;
+    }
+
+    Some(bytes)
+}
+
+impl From<[u8; DIGEST_LEN]> for Sha256String {
+    #[inline]
+    fn from(bytes: [u8; DIGEST_LEN]) -> Self {
+        Self::from_bytes(bytes)
+    }
+}
+
+impl From<Sha256String> for [u8; DIGEST_LEN] {
+    #[inline]
+    fn from(hash: Sha256String) -> Self {
+        hash.0
     }
 }
 
@@ -164,6 +253,17 @@ impl FromStr for Sha256String {
     #[inline]
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         Self::new(s)
+    }
+}
+
+#[cfg(feature = "serde")]
+impl serde::Serialize for Sha256String {
+    #[inline]
+    fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
+    where
+        S: serde::Serializer,
+    {
+        serializer.serialize_str(self.encode(&mut [0; SHA256_LEN]))
     }
 }
 
@@ -178,9 +278,17 @@ impl<'de> serde::Deserialize<'de> for Sha256String {
     }
 }
 
+impl fmt::Debug for Sha256String {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_tuple("Sha256String")
+            .field(&self.encode(&mut [0; SHA256_LEN]))
+            .finish()
+    }
+}
+
 impl fmt::Display for Sha256String {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        self.0.fmt(f)
+        f.pad(self.encode(&mut [0; SHA256_LEN]))
     }
 }
 
@@ -204,7 +312,7 @@ mod serde_tests {
     #[test]
     fn deserialize_normalizes_lowercase_to_uppercase() {
         let hash = serde_yaml::from_str::<Sha256String>(&VALID.to_ascii_lowercase()).unwrap();
-        assert_eq!(hash.as_str(), VALID);
+        assert_eq!(hash.to_hex(), VALID);
     }
 
     #[test]
@@ -218,19 +326,19 @@ mod serde_tests {
 mod tests {
     use alloc::format;
 
-    use super::{SHA256_LEN, Sha256String, Sha256StringError};
+    use super::{DIGEST_LEN, SHA256_LEN, Sha256String, Sha256StringError};
 
     const VALID: &str = "BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD";
 
     #[test]
     fn parse_valid_uppercase() {
-        assert_eq!(VALID.parse::<Sha256String>().unwrap().as_str(), VALID);
+        assert_eq!(VALID.parse::<Sha256String>().unwrap().to_hex(), VALID);
     }
 
     #[test]
     fn parse_normalizes_lowercase() {
         let hash = Sha256String::new(VALID.to_ascii_lowercase()).unwrap();
-        assert_eq!(hash.as_str(), VALID);
+        assert_eq!(hash.to_hex(), VALID);
     }
 
     #[test]
@@ -267,6 +375,74 @@ mod tests {
     #[test]
     fn default_is_valid() {
         let default = Sha256String::default();
-        assert_eq!(Sha256String::new(default.as_str()), Ok(default));
+        assert_eq!(Sha256String::new(default.to_hex()), Ok(default));
+        assert_eq!(default.as_bytes(), &[0; DIGEST_LEN]);
+    }
+
+    #[test]
+    fn size() {
+        assert_eq!(size_of::<Sha256String>(), DIGEST_LEN);
+    }
+
+    #[test]
+    fn parse_stores_bytes() {
+        let hash = VALID.parse::<Sha256String>().unwrap();
+        assert_eq!(&hash.as_bytes()[..4], &[0xBA, 0x78, 0x16, 0xBF]);
+    }
+
+    #[test]
+    fn from_digest_matches_parse() {
+        use sha2::{Digest, Sha256};
+
+        assert_eq!(
+            Sha256String::from_digest(&Sha256::digest("abc")),
+            VALID.parse::<Sha256String>().unwrap()
+        );
+    }
+
+    #[test]
+    fn bytes_round_trip() {
+        let bytes = [0x5A; DIGEST_LEN];
+        assert_eq!(<[u8; DIGEST_LEN]>::from(Sha256String::from(bytes)), bytes);
+    }
+
+    #[test]
+    fn display_and_debug() {
+        let hash = VALID.parse::<Sha256String>().unwrap();
+        assert_eq!(format!("{hash}"), VALID);
+        assert_eq!(format!("{hash:?}"), format!("Sha256String({VALID:?})"));
+        // Display pads as a string would
+        assert_eq!(format!("{hash:>66}"), format!("  {VALID}"));
+    }
+
+    #[test]
+    fn encodes_every_digit() {
+        let hash = Sha256String::from_bytes(
+            [0x01, 0x23, 0x45, 0x67, 0x89, 0xAB, 0xCD, 0xEF]
+                .repeat(DIGEST_LEN / 8)
+                .try_into()
+                .unwrap(),
+        );
+        assert_eq!(hash.to_hex(), "0123456789ABCDEF".repeat(4).as_str());
+    }
+
+    #[test]
+    fn every_byte_round_trips() {
+        for byte in u8::MIN..=u8::MAX {
+            let hash = Sha256String::from_bytes([byte; DIGEST_LEN]);
+            assert_eq!(hash.to_hex().parse::<Sha256String>(), Ok(hash));
+            assert_eq!(
+                hash.to_hex().to_ascii_lowercase().parse::<Sha256String>(),
+                Ok(hash)
+            );
+        }
+    }
+
+    #[test]
+    fn ordered_as_hex() {
+        let low = Sha256String::from_bytes([0x09; DIGEST_LEN]);
+        let high = Sha256String::from_bytes([0x0A; DIGEST_LEN]);
+        assert!(low < high);
+        assert!(low.to_hex() < high.to_hex());
     }
 }
