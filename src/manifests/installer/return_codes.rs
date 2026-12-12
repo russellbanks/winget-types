@@ -205,9 +205,14 @@ impl ReturnCodes {
         &mut self,
         code: InstallerReturnCode,
     ) -> Option<ExpectedReturnCode> {
-        let expected_return_code = self.expected_return_code(code)?.clone();
-        self.expected.remove(&expected_return_code);
-        Some(expected_return_code)
+        let bits = code.to_bits();
+
+        // Codes are unique by 32-bit value, so at most one is removed
+        self.expected
+            .extract_if(.., |expected| {
+                expected.installer_return_code().to_bits() == bits
+            })
+            .next()
     }
 
     /// Returns these return codes, with each list that is empty taken from `fallback`.
@@ -464,6 +469,32 @@ mod tests {
         );
         assert!(return_codes.is_empty());
         assert_eq!(return_codes.insert_success_code(code(-1)), Ok(true));
+    }
+
+    #[test]
+    fn remove_expected_return_code_keeps_others() {
+        let with_url = ExpectedReturnCode::new_with_response_url(
+            code(1641),
+            ReturnResponse::RebootInitiated,
+            "https://example.com/reboot".parse().unwrap(),
+        );
+        let mut return_codes =
+            ReturnCodes::try_new([], [expected(1618), with_url.clone(), expected(3010)]).unwrap();
+
+        assert_eq!(return_codes.remove_expected_return_code(code(1234)), None);
+        assert_eq!(
+            return_codes.remove_expected_return_code(code(1641)),
+            Some(with_url)
+        );
+        assert_eq!(return_codes.remove_expected_return_code(code(1641)), None);
+        assert_eq!(
+            return_codes
+                .expected_return_codes()
+                .iter()
+                .map(ExpectedReturnCode::installer_return_code)
+                .collect::<alloc::vec::Vec<_>>(),
+            [code(1618), code(3010)]
+        );
     }
 
     #[cfg(feature = "serde")]
