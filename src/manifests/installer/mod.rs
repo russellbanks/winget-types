@@ -11,7 +11,7 @@ mod desired_state_configuration;
 mod elevation_requirement;
 mod expected_return_code;
 mod file_extension;
-mod install_modes;
+mod install_mode;
 mod installation_metadata;
 mod installer_return_code;
 mod installer_type;
@@ -25,8 +25,8 @@ mod return_codes;
 mod return_response;
 mod scope;
 pub mod switches;
-mod unsupported_arguments;
-mod unsupported_os_architectures;
+mod unsupported_argument;
+mod unsupported_os_architecture;
 mod upgrade_behavior;
 
 use alloc::{collections::BTreeSet, string::String, vec::Vec};
@@ -42,9 +42,10 @@ pub use desired_state_configuration::{
     DesiredStateConfiguration, DscV3, DscV3Resource, PowerShellModule, PowerShellResource,
 };
 pub use elevation_requirement::ElevationRequirement;
+use enumset::EnumSet;
 pub use expected_return_code::ExpectedReturnCode;
 pub use file_extension::{FileExtension, FileExtensionError};
-pub use install_modes::InstallModes;
+pub use install_mode::InstallMode;
 pub use installation_metadata::{InstallationMetadata, InstalledFile, InstalledFileType};
 pub use installer_return_code::{InstallerReturnCode, InstallerSuccessCode};
 pub use installer_type::{InstallerType, InstallerTypeParseError};
@@ -63,8 +64,8 @@ pub use return_codes::{DuplicateReturnCodeError, ReturnCodes};
 pub use return_response::ReturnResponse;
 pub use scope::{Scope, ScopeParseError};
 pub use switches::Switches;
-pub use unsupported_arguments::UnsupportedArguments;
-pub use unsupported_os_architectures::UnsupportedOSArchitecture;
+pub use unsupported_argument::UnsupportedArgument;
+pub use unsupported_os_architecture::UnsupportedOSArchitecture;
 pub use upgrade_behavior::{UpgradeBehavior, UpgradeBehaviorParseError};
 
 use crate::{
@@ -154,12 +155,12 @@ pub struct InstallerManifest {
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "Platform::is_empty",
+            skip_serializing_if = "EnumSet::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub platform: Platform,
+    pub platform: EnumSet<Platform>,
 
     /// The minimum version of the Windows operating system supported by the package.
     #[cfg_attr(
@@ -221,12 +222,12 @@ pub struct InstallerManifest {
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "InstallModes::is_empty",
+            skip_serializing_if = "EnumSet::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub install_modes: InstallModes,
+    pub install_modes: EnumSet<InstallMode>,
 
     /// The set of switches passed to installers.
     #[cfg_attr(
@@ -332,12 +333,12 @@ pub struct InstallerManifest {
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "BTreeSet::is_empty",
+            skip_serializing_if = "EnumSet::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub capabilities: BTreeSet<Capability>,
+    pub capabilities: EnumSet<Capability>,
 
     /// The restricted capabilities provided by an MSIX package.
     ///
@@ -347,12 +348,12 @@ pub struct InstallerManifest {
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "BTreeSet::is_empty",
+            skip_serializing_if = "EnumSet::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub restricted_capabilities: BTreeSet<RestrictedCapability>,
+    pub restricted_capabilities: EnumSet<RestrictedCapability>,
 
     /// Any markets a package may or may not be installed in.
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -421,12 +422,12 @@ pub struct InstallerManifest {
         feature = "serde",
         serde(
             rename = "UnsupportedOSArchitectures",
-            skip_serializing_if = "UnsupportedOSArchitecture::is_empty",
+            skip_serializing_if = "EnumSet::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub unsupported_os_architectures: UnsupportedOSArchitecture,
+    pub unsupported_os_architectures: EnumSet<UnsupportedOSArchitecture>,
 
     /// The list of Windows Package Manager Client arguments the installer does not support.
     ///
@@ -435,12 +436,12 @@ pub struct InstallerManifest {
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "UnsupportedArguments::is_empty",
+            skip_serializing_if = "EnumSet::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub unsupported_arguments: UnsupportedArguments,
+    pub unsupported_arguments: EnumSet<UnsupportedArgument>,
 
     /// The values reported by Windows Apps & Features.
     ///
@@ -543,13 +544,13 @@ impl Default for InstallerManifest {
             package_version: PackageVersion::default(),
             channel: None,
             locale: None,
-            platform: Platform::default(),
+            platform: EnumSet::empty(),
             minimum_os_version: None,
             r#type: None,
             nested_installer_type: None,
             nested_installer_files: BTreeSet::default(),
             scope: None,
-            install_modes: InstallModes::default(),
+            install_modes: EnumSet::empty(),
             switches: Switches::default(),
             return_codes: ReturnCodes::new(),
             upgrade_behavior: None,
@@ -559,16 +560,16 @@ impl Default for InstallerManifest {
             dependencies: Dependencies::default(),
             package_family_name: None,
             product_code: None,
-            capabilities: BTreeSet::default(),
-            restricted_capabilities: BTreeSet::default(),
+            capabilities: EnumSet::empty(),
+            restricted_capabilities: EnumSet::empty(),
             markets: None,
             aborts_terminal: false,
             release_date: None,
             install_location_required: false,
             require_explicit_upgrade: false,
             display_install_warnings: false,
-            unsupported_os_architectures: UnsupportedOSArchitecture::default(),
-            unsupported_arguments: UnsupportedArguments::default(),
+            unsupported_os_architectures: EnumSet::empty(),
+            unsupported_arguments: EnumSet::empty(),
             apps_and_features_entries: AppsAndFeaturesEntries::default(),
             elevation_requirement: None,
             installation_metadata: InstallationMetadata::default(),
@@ -794,12 +795,12 @@ pub struct Installer {
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "Platform::is_empty",
+            skip_serializing_if = "EnumSet::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub platform: Platform,
+    pub platform: EnumSet<Platform>,
 
     /// The minimum version of the Windows operating system supported by the package.
     #[cfg_attr(
@@ -885,12 +886,12 @@ pub struct Installer {
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "InstallModes::is_empty",
+            skip_serializing_if = "EnumSet::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub install_modes: InstallModes,
+    pub install_modes: EnumSet<InstallMode>,
 
     /// The set of switches passed to installers.
     #[cfg_attr(
@@ -996,12 +997,12 @@ pub struct Installer {
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "BTreeSet::is_empty",
+            skip_serializing_if = "EnumSet::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub capabilities: BTreeSet<Capability>,
+    pub capabilities: EnumSet<Capability>,
 
     /// The restricted capabilities provided by an MSIX package.
     ///
@@ -1011,12 +1012,12 @@ pub struct Installer {
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "BTreeSet::is_empty",
+            skip_serializing_if = "EnumSet::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub restricted_capabilities: BTreeSet<RestrictedCapability>,
+    pub restricted_capabilities: EnumSet<RestrictedCapability>,
 
     /// Any markets a package may or may not be installed in.
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -1085,12 +1086,12 @@ pub struct Installer {
         feature = "serde",
         serde(
             rename = "UnsupportedOSArchitectures",
-            skip_serializing_if = "UnsupportedOSArchitecture::is_empty",
+            skip_serializing_if = "EnumSet::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub unsupported_os_architectures: UnsupportedOSArchitecture,
+    pub unsupported_os_architectures: EnumSet<UnsupportedOSArchitecture>,
 
     /// The list of Windows Package Manager Client arguments the installer does not support.
     ///
@@ -1099,12 +1100,12 @@ pub struct Installer {
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "UnsupportedArguments::is_empty",
+            skip_serializing_if = "EnumSet::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub unsupported_arguments: UnsupportedArguments,
+    pub unsupported_arguments: EnumSet<UnsupportedArgument>,
 
     /// The values reported by Windows Apps & Features.
     ///

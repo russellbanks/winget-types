@@ -1,8 +1,20 @@
 use core::{fmt, str::FromStr};
 
+use enumset::EnumSetType;
+
 use super::CapabilityError;
 
-#[derive(Copy, Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+/// A restricted capability that an MSIX package can declare, such as `runFullTrust`.
+///
+/// A list of restricted capabilities is an [`EnumSet`](enumset::EnumSet). The set's bits are private, so a
+/// restricted capability can be added without a breaking change. They're stored as an array of `u64`s
+/// rather than a `u128`, so a set only needs 8-byte alignment. A set serializes as a list of names,
+/// in the order of this enum.
+#[derive(Debug, EnumSetType, Ord, PartialOrd, Hash)]
+#[enumset(repr = "array")]
+// Only with this crate's `serde` feature, as the derive generates serde code whenever enumset's
+// `serde` feature is enabled, and a list needs this enum to implement `Serialize` and `Deserialize`
+#[cfg_attr(feature = "serde", enumset(serialize_repr = "list"))]
 pub enum RestrictedCapability {
     AccessoryManager,
     AllAppMods,
