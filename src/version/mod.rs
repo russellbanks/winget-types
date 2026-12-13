@@ -10,54 +10,46 @@ use core::{
 };
 
 use compact_str::CompactString;
-use itertools::{EitherOrBoth, Itertools};
+use itertools::Itertools;
 use part::VersionPart;
-use smallvec::SmallVec;
 
 /// A version with no restrictions on convention.
+///
+/// Only the version string is stored, so a `Version` takes no more room than a
+/// [`CompactString`], and a version of up to 24 bytes doesn't allocate. The `.`-separated parts
+/// that versions are compared by are read from the string each time they're needed.
 #[derive(Clone, Debug, Default, Eq)]
+#[repr(transparent)]
 pub struct Version {
-    /// The original version string, used for display and serialization
+    /// The original version string, used for display, serialization, ordering and equality
     raw: CompactString,
-    /// The split parts of a version, used for ordering and equality
-    parts: SmallVec<[VersionPart; 6]>,
 }
 
 impl Version {
     const SEPARATOR: char = '.';
 
     pub fn new<T: AsRef<str>>(input: T) -> Self {
-        let raw_version = input.as_ref().trim();
-
-        let mut version = raw_version;
-
-        // If there is a digit before the separator, or no separators, trim off all leading
-        // non-digit characters
-        if let Some(digit_pos) = raw_version.find(|char: char| char.is_ascii_digit())
-            && raw_version
-                .find('.')
-                .is_none_or(|separator_pos| digit_pos < separator_pos)
-        {
-            version = &raw_version[digit_pos..];
-        }
-
-        // Split the version into parts by the separator `.`
-        let mut parts = version
-            .split(Self::SEPARATOR)
-            .map(VersionPart::from)
-            .collect::<SmallVec<[_; 6]>>();
-
-        // Remove all trailing `.0`
-        if let Some(pos) = parts.iter().rposition(|part| !part.is_droppable()) {
-            parts.truncate(pos + 1);
-        } else {
-            parts.clear();
-        }
-
         Self {
-            raw: CompactString::from(raw_version),
-            parts,
+            raw: CompactString::from(input.as_ref().trim()),
         }
+    }
+
+    /// Returns the parts that this version is compared by.
+    ///
+    /// Trailing parts that are `0` are included. They compare equal to a missing part, so only
+    /// [`Hash`] has to skip them.
+    fn parts(&self) -> impl Iterator<Item = VersionPart<'_>> + Clone {
+        let raw = self.raw.as_str();
+
+        // If there is a digit before the first separator, or a digit and no separators, trim off
+        // all leading non-digit characters, such as the `v` in `v1.2.3`
+        let version = match raw.find(|char: char| char.is_ascii_digit() || char == Self::SEPARATOR)
+        {
+            Some(index) if raw.as_bytes()[index].is_ascii_digit() => &raw[index..],
+            _ => raw,
+        };
+
+        version.split(Self::SEPARATOR).map(VersionPart::from)
     }
 
     /// Returns true if the version matches `latest` (case-insensitive).
@@ -143,25 +135,18 @@ impl Version {
             supplement_order: Reverse<&'supplement str>,
         }
 
-        let default_part = &VersionPart::DEFAULT;
-
         // Find the version with the minimum 'distance'
         versions.into_iter().min_by_key(|&other| {
-            self.parts
-                .iter()
-                .zip_longest(other.into().parts.iter())
-                .map(|pair| match pair {
-                    EitherOrBoth::Both(part, other_part) => (part, other_part),
-                    EitherOrBoth::Left(part) => (part, default_part),
-                    EitherOrBoth::Right(other_part) => (default_part, other_part),
-                })
+            self.parts()
+                .zip_longest(other.into().parts())
+                .map(|pair| pair.or(VersionPart::DEFAULT, VersionPart::DEFAULT))
                 .enumerate()
                 .find_map(|(index, (part, other_part))| {
                     (part != other_part).then(|| DistanceKey {
                         length_score: !index,
                         numerical_difference: part.number.abs_diff(other_part.number),
-                        total_order: part.cmp(other_part),
-                        supplement_order: Reverse(other_part.supplement.as_str()),
+                        total_order: part.cmp(&other_part),
+                        supplement_order: Reverse(other_part.supplement),
                     })
                 })
                 .unwrap_or(DistanceKey {
@@ -225,15 +210,33 @@ impl From<Cow<'_, str>> for Version {
 
 impl PartialEq for Version {
     fn eq(&self, other: &Self) -> bool {
-        (self.is_latest() && other.is_latest())
-            || (self.is_unknown() && other.is_unknown())
-            || self.parts.eq(&other.parts)
+        self.raw == other.raw || self.cmp(other).is_eq()
     }
 }
 
 impl Hash for Version {
     fn hash<H: Hasher>(&self, state: &mut H) {
-        self.parts.hash(state);
+        // Versions that are equal must hash the same, so `latest` and `unknown` are hashed without
+        // their case, and trailing parts that are `0` are skipped
+        if self.is_latest() {
+            state.write_u8(1);
+        } else if self.is_unknown() {
+            state.write_u8(2);
+        } else {
+            state.write_u8(0);
+
+            let mut droppable = 0;
+            for part in self.parts() {
+                if part.is_droppable() {
+                    droppable += 1;
+                } else {
+                    for _ in 0..core::mem::take(&mut droppable) {
+                        VersionPart::DEFAULT.hash(state);
+                    }
+                    part.hash(state);
+                }
+            }
+        }
     }
 }
 
@@ -245,6 +248,10 @@ impl PartialOrd for Version {
 
 impl Ord for Version {
     fn cmp(&self, other: &Self) -> Ordering {
+        if self.raw == other.raw {
+            return Ordering::Equal;
+        }
+
         match (self.is_latest(), other.is_latest()) {
             (true, true) => Ordering::Equal,
             (true, false) => Ordering::Greater,
@@ -254,15 +261,14 @@ impl Ord for Version {
                 (true, false) => Ordering::Less,
                 (false, true) => Ordering::Greater,
                 (false, false) => self
-                    .parts
-                    .iter()
-                    .zip_longest(&other.parts)
-                    .map(|pair| match pair {
-                        EitherOrBoth::Both(part, other_part) => part.cmp(other_part),
-                        EitherOrBoth::Left(part) => part.cmp(&VersionPart::DEFAULT),
-                        EitherOrBoth::Right(other_part) => VersionPart::DEFAULT.cmp(other_part),
+                    .parts()
+                    .zip_longest(other.parts())
+                    .map(|pair| {
+                        let (part, other_part) =
+                            pair.or(VersionPart::DEFAULT, VersionPart::DEFAULT);
+                        part.cmp(&other_part)
                     })
-                    .find(|&ordering| ordering != Ordering::Equal)
+                    .find(|ordering| ordering.is_ne())
                     .unwrap_or(Ordering::Equal),
             },
         }
@@ -296,7 +302,7 @@ mod tests {
 
     use rstest::rstest;
 
-    use super::Version;
+    use super::{Version, VersionPart};
 
     #[rstest]
     #[case("1.0", "1.0.0")]
@@ -377,9 +383,13 @@ mod tests {
         const ALPHA: &str = "alpha";
 
         let version = Version::new(ALPHA);
-        assert_eq!(version.parts.len(), 1);
-        assert_eq!(version.parts[0].number, 0);
-        assert_eq!(version.parts[0].supplement, ALPHA);
+        assert_eq!(
+            version.parts().collect::<Vec<_>>(),
+            [VersionPart {
+                number: 0,
+                supplement: ALPHA
+            }]
+        );
     }
 
     #[rstest]
@@ -388,7 +398,61 @@ mod tests {
     #[case("0.0.0.0.0.0.0.0")]
     #[case("")]
     fn only_droppable_parts(#[case] version: Version) {
-        assert_eq!(version.parts.len(), 0);
+        assert!(version.parts().all(|part| part.is_droppable()));
+        assert_eq!(version, Version::new("0"));
+    }
+
+    #[rstest]
+    #[case("1.2.3", &[(1, ""), (2, ""), (3, "")])]
+    #[case("v1.2.3", &[(1, ""), (2, ""), (3, "")])]
+    #[case("Version 1.0", &[(1, ""), (0, "")])]
+    #[case("1.2.03-beta", &[(1, ""), (2, ""), (3, "-beta")])]
+    #[case("1. 2 .3", &[(1, ""), (2, ""), (3, "")])]
+    #[case("alpha.1", &[(0, "alpha"), (1, "")])]
+    #[case("a1.2", &[(1, ""), (2, "")])]
+    #[case("1.0.", &[(1, ""), (0, ""), (0, "")])]
+    fn version_parts(#[case] version: Version, #[case] expected: &[(u64, &str)]) {
+        let expected = expected
+            .iter()
+            .map(|&(number, supplement)| VersionPart { number, supplement })
+            .collect::<Vec<_>>();
+
+        assert_eq!(version.parts().collect::<Vec<_>>(), expected);
+    }
+
+    #[rstest]
+    #[case("latest", "LATEST")]
+    #[case("unknown", "Unknown")]
+    #[case("1.2.3", "v1.2.3.0.0")]
+    #[case("1.0", "1")]
+    #[case("0", "")]
+    fn equal_versions_hash_the_same(#[case] left: Version, #[case] right: Version) {
+        use core::hash::BuildHasher;
+
+        use rustc_hash::FxBuildHasher;
+
+        assert_eq!(left, right);
+        assert_eq!(
+            FxBuildHasher.hash_one(&left),
+            FxBuildHasher.hash_one(&right)
+        );
+    }
+
+    #[rstest]
+    #[case("latest", "latest.0")]
+    #[case("unknown", "unknown.0")]
+    fn equality_matches_ordering(#[case] left: Version, #[case] right: Version) {
+        assert_eq!(left == right, left.cmp(&right).is_eq());
+    }
+
+    #[test]
+    fn version_is_the_size_of_a_compact_string() {
+        use core::mem::size_of;
+
+        use compact_str::CompactString;
+
+        assert_eq!(size_of::<Version>(), size_of::<CompactString>());
+        assert_eq!(size_of::<Option<Version>>(), size_of::<CompactString>());
     }
 
     #[rstest]

@@ -1,26 +1,17 @@
-use core::{cmp::Ordering, convert::Infallible, str::FromStr};
+use core::cmp::Ordering;
 
-use compact_str::CompactString;
-
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
-pub struct VersionPart {
+/// One `.`-separated part of a [`Version`](super::Version), borrowed from the version's string.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct VersionPart<'version> {
     pub number: u64,
-    pub supplement: CompactString,
+    pub supplement: &'version str,
 }
 
-impl VersionPart {
+impl VersionPart<'_> {
     pub const DEFAULT: Self = Self {
         number: 0,
-        supplement: CompactString::const_new(""),
+        supplement: "",
     };
-
-    #[inline]
-    pub fn new<T: Into<CompactString>>(number: u64, supplement: T) -> Self {
-        Self {
-            number,
-            supplement: supplement.into(),
-        }
-    }
 
     /// Returns `true` if this version part has a numeric value of `0` and no supplemental value.
     /// In other words, it represents just `.0`.
@@ -32,14 +23,8 @@ impl VersionPart {
     }
 }
 
-impl Default for VersionPart {
-    fn default() -> Self {
-        Self::DEFAULT
-    }
-}
-
-impl From<&str> for VersionPart {
-    fn from(value: &str) -> Self {
+impl<'version> From<&'version str> for VersionPart<'version> {
+    fn from(value: &'version str) -> Self {
         let part = value.trim();
 
         let supplement_start_index = part
@@ -50,34 +35,25 @@ impl From<&str> for VersionPart {
 
         let number = number_str.parse().unwrap_or_default();
 
-        Self::new(number, supplement)
+        Self { number, supplement }
     }
 }
 
-impl FromStr for VersionPart {
-    type Err = Infallible;
-
-    #[inline]
-    fn from_str(s: &str) -> Result<Self, Self::Err> {
-        Ok(Self::from(s))
-    }
-}
-
-impl PartialOrd for VersionPart {
+impl PartialOrd for VersionPart<'_> {
     fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
         Some(self.cmp(other))
     }
 }
 
-impl Ord for VersionPart {
+impl Ord for VersionPart<'_> {
     fn cmp(&self, other: &Self) -> Ordering {
-        self.number.cmp(&other.number).then_with(|| {
-            match (self.supplement.as_str(), other.supplement.as_str()) {
+        self.number
+            .cmp(&other.number)
+            .then_with(|| match (self.supplement, other.supplement) {
                 ("", "") => Ordering::Equal,
                 ("", _) => Ordering::Greater,
                 (_, "") => Ordering::Less,
                 (supplement, other_supplement) => supplement.cmp(other_supplement),
-            }
-        })
+            })
     }
 }
