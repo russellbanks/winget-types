@@ -10,7 +10,6 @@ keywords = ["winget"]
 categories = ["api-bindings", "no-std"]
 
 [dependencies]
-bitflags = { version = "2.3", default-features = false }
 bon = { version = "3.7.2", default-features = false }
 camino = { version = "1", default-features = false, optional = true }
 chrono = { version = "0.4", default-features = false, optional = true }
@@ -45,7 +44,6 @@ serde = [
 ]
 std = [
     "dep:camino",
-    "bitflags/std",
     "chrono?/std",
     "compact_str/std",
     "itertools/use_std",

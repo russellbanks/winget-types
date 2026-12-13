@@ -26,7 +26,7 @@ mod return_response;
 mod scope;
 pub mod switches;
 mod unsupported_argument;
-mod unsupported_os_architectures;
+mod unsupported_os_architecture;
 mod upgrade_behavior;
 
 use alloc::{collections::BTreeSet, string::String, vec::Vec};
@@ -65,7 +65,7 @@ pub use return_response::ReturnResponse;
 pub use scope::{Scope, ScopeParseError};
 pub use switches::Switches;
 pub use unsupported_argument::UnsupportedArgument;
-pub use unsupported_os_architectures::UnsupportedOSArchitecture;
+pub use unsupported_os_architecture::UnsupportedOSArchitecture;
 pub use upgrade_behavior::{UpgradeBehavior, UpgradeBehaviorParseError};
 
 use crate::{
@@ -422,12 +422,12 @@ pub struct InstallerManifest {
         feature = "serde",
         serde(
             rename = "UnsupportedOSArchitectures",
-            skip_serializing_if = "UnsupportedOSArchitecture::is_empty",
+            skip_serializing_if = "EnumSet::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub unsupported_os_architectures: UnsupportedOSArchitecture,
+    pub unsupported_os_architectures: EnumSet<UnsupportedOSArchitecture>,
 
     /// The list of Windows Package Manager Client arguments the installer does not support.
     ///
@@ -568,7 +568,7 @@ impl Default for InstallerManifest {
             install_location_required: false,
             require_explicit_upgrade: false,
             display_install_warnings: false,
-            unsupported_os_architectures: UnsupportedOSArchitecture::default(),
+            unsupported_os_architectures: EnumSet::empty(),
             unsupported_arguments: EnumSet::empty(),
             apps_and_features_entries: AppsAndFeaturesEntries::default(),
             elevation_requirement: None,
@@ -1086,12 +1086,12 @@ pub struct Installer {
         feature = "serde",
         serde(
             rename = "UnsupportedOSArchitectures",
-            skip_serializing_if = "UnsupportedOSArchitecture::is_empty",
+            skip_serializing_if = "EnumSet::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub unsupported_os_architectures: UnsupportedOSArchitecture,
+    pub unsupported_os_architectures: EnumSet<UnsupportedOSArchitecture>,
 
     /// The list of Windows Package Manager Client arguments the installer does not support.
     ///
