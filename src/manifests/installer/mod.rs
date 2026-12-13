@@ -155,12 +155,12 @@ pub struct InstallerManifest {
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "Platform::is_empty",
+            skip_serializing_if = "EnumSet::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub platform: Platform,
+    pub platform: EnumSet<Platform>,
 
     /// The minimum version of the Windows operating system supported by the package.
     #[cfg_attr(
@@ -544,7 +544,7 @@ impl Default for InstallerManifest {
             package_version: PackageVersion::default(),
             channel: None,
             locale: None,
-            platform: Platform::default(),
+            platform: EnumSet::empty(),
             minimum_os_version: None,
             r#type: None,
             nested_installer_type: None,
@@ -795,12 +795,12 @@ pub struct Installer {
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "Platform::is_empty",
+            skip_serializing_if = "EnumSet::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub platform: Platform,
+    pub platform: EnumSet<Platform>,
 
     /// The minimum version of the Windows operating system supported by the package.
     #[cfg_attr(
