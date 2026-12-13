@@ -25,7 +25,7 @@ mod return_codes;
 mod return_response;
 mod scope;
 pub mod switches;
-mod unsupported_arguments;
+mod unsupported_argument;
 mod unsupported_os_architectures;
 mod upgrade_behavior;
 
@@ -64,7 +64,7 @@ pub use return_codes::{DuplicateReturnCodeError, ReturnCodes};
 pub use return_response::ReturnResponse;
 pub use scope::{Scope, ScopeParseError};
 pub use switches::Switches;
-pub use unsupported_arguments::UnsupportedArguments;
+pub use unsupported_argument::UnsupportedArgument;
 pub use unsupported_os_architectures::UnsupportedOSArchitecture;
 pub use upgrade_behavior::{UpgradeBehavior, UpgradeBehaviorParseError};
 
@@ -436,12 +436,12 @@ pub struct InstallerManifest {
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "UnsupportedArguments::is_empty",
+            skip_serializing_if = "EnumSet::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub unsupported_arguments: UnsupportedArguments,
+    pub unsupported_arguments: EnumSet<UnsupportedArgument>,
 
     /// The values reported by Windows Apps & Features.
     ///
@@ -569,7 +569,7 @@ impl Default for InstallerManifest {
             require_explicit_upgrade: false,
             display_install_warnings: false,
             unsupported_os_architectures: UnsupportedOSArchitecture::default(),
-            unsupported_arguments: UnsupportedArguments::default(),
+            unsupported_arguments: EnumSet::empty(),
             apps_and_features_entries: AppsAndFeaturesEntries::default(),
             elevation_requirement: None,
             installation_metadata: InstallationMetadata::default(),
@@ -1100,12 +1100,12 @@ pub struct Installer {
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "UnsupportedArguments::is_empty",
+            skip_serializing_if = "EnumSet::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub unsupported_arguments: UnsupportedArguments,
+    pub unsupported_arguments: EnumSet<UnsupportedArgument>,
 
     /// The values reported by Windows Apps & Features.
     ///
