@@ -1,0 +1,134 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project
+adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Releases up to and including
+0.6.0 are described in the [GitHub releases](https://github.com/russellbanks/winget-types/releases).
+
+Entries marked **Breaking** may need changes in code that uses this crate.
+
+## [Unreleased]
+
+### Added
+
+- `InstallerManifest::flatten`, which moves the root values into the installers that inherit
+  them, so each installer can be read or changed on its own before `optimize` moves the shared
+  values back. ([#34])
+- `Switches::or`, `ReturnCodes::or` and `InstallationMetadata::or`, which fill in the values that
+  are missing from a fallback. ([#34])
+- `Installer::effective_installer_type`, which returns the nested installer type for a ZIP and the
+  installer type for any other installer.
+- `LanguageTag::language`, `LanguageTag::script` and `LanguageTag::region`. ([#26])
+- `InstallerReturnCode::to_bits` and `InstallerReturnCode::from_bits` for the 32-bit DWORD that
+  WinGet uses, where `-1` and `4294967295` are the same exit code. ([#22])
+- `TryFrom<i64>` and `TryFrom<u64>` for `InstallerReturnCode`, and `From<InstallerReturnCode>` for
+  `i64`. ([#22])
+- `Sha256String::new`, `FromStr` and `Sha256StringError` for parsing a hash. ([#21])
+- `Sha256String::from_bytes`, `Sha256String::as_bytes` and conversions to and from `[u8; 32]`.
+  ([#40])
+- `as_str` and `AsRef<str>` for `Platform`, `UnsupportedArgument` and
+  `UnsupportedOSArchitecture`. ([#44])
+- `InstallerSwitch::as_str`. ([#42])
+- The capabilities `bluetooth.genericAttributeProfile`, `bluetooth.rfcomm`,
+  `offlineMapsManagement` and `systemAIModels`.
+- The restricted capabilities `childWebContent`, `lpacMedia` and nine `isolatedWin32-*`
+  capabilities, such as `isolatedWin32-print` and `isolatedWin32-sysTrayIcon`.
+- **Breaking:** the font extensions `otf`, `ttf`, `fnt`, `ttc` and `otc` in
+  `VALID_FILE_EXTENSIONS`, since WinGet supports font installers as of 1.12. The constant's type
+  changes from `[&str; 7]` to `[&str; 12]`.
+- Re-exports of public types that couldn't be named before, such as `InstalledFile`,
+  `InstalledFileType`, `InstallerTypeParseError`, `ManifestVersionError` and `DscV3`. ([#21])
+- Re-exports of `compact_str`, `enumset`, `heapless` and `typed_path`, since their types appear
+  in the public API. ([#24], [#40], [#44], [#46])
+
+### Changed
+
+- **Breaking:** `PathBuf` and `Path` are typed-path's `Utf8WindowsPathBuf` and
+  `Utf8WindowsPath`, so paths follow Windows rules on every platform. They were camino's
+  `Utf8PathBuf` and `Utf8Path`, which follow the rules of the platform the crate is built for.
+  Builds without `std` also use these types, where they were `String` and `str`. ([#46])
+- **Breaking:** `Installer` and `InstallerManifest` hold their success codes and expected return
+  codes in one `return_codes` field of the new `ReturnCodes` type, in place of `success_codes` and
+  `expected_return_codes`. The manifest keys are unchanged. A manifest where an expected return
+  code repeats another return code now fails to deserialize with `DuplicateReturnCodeError`.
+  ([#23])
+- **Breaking:** capabilities and restricted capabilities are stored as `EnumSet<Capability>` and
+  `EnumSet<RestrictedCapability>` in place of a `BTreeSet`. ([#44])
+- **Breaking:** `Platform` and `UnsupportedOSArchitecture` are enums for a single value, and the
+  installer fields that list them are an `EnumSet`. Their flag constants are now variants, such as
+  `Platform::WindowsDesktop`. ([#44])
+- **Breaking:** `InstallModes` is replaced by `EnumSet<InstallMode>` and `UnsupportedArguments` by
+  `EnumSet<UnsupportedArgument>`. ([#44])
+- **Breaking:** the `Display` of a set of platforms, install modes, unsupported arguments or
+  unsupported OS architectures writes each value's name, such as
+  `Windows.Desktop | Windows.Universal`, rather than the names of the flag constants. ([#44])
+- **Breaking:** `Sha256String` is stored as the 32 bytes it encodes and is `Copy`. `as_str` is
+  replaced by `to_hex`, which returns a `heapless::String<64>`. ([#40])
+- **Breaking:** `InstallerSwitch` is stored as one string. `iter` and `IntoIterator` for a borrowed
+  switch yield `&str`, the owned `IntoIterator` impls are removed, and `push` takes
+  `AsRef<str>`. ([#42])
+- **Breaking:** the `AppsAndFeaturesEntry` fields are public in place of their getters. ([#34])
+- **Breaking:** `Installer::merge_with` replaces a switch of `other` with the same switch of `self`
+  rather than adding to it, and always keeps the architecture, URL and hashes of `self`. ([#34])
+- **Breaking:** `Version` equality follows its ordering, so `latest` and `latest.0` are no longer
+  equal. ([#43])
+- **Breaking:** the `package-family-name` re-export is updated to version 4. ([#33])
+- `InstallerManifest::optimize` inherits root values as WinGet does. An installer that sets any
+  dependency replaces all the root dependencies, while each switch, each return code list and each
+  installation metadata value is inherited on its own. ([#34])
+- `Architecture::from_url` finds architectures in URL query parameters, such as `arch=x64`, and
+  recognizes `winarm64` as ARM64.
+- `Version` stores only its string, so it's 24 bytes instead of 224 and a version of up to 24 bytes
+  doesn't allocate. Parsing is about 13 times faster and cloning about 60 times faster, while
+  comparing two versions is slower, since both are parsed again. ([#43])
+- `Market` is stored inline as two bytes and is `Copy`. ([#39])
+- `ManifestVersion`, `MinimumOSVersion`, `DecodedUrl`, `Sha256String` and `Market` deserialize
+  without allocating an intermediate string. ([#24])
+- An `InstallerReturnCode` out of range reports the valid range when deserializing, rather than
+  "did not match any variant". ([#22])
+
+### Removed
+
+- **Breaking:** the `camino` re-export, in favor of `typed_path`. ([#46])
+- **Breaking:** `TryFrom<CompactString>` for `ManifestVersion`, `MinimumOSVersion`, `DecodedUrl`,
+  `Sha256String` and `Market`. `FromStr` accepts the same input. ([#24])
+- The `base16ct`, `bitflags`, `camino`, `percent-encoding` and `smallvec` dependencies.
+
+### Fixed
+
+- Fields that the WinGet schemas allow to be `null` accept `null`, rather than failing with
+  "invalid type: unit value". ([#35])
+- An `Authentication` without `MicrosoftEntraIdAuthenticationInfo` deserializes, as the schema
+  doesn't require it. ([#35])
+- Deserializing from inputs that can't lend out borrowed strings, such as `from_reader`, a
+  `serde_json::Value` or strings with escape sequences, no longer fails with "expected a borrowed
+  string". ([#36])
+- `InstallerReturnCode` serializes and deserializes with formats that aren't self-describing.
+  ([#22])
+- `Sha256String` requires exactly 64 hexadecimal characters when parsed or deserialized, and
+  writes them in uppercase. Any string of up to 64 characters was accepted before. ([#21])
+- `DecodedUrl` keeps escapes such as `%23`, `%3F`, `%2F`, `%25` and `%20`, so decoding can no
+  longer move part of the path into the query or fragment. Deserializing now decodes the same way
+  as `FromStr`. ([#21])
+- `InstallerManifest::optimize` keeps inherited root values when the installers differ, and leaves
+  a manifest without installers unchanged. ([#21])
+- `Version` hashes `latest` and `unknown` without their case, so `Hash` agrees with equality.
+  ([#43])
+
+[Unreleased]: https://github.com/russellbanks/winget-types/compare/v0.6.0...HEAD
+[#21]: https://github.com/russellbanks/winget-types/pull/21
+[#22]: https://github.com/russellbanks/winget-types/pull/22
+[#23]: https://github.com/russellbanks/winget-types/pull/23
+[#24]: https://github.com/russellbanks/winget-types/pull/24
+[#26]: https://github.com/russellbanks/winget-types/pull/26
+[#33]: https://github.com/russellbanks/winget-types/pull/33
+[#34]: https://github.com/russellbanks/winget-types/pull/34
+[#35]: https://github.com/russellbanks/winget-types/pull/35
+[#36]: https://github.com/russellbanks/winget-types/pull/36
+[#39]: https://github.com/russellbanks/winget-types/pull/39
+[#40]: https://github.com/russellbanks/winget-types/pull/40
+[#42]: https://github.com/russellbanks/winget-types/pull/42
+[#43]: https://github.com/russellbanks/winget-types/pull/43
+[#44]: https://github.com/russellbanks/winget-types/pull/44
+[#46]: https://github.com/russellbanks/winget-types/pull/46
