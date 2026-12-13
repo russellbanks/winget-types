@@ -47,10 +47,7 @@ impl InstalledFile {
     /// Returns the file's relative path.
     #[must_use]
     pub fn relative_file_path(&self) -> &Path {
-        cfg_select! {
-            feature = "std" => self.file_path.as_path(),
-            _ => self.file_path.as_str(),
-        }
+        self.file_path.as_path()
     }
 
     /// Returns the file's SHA-256 hash if present.

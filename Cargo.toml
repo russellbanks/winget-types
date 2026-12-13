@@ -11,7 +11,6 @@ categories = ["api-bindings", "no-std"]
 
 [dependencies]
 bon = { version = "3.7.2", default-features = false }
-camino = { version = "1", default-features = false, optional = true }
 chrono = { version = "0.4", default-features = false, optional = true }
 compact_str = { version = "0.10", default-features = false }
 enumset = { version = "1.1.3", default-features = false }
@@ -24,6 +23,7 @@ serde = { version = "1", default-features = false, features = ["alloc", "derive"
 sha2 = { version = "0.11", default-features = false }
 thiserror = { version = "2", default-features = false }
 time = { version = "0.3", default-features = false, optional = true }
+typed-path = { version = "0.13", default-features = false }
 url = { version = "2.5.4", default-features = false } # std feature was added in 2.5.3
 
 [features]
@@ -31,7 +31,6 @@ chrono = ["dep:chrono"]
 jiff = ["dep:jiff"]
 serde = [
     "dep:serde",
-    "camino?/serde1",
     "chrono?/serde",
     "compact_str/serde",
     "enumset/serde",
@@ -40,10 +39,10 @@ serde = [
     "jiff?/serde",
     "package-family-name/serde",
     "time?/serde-human-readable",
+    "typed-path/serde",
     "url/serde"
 ]
 std = [
-    "dep:camino",
     "chrono?/std",
     "compact_str/std",
     "itertools/use_std",
@@ -51,6 +50,7 @@ std = [
     "serde?/std",
     "thiserror/std",
     "time?/std",
+    "typed-path/std",
     "url/std"
 ]
 time = ["dep:time"]
