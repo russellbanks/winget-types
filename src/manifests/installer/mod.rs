@@ -20,6 +20,7 @@ mod minimum_os_version;
 mod nested;
 mod platform;
 mod protocol;
+mod release_date;
 mod repair_behavior;
 mod return_codes;
 mod return_response;
@@ -59,6 +60,7 @@ pub use nested::{
 pub use package_family_name::PackageFamilyName;
 pub use platform::{Platform, PlatformParseError};
 pub use protocol::{Protocol, ProtocolError};
+pub use release_date::{ReleaseDate, ReleaseDateError};
 pub use repair_behavior::RepairBehavior;
 pub use return_codes::{DuplicateReturnCodeError, ReturnCodes};
 pub use return_response::ReturnResponse;
@@ -87,18 +89,6 @@ pub const VALID_FILE_EXTENSIONS: [&str; 12] = [
     "ttc",
     "otc",
 ];
-
-#[cfg(feature = "chrono")]
-type Date = chrono::NaiveDate;
-
-#[cfg(all(feature = "time", not(feature = "chrono")))]
-type Date = time::Date;
-
-#[cfg(all(feature = "jiff", not(any(feature = "chrono", feature = "time"))))]
-type Date = jiff::civil::Date;
-
-#[cfg(not(any(feature = "chrono", feature = "time", feature = "jiff")))]
-type Date = compact_str::CompactString;
 
 #[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
@@ -375,7 +365,7 @@ pub struct InstallerManifest {
 
     /// The release date for a package, in RFC 3339 / ISO 8601 format, i.e. "YYYY-MM-DD".
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    pub release_date: Option<Date>,
+    pub release_date: Option<ReleaseDate>,
 
     /// The requirement to have an install location specified.
     ///
@@ -1039,7 +1029,7 @@ pub struct Installer {
 
     /// The release date for a package, in RFC 3339 / ISO 8601 format, i.e. "YYYY-MM-DD".
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
-    pub release_date: Option<Date>,
+    pub release_date: Option<ReleaseDate>,
 
     /// The requirement to have an install location specified.
     ///
