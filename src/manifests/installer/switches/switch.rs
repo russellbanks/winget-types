@@ -1,11 +1,30 @@
-use core::{fmt, str::FromStr};
+use core::{fmt, iter::FusedIterator, str::FromStr};
 
 use compact_str::CompactString;
-use smallvec::SmallVec;
 use thiserror::Error;
 
+/// The arguments passed to an installer for one kind of switch, of at most `N` characters.
+///
+/// Commas and spaces both separate arguments when a switch is parsed or pushed to, and empty
+/// arguments are dropped. The arguments are stored as one string separated by single spaces, so a
+/// switch takes no more room than a [`CompactString`], and short switches don't allocate.
+///
+/// # Examples
+///
+/// ```
+/// use winget_types::installer::switches::SilentSwitch;
+///
+/// let switch = "/ALLUSERS, /NoRestart".parse::<SilentSwitch>().unwrap();
+///
+/// assert_eq!(switch.as_str(), "/ALLUSERS /NoRestart");
+/// assert_eq!(switch.iter().collect::<Vec<_>>(), ["/ALLUSERS", "/NoRestart"]);
+/// ```
 #[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
-pub struct InstallerSwitch<const N: usize>(SmallVec<[CompactString; 2]>);
+#[repr(transparent)]
+pub struct InstallerSwitch<const N: usize>(CompactString);
+
+/// The character stored between arguments.
+const SEPARATOR: char = ' ';
 
 #[derive(Debug, Error, Eq, PartialEq)]
 pub enum SwitchError<const N: usize> {
@@ -18,35 +37,68 @@ pub enum SwitchError<const N: usize> {
 impl<const N: usize> InstallerSwitch<N> {
     pub const MAX_CHAR_LENGTH: usize = N;
 
-    const DELIMITERS: [char; 2] = [',', ' '];
+    const DELIMITERS: [char; 2] = [',', SEPARATOR];
 
-    pub fn push<S: Into<CompactString>>(&mut self, other: S) {
-        self.0.push(other.into());
+    /// Appends the arguments in `other` to the end of this switch.
+    ///
+    /// Commas and spaces separate the arguments in `other`, as they do when parsing a switch. The
+    /// maximum length isn't checked.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use winget_types::installer::switches::SilentSwitch;
+    ///
+    /// let mut switch = "/S".parse::<SilentSwitch>().unwrap();
+    /// switch.push("/NoRestart, /NoCancel");
+    ///
+    /// assert_eq!(switch.as_str(), "/S /NoRestart /NoCancel");
+    /// ```
+    pub fn push<S: AsRef<str>>(&mut self, other: S) {
+        for argument in other
+            .as_ref()
+            .split(Self::DELIMITERS)
+            .filter(|argument| !argument.is_empty())
+        {
+            if !self.0.is_empty() {
+                self.0.push(SEPARATOR);
+            }
+            self.0.push_str(argument);
+        }
     }
 
+    /// Returns `true` if any argument of this switch is `other`, ignoring ASCII case.
     pub fn contains<S: AsRef<str>>(&self, other: S) -> bool {
-        self.0
-            .iter()
-            .any(|this| this.eq_ignore_ascii_case(other.as_ref()))
+        self.iter()
+            .any(|argument| argument.eq_ignore_ascii_case(other.as_ref()))
     }
 
+    /// Returns `true` if this switch has no arguments.
+    #[must_use]
     #[inline]
     pub fn is_empty(&self) -> bool {
         self.0.is_empty()
     }
 
+    /// Extracts a string slice of the arguments, separated by single spaces.
+    #[must_use]
     #[inline]
-    pub fn iter(&self) -> core::slice::Iter<'_, CompactString> {
-        self.0.iter()
+    pub fn as_str(&self) -> &str {
+        self.0.as_str()
+    }
+
+    /// Returns an iterator over the arguments of this switch.
+    #[inline]
+    pub fn iter(&self) -> Iter<'_> {
+        // The arguments never end in a separator, so this yields nothing for an empty switch,
+        // where `split` would yield an empty string
+        Iter(self.0.split_terminator(SEPARATOR))
     }
 }
 
 impl<const N: usize> fmt::Display for InstallerSwitch<N> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        for part in itertools::intersperse(self.0.iter().map(CompactString::as_str), " ") {
-            f.write_str(part)?;
-        }
-        Ok(())
+        f.write_str(self.as_str())
     }
 }
 
@@ -59,48 +111,55 @@ impl<const N: usize> FromStr for InstallerSwitch<N> {
         } else if s.chars().count() > N {
             Err(SwitchError::TooLong)
         } else {
-            Ok(Self(
-                s.split(Self::DELIMITERS)
-                    .filter(|switch| !switch.is_empty())
-                    .map(CompactString::from)
-                    .collect::<SmallVec<_>>(),
-            ))
+            let mut switch = Self(CompactString::with_capacity(s.len()));
+            switch.push(s);
+            Ok(switch)
         }
     }
 }
 
-impl<const N: usize> IntoIterator for InstallerSwitch<N> {
-    type Item = CompactString;
-
-    type IntoIter = smallvec::IntoIter<[CompactString; 2]>;
-
-    #[inline]
-    fn into_iter(self) -> Self::IntoIter {
-        self.0.into_iter()
-    }
-}
-
 impl<'switch, const N: usize> IntoIterator for &'switch InstallerSwitch<N> {
-    type Item = &'switch CompactString;
+    type Item = &'switch str;
 
-    type IntoIter = core::slice::Iter<'switch, CompactString>;
+    type IntoIter = Iter<'switch>;
 
     #[inline]
     fn into_iter(self) -> Self::IntoIter {
-        self.0.iter()
+        self.iter()
     }
 }
+
+/// An iterator over the arguments of an [`InstallerSwitch`].
+///
+/// This is created by [`InstallerSwitch::iter`].
+#[derive(Clone, Debug)]
+pub struct Iter<'switch>(core::str::SplitTerminator<'switch, char>);
+
+impl<'switch> Iterator for Iter<'switch> {
+    type Item = &'switch str;
+
+    #[inline]
+    fn next(&mut self) -> Option<Self::Item> {
+        self.0.next()
+    }
+}
+
+impl DoubleEndedIterator for Iter<'_> {
+    #[inline]
+    fn next_back(&mut self) -> Option<Self::Item> {
+        self.0.next_back()
+    }
+}
+
+impl FusedIterator for Iter<'_> {}
 
 #[cfg(feature = "serde")]
-impl<const N: usize> serde::Serialize for InstallerSwitch<N>
-where
-    Self: fmt::Display,
-{
+impl<const N: usize> serde::Serialize for InstallerSwitch<N> {
     fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
     where
         S: serde::Serializer,
     {
-        serializer.collect_str(&self)
+        serializer.serialize_str(self.as_str())
     }
 }
 
@@ -145,11 +204,13 @@ impl<'de, const N: usize> serde::Deserialize<'de> for InstallerSwitch<N> {
 
 #[cfg(test)]
 mod tests {
-    use alloc::{borrow::ToOwned, format, string::ToString};
+    use alloc::{format, string::ToString, vec::Vec};
 
-    use smallvec::{SmallVec, smallvec};
+    use compact_str::CompactString;
 
-    use crate::installer::switches::{log::LogSwitch, switch::SwitchError};
+    use crate::installer::switches::{
+        Switches, custom::CustomSwitch, log::LogSwitch, switch::SwitchError,
+    };
 
     #[test]
     fn empty_custom_switch() {
@@ -179,14 +240,14 @@ mod tests {
 
     #[test]
     fn delimited_custom_switches_internal_representation() {
-        let switches: SmallVec<[_; 2]> = smallvec!["/ALLUSERS".to_owned(), "/NoRestart".to_owned()];
+        const SWITCHES: [&str; 2] = ["/ALLUSERS", "/NoRestart"];
 
-        assert_eq!(switches.join(" ").parse::<LogSwitch>().unwrap().0, switches);
+        for delimited in [SWITCHES.join(" "), SWITCHES.join(", ")] {
+            let switch = delimited.parse::<LogSwitch>().unwrap();
 
-        assert_eq!(
-            switches.join(", ").parse::<LogSwitch>().unwrap().0,
-            switches
-        );
+            assert_eq!(switch.0, "/ALLUSERS /NoRestart");
+            assert_eq!(switch.iter().collect::<Vec<_>>(), SWITCHES);
+        }
     }
 
     #[test]
@@ -197,6 +258,21 @@ mod tests {
             CUSTOM_SWITCH.parse::<LogSwitch>().unwrap().to_string(),
             "/ALLUSERS /NoRestart -NoRestart"
         );
+    }
+
+    #[test]
+    fn only_delimiters_is_empty() {
+        let switch = " , ,".parse::<LogSwitch>().unwrap();
+
+        assert!(switch.is_empty());
+        assert_eq!(switch.iter().next(), None);
+    }
+
+    #[test]
+    fn iterate_backwards() {
+        let switch = "/a /b /c".parse::<LogSwitch>().unwrap();
+
+        assert_eq!(switch.iter().rev().collect::<Vec<_>>(), ["/c", "/b", "/a"]);
     }
 
     #[test]
@@ -224,5 +300,29 @@ mod tests {
             custom_switch.to_string(),
             format!("{ALL_USERS} {NO_RESTART}")
         );
+    }
+
+    #[test]
+    fn append_delimited_switches() {
+        let mut custom_switch = " , ".parse::<LogSwitch>().unwrap();
+
+        custom_switch.push(", /a,/b  ");
+        custom_switch.push("");
+
+        assert_eq!(custom_switch.as_str(), "/a /b");
+        assert_eq!(custom_switch.iter().collect::<Vec<_>>(), ["/a", "/b"]);
+    }
+
+    #[test]
+    fn switch_is_the_size_of_a_compact_string() {
+        use core::mem::size_of;
+
+        assert_eq!(size_of::<LogSwitch>(), size_of::<CompactString>());
+        assert_eq!(size_of::<Option<LogSwitch>>(), size_of::<CompactString>());
+        assert_eq!(
+            size_of::<Option<CustomSwitch>>(),
+            size_of::<CompactString>()
+        );
+        assert_eq!(size_of::<Switches>(), 8 * size_of::<CompactString>());
     }
 }

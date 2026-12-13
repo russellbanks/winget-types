@@ -18,7 +18,7 @@ pub use super::switches::{
     repair::RepairSwitch,
     silent::SilentSwitch,
     silent_with_progress::SilentWithProgressSwitch,
-    switch::{InstallerSwitch, SwitchError},
+    switch::{InstallerSwitch, Iter, SwitchError},
     upgrade::UpgradeSwitch,
 };
 
