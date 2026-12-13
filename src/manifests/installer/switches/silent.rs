@@ -4,9 +4,7 @@ use core::{
     str::FromStr,
 };
 
-use compact_str::CompactString;
-
-use super::switch::{InstallerSwitch, SwitchError};
+use super::switch::{InstallerSwitch, Iter, SwitchError};
 
 #[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
@@ -14,7 +12,7 @@ pub struct SilentSwitch(InstallerSwitch<512>);
 
 impl SilentSwitch {
     #[inline]
-    pub fn iter(&self) -> core::slice::Iter<'_, CompactString> {
+    pub fn iter(&self) -> Iter<'_> {
         self.0.iter()
     }
 }
@@ -49,21 +47,10 @@ impl FromStr for SilentSwitch {
     }
 }
 
-impl IntoIterator for SilentSwitch {
-    type Item = CompactString;
-
-    type IntoIter = smallvec::IntoIter<[CompactString; 2]>;
-
-    #[inline]
-    fn into_iter(self) -> Self::IntoIter {
-        self.0.into_iter()
-    }
-}
-
 impl<'switch> IntoIterator for &'switch SilentSwitch {
-    type Item = &'switch CompactString;
+    type Item = &'switch str;
 
-    type IntoIter = core::slice::Iter<'switch, CompactString>;
+    type IntoIter = Iter<'switch>;
 
     #[inline]
     fn into_iter(self) -> Self::IntoIter {
