@@ -42,6 +42,7 @@ pub use desired_state_configuration::{
     DesiredStateConfiguration, DscV3, DscV3Resource, PowerShellModule, PowerShellResource,
 };
 pub use elevation_requirement::ElevationRequirement;
+use enumset::EnumSet;
 pub use expected_return_code::ExpectedReturnCode;
 pub use file_extension::{FileExtension, FileExtensionError};
 pub use install_modes::InstallModes;
@@ -332,12 +333,12 @@ pub struct InstallerManifest {
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "BTreeSet::is_empty",
+            skip_serializing_if = "EnumSet::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub capabilities: BTreeSet<Capability>,
+    pub capabilities: EnumSet<Capability>,
 
     /// The restricted capabilities provided by an MSIX package.
     ///
@@ -347,12 +348,12 @@ pub struct InstallerManifest {
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "BTreeSet::is_empty",
+            skip_serializing_if = "EnumSet::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub restricted_capabilities: BTreeSet<RestrictedCapability>,
+    pub restricted_capabilities: EnumSet<RestrictedCapability>,
 
     /// Any markets a package may or may not be installed in.
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -559,8 +560,8 @@ impl Default for InstallerManifest {
             dependencies: Dependencies::default(),
             package_family_name: None,
             product_code: None,
-            capabilities: BTreeSet::default(),
-            restricted_capabilities: BTreeSet::default(),
+            capabilities: EnumSet::empty(),
+            restricted_capabilities: EnumSet::empty(),
             markets: None,
             aborts_terminal: false,
             release_date: None,
@@ -996,12 +997,12 @@ pub struct Installer {
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "BTreeSet::is_empty",
+            skip_serializing_if = "EnumSet::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub capabilities: BTreeSet<Capability>,
+    pub capabilities: EnumSet<Capability>,
 
     /// The restricted capabilities provided by an MSIX package.
     ///
@@ -1011,12 +1012,12 @@ pub struct Installer {
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "BTreeSet::is_empty",
+            skip_serializing_if = "EnumSet::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub restricted_capabilities: BTreeSet<RestrictedCapability>,
+    pub restricted_capabilities: EnumSet<RestrictedCapability>,
 
     /// Any markets a package may or may not be installed in.
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]

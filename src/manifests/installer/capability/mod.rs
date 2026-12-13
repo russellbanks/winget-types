@@ -2,11 +2,22 @@ mod restricted;
 
 use core::{fmt, str::FromStr};
 
+use enumset::EnumSetType;
 use heapless::String;
 pub use restricted::RestrictedCapability;
 use thiserror::Error;
 
-#[derive(Copy, Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
+/// A capability that an MSIX package can declare, such as `internetClient`.
+///
+/// A list of capabilities is an [`EnumSet`](enumset::EnumSet). The set's bits are private, so a
+/// capability can be added without a breaking change. They're stored as an array of `u64`s
+/// rather than a `u128`, so a set only needs 8-byte alignment. A set serializes as a list of names,
+/// in the order of this enum.
+#[derive(Debug, EnumSetType, Ord, PartialOrd, Hash)]
+#[enumset(repr = "array")]
+// Only with this crate's `serde` feature, as the derive generates serde code whenever enumset's
+// `serde` feature is enabled, and a list needs this enum to implement `Serialize` and `Deserialize`
+#[cfg_attr(feature = "serde", enumset(serialize_repr = "list"))]
 pub enum Capability {
     Activity,
     AllJoyn,
@@ -331,5 +342,70 @@ mod tests {
     #[test]
     fn invalid_capability() {
         assert_eq!("".parse::<Capability>().err(), Some(CapabilityError::Empty));
+    }
+
+    #[test]
+    fn set_sizes() {
+        use core::mem::{align_of, size_of};
+
+        use enumset::EnumSet;
+
+        use super::RestrictedCapability;
+
+        assert_eq!(size_of::<EnumSet<Capability>>(), size_of::<u64>());
+        assert_eq!(
+            size_of::<EnumSet<RestrictedCapability>>(),
+            2 * size_of::<u64>()
+        );
+        assert_eq!(
+            align_of::<EnumSet<RestrictedCapability>>(),
+            align_of::<u64>()
+        );
+    }
+
+    #[cfg(feature = "serde")]
+    #[test]
+    fn serialize_set_in_enum_order() {
+        let capabilities = Capability::Webcam | Capability::InternetClient;
+
+        assert_eq!(
+            serde_yaml::to_string(&capabilities).unwrap(),
+            indoc::indoc! {"
+                - internetClient
+                - webcam
+            "}
+        );
+    }
+
+    #[cfg(feature = "serde")]
+    #[test]
+    fn deserialize_set() {
+        use enumset::EnumSet;
+
+        assert_eq!(
+            serde_yaml::from_str::<EnumSet<Capability>>(indoc::indoc! {"
+                - webcam
+                - internetClient
+                - webcam
+            "})
+            .unwrap(),
+            Capability::Webcam | Capability::InternetClient
+        );
+        assert_eq!(
+            serde_yaml::from_str::<EnumSet<Capability>>("[]").unwrap(),
+            EnumSet::empty()
+        );
+    }
+
+    #[cfg(feature = "serde")]
+    #[test]
+    fn deserialize_set_with_unknown_capability() {
+        use alloc::string::ToString;
+
+        let error = serde_yaml::from_str::<enumset::EnumSet<Capability>>("- notACapability")
+            .unwrap_err()
+            .to_string();
+
+        assert!(error.contains(r#""notACapability" is not a known capability"#));
     }
 }
