@@ -11,7 +11,7 @@ mod desired_state_configuration;
 mod elevation_requirement;
 mod expected_return_code;
 mod file_extension;
-mod install_modes;
+mod install_mode;
 mod installation_metadata;
 mod installer_return_code;
 mod installer_type;
@@ -45,7 +45,7 @@ pub use elevation_requirement::ElevationRequirement;
 use enumset::EnumSet;
 pub use expected_return_code::ExpectedReturnCode;
 pub use file_extension::{FileExtension, FileExtensionError};
-pub use install_modes::InstallModes;
+pub use install_mode::InstallMode;
 pub use installation_metadata::{InstallationMetadata, InstalledFile, InstalledFileType};
 pub use installer_return_code::{InstallerReturnCode, InstallerSuccessCode};
 pub use installer_type::{InstallerType, InstallerTypeParseError};
@@ -222,12 +222,12 @@ pub struct InstallerManifest {
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "InstallModes::is_empty",
+            skip_serializing_if = "EnumSet::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub install_modes: InstallModes,
+    pub install_modes: EnumSet<InstallMode>,
 
     /// The set of switches passed to installers.
     #[cfg_attr(
@@ -550,7 +550,7 @@ impl Default for InstallerManifest {
             nested_installer_type: None,
             nested_installer_files: BTreeSet::default(),
             scope: None,
-            install_modes: InstallModes::default(),
+            install_modes: EnumSet::empty(),
             switches: Switches::default(),
             return_codes: ReturnCodes::new(),
             upgrade_behavior: None,
@@ -886,12 +886,12 @@ pub struct Installer {
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "InstallModes::is_empty",
+            skip_serializing_if = "EnumSet::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub install_modes: InstallModes,
+    pub install_modes: EnumSet<InstallMode>,
 
     /// The set of switches passed to installers.
     #[cfg_attr(
