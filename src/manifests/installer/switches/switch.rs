@@ -26,6 +26,7 @@ pub struct InstallerSwitch<const N: usize>(CompactString);
 /// The character stored between arguments.
 const SEPARATOR: char = ' ';
 
+/// The error returned when a value isn't a valid [`InstallerSwitch`].
 #[derive(Debug, Error, Eq, PartialEq)]
 pub enum SwitchError<const N: usize> {
     #[error("Switch cannot be empty")]
@@ -35,6 +36,7 @@ pub enum SwitchError<const N: usize> {
 }
 
 impl<const N: usize> InstallerSwitch<N> {
+    /// The maximum number of characters in the switch.
     pub const MAX_CHAR_LENGTH: usize = N;
 
     const DELIMITERS: [char; 2] = [',', SEPARATOR];

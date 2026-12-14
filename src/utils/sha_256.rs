@@ -21,6 +21,7 @@ const SHA256_LEN: usize = DIGEST_LEN * 2;
 #[derive(Clone, Copy, Default, Eq, PartialEq, Ord, PartialOrd, Hash)]
 pub struct Sha256String([u8; DIGEST_LEN]);
 
+/// The error returned when a value isn't a valid [`Sha256String`].
 #[derive(Debug, Error, Eq, PartialEq)]
 pub enum Sha256StringError {
     #[error("SHA256 hash must be exactly {SHA256_LEN} characters long but has {_0}")]

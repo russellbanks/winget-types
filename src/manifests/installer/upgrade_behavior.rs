@@ -2,6 +2,7 @@ use core::{fmt, str::FromStr};
 
 use thiserror::Error;
 
+/// What WinGet does with the installed version of a package when it upgrades it.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "camelCase"))]
@@ -25,6 +26,7 @@ impl fmt::Display for UpgradeBehavior {
     }
 }
 
+/// The error returned when a value isn't a valid [`UpgradeBehavior`].
 #[derive(Error, Debug, Eq, PartialEq)]
 #[error("Upgrade behavior did not match any of `{INSTALL}`, `{UNINSTALL_PREVIOUS}`, or `{DENY}`")]
 pub struct UpgradeBehaviorParseError;

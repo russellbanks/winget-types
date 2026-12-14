@@ -15,6 +15,10 @@ use super::{
 };
 use crate::{LanguageTag, Sha256String, url::DecodedUrl};
 
+/// One installer of a package version, such as the one for a particular architecture.
+///
+/// A value that the installer doesn't set is inherited from the root of its
+/// [`InstallerManifest`].
 #[derive(Clone, Debug, Default, Eq, PartialEq, Hash, Ord, PartialOrd)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "PascalCase"))]
@@ -436,6 +440,8 @@ impl Installer {
         }
     }
 
+    /// Returns the scope of this installer, or the scope at the root of `installer_manifest` if
+    /// this installer doesn't set one.
     pub fn scope(&self, installer_manifest: &InstallerManifest) -> Option<Scope> {
         self.scope.or(installer_manifest.scope)
     }

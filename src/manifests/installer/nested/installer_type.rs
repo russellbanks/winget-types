@@ -21,6 +21,7 @@ pub enum NestedInstallerType {
 }
 
 impl NestedInstallerType {
+    /// Returns the nested installer type as it's written in a manifest, such as `msi`.
     #[must_use]
     pub const fn as_str(self) -> &'static str {
         match self {

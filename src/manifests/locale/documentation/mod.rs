@@ -3,6 +3,7 @@ mod label;
 pub use label::{DocumentLabel, DocumentLabelError};
 use url::Url;
 
+/// A link to documentation for the package, such as a user guide.
 #[derive(Clone, Debug, Default, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "PascalCase"))]

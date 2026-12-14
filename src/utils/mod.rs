@@ -1,10 +1,12 @@
 mod generic_manifest;
+/// The [`LanguageTag`](crate::LanguageTag) type.
 pub mod language_tag;
 #[cfg(feature = "serde")]
 mod null_as_default;
 mod relative_dirs;
 #[cfg(feature = "serde")]
 mod serde_from_str;
+/// The [`Sha256String`](crate::Sha256String) type.
 pub mod sha_256;
 
 pub use generic_manifest::GenericManifest;

@@ -5,6 +5,7 @@ use core::slice;
 
 pub use apps_and_features_entry::AppsAndFeaturesEntry;
 
+/// The [`AppsAndFeaturesEntry`] values of an installer.
 #[derive(Clone, Debug, Default, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(transparent))]

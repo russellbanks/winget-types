@@ -2,6 +2,7 @@ use crate::{
     LanguageTag, Manifest, ManifestType, ManifestVersion, PackageIdentifier, PackageVersion,
 };
 
+/// A version manifest, which names a package version and its default locale.
 #[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "PascalCase"))]
@@ -90,6 +91,8 @@ impl VersionManifest {
         self.manifest_version
     }
 
+    /// Sets the package version, and sets the manifest type and manifest version to
+    /// [`ManifestType::Version`] and the [latest](ManifestVersion::DEFAULT).
     pub fn update(&mut self, package_version: &PackageVersion) {
         self.package_version.clone_from(package_version);
         self.manifest_type = ManifestType::Version;

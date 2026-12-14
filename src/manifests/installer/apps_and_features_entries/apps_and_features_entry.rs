@@ -6,6 +6,9 @@ use compact_str::CompactString;
 
 use crate::{Manifest, Version, installer::InstallerType, locale::DefaultLocaleManifest};
 
+/// The values that Windows Apps & Features shows for an installed package.
+///
+/// WinGet uses them to match a package that's installed to its manifest.
 #[derive(Builder, Clone, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "PascalCase"))]

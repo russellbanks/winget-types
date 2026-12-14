@@ -4,6 +4,7 @@ use thiserror::Error;
 
 use crate::utils::RelativeDir;
 
+/// Who a package is installed for, either the current user or every user of the machine.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "lowercase"))]
@@ -16,6 +17,11 @@ const USER: &str = "user";
 const MACHINE: &str = "machine";
 
 impl Scope {
+    /// Finds a scope named anywhere in `value`, ignoring case.
+    ///
+    /// `user` is looked for before `machine`, so a value that has both gives [`User`].
+    ///
+    /// [`User`]: Self::User
     #[must_use]
     pub fn find_in<T: AsRef<[u8]>>(value: T) -> Option<Self> {
         let bytes = value.as_ref();
@@ -30,6 +36,14 @@ impl Scope {
         value_contains(Self::User).or_else(|| value_contains(Self::Machine))
     }
 
+    /// Returns the scope that an install directory implies, from the folder it starts with.
+    ///
+    /// A directory in `%AppData%` or `%LocalAppData%` gives [`User`]. A directory in Program Files,
+    /// Common Files, `%ProgramData%`, `%WinDir%` or `%SystemRoot%` gives [`Machine`]. Returns
+    /// `None` for any other directory.
+    ///
+    /// [`User`]: Self::User
+    /// [`Machine`]: Self::Machine
     #[must_use]
     pub fn from_install_directory<T: AsRef<str>>(install_directory: T) -> Option<Self> {
         const USER_INSTALL_DIRS: [&str; 2] = [RelativeDir::APP_DATA, RelativeDir::LOCAL_APP_DATA];
@@ -71,6 +85,7 @@ impl Scope {
         matches!(self, Self::Machine)
     }
 
+    /// Returns the scope as it's written in a manifest, such as `machine`.
     #[must_use]
     pub const fn as_str(&self) -> &'static str {
         match self {
@@ -93,6 +108,7 @@ impl fmt::Display for Scope {
     }
 }
 
+/// The error returned when a value isn't a valid [`Scope`].
 #[derive(Error, Debug, Eq, PartialEq)]
 #[error("Scope did not match either `{USER}` or `{MACHINE}`")]
 pub struct ScopeParseError;

@@ -2,6 +2,7 @@ use core::{fmt, str::FromStr};
 
 use thiserror::Error;
 
+/// The kind of authentication needed to download or install a package.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "camelCase"))]
@@ -17,6 +18,7 @@ const MICROSOFT_ENTRA_ID: &str = "microsoftEntraId";
 const MICROSOFT_ENTRA_ID_FOR_AZURE_BLOB_STORAGE: &str = "microsoftEntraIdForAzureBlobStorage";
 
 impl AuthenticationType {
+    /// Returns the authentication type as it's written in a manifest, such as `microsoftEntraId`.
     #[must_use]
     pub const fn as_str(&self) -> &'static str {
         match self {
@@ -33,6 +35,7 @@ impl fmt::Display for AuthenticationType {
     }
 }
 
+/// The error returned when a value isn't a valid [`AuthenticationType`].
 #[derive(Error, Debug, Eq, PartialEq)]
 #[error(
     "Upgrade behavior did not match any of `{NONE}`, `{MICROSOFT_ENTRA_ID}`, or `{MICROSOFT_ENTRA_ID_FOR_AZURE_BLOB_STORAGE}`"

@@ -1,5 +1,8 @@
 use core::fmt;
 
+/// What an [`InstalledFile`] is for.
+///
+/// [`InstalledFile`]: super::InstalledFile
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "lowercase"))]

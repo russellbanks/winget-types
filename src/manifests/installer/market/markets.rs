@@ -5,6 +5,7 @@ use thiserror::Error;
 
 use super::{Market, MarketError};
 
+/// The markets that a package may be installed in, or the markets that it may not be.
 #[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
 pub enum Markets {
     /// Any markets a package may be installed in.
@@ -14,6 +15,7 @@ pub enum Markets {
     Excluded(BTreeSet<Market>),
 }
 
+/// The error returned when a value isn't a valid [`Markets`].
 #[derive(Error, Debug, Eq, PartialEq)]
 pub enum MarketsError {
     #[error("Markets may not contain more than {} markets", Markets::MAX_ITEMS)]
@@ -24,6 +26,7 @@ pub enum MarketsError {
 }
 
 impl Markets {
+    /// The maximum number of markets in a [`Markets`].
     pub const MAX_ITEMS: usize = 256;
 
     /// Makes a new, empty, allowed `Markets`.

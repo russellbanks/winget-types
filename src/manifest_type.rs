@@ -44,6 +44,10 @@ impl fmt::Display for ManifestType {
     }
 }
 
+/// A manifest type that also holds the locale of a locale manifest.
+///
+/// A package version has one installer manifest and one version manifest, but it can have a
+/// locale manifest for each locale, so the locale is needed to tell those apart.
 #[derive(Clone, Debug, Eq, PartialEq, Hash)]
 pub enum ManifestTypeWithLocale {
     Installer,

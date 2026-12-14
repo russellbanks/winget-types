@@ -3,12 +3,16 @@ use core::{fmt, str::FromStr};
 use compact_str::CompactString;
 use thiserror::Error;
 
+/// The label of a [`Documentation`] link, such as `User Guide`.
+///
+/// [`Documentation`]: super::Documentation
 #[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(try_from = "CompactString"))]
 #[repr(transparent)]
 pub struct DocumentLabel(CompactString);
 
+/// The error returned when a value isn't a valid [`DocumentLabel`].
 #[derive(Debug, Error, Eq, PartialEq)]
 pub enum DocumentLabelError {
     #[error("Document label must not be empty")]
@@ -21,6 +25,7 @@ pub enum DocumentLabelError {
 }
 
 impl DocumentLabel {
+    /// The maximum number of characters in a [`DocumentLabel`].
     pub const MAX_CHAR_LENGTH: usize = 100;
 
     /// Creates a new `DocumentLabel` from any type that implements `AsRef<str>` and

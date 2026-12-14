@@ -28,6 +28,9 @@ pub struct Version {
 impl Version {
     const SEPARATOR: char = '.';
 
+    /// Creates a new `Version` from a string, trimming the whitespace around it.
+    ///
+    /// Any string is a valid version.
     pub fn new<T: AsRef<str>>(input: T) -> Self {
         Self {
             raw: CompactString::from(input.as_ref().trim()),

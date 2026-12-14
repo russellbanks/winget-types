@@ -10,24 +10,28 @@ use icu_locale::{LanguageIdentifier, ParseError, langid};
 pub struct LanguageTag(LanguageIdentifier);
 
 impl LanguageTag {
+    /// Creates a new `LanguageTag` from a [`LanguageIdentifier`].
     #[must_use]
     #[inline]
     pub const fn new(language: LanguageIdentifier) -> Self {
         Self(language)
     }
 
+    /// Returns the language subtag, such as `en` in `en-US`.
     #[must_use]
     #[inline]
     pub fn language(&self) -> icu_locale::subtags::Language {
         self.0.language
     }
 
+    /// Returns the script subtag, such as `Hant` in `zh-Hant-TW`, if there is one.
     #[must_use]
     #[inline]
     pub fn script(&self) -> Option<icu_locale::subtags::Script> {
         self.0.script
     }
 
+    /// Returns the region subtag, such as `US` in `en-US`, if there is one.
     #[must_use]
     #[inline]
     pub fn region(&self) -> Option<icu_locale::subtags::Region> {

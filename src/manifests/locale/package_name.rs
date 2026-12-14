@@ -3,12 +3,14 @@ use core::{fmt, str::FromStr};
 use compact_str::CompactString;
 use thiserror::Error;
 
+/// The name of a package.
 #[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(try_from = "CompactString"))]
 #[repr(transparent)]
 pub struct PackageName(CompactString);
 
+/// The error returned when a value isn't a valid [`PackageName`].
 #[derive(Debug, Error, Eq, PartialEq)]
 pub enum PackageNameError {
     #[error(
@@ -24,7 +26,9 @@ pub enum PackageNameError {
 }
 
 impl PackageName {
+    /// The minimum number of characters in a [`PackageName`].
     pub const MIN_CHAR_LENGTH: usize = 2;
+    /// The maximum number of characters in a [`PackageName`].
     pub const MAX_CHAR_LENGTH: usize = 256;
 
     /// Creates a new `PackageName` from any type that implements `AsRef<str>` and

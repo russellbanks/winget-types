@@ -4,12 +4,20 @@ use thiserror::Error;
 
 use super::{DISALLOWED_CHARACTERS, version::Version};
 
+/// The version of a package, such as `1.2.3`.
+///
+/// Unlike a [`ManifestVersion`], it can have any number of parts, and they don't need to be
+/// numbers. Package versions compare the way WinGet compares them, so `1.10` is greater than
+/// `1.9`.
+///
+/// [`ManifestVersion`]: crate::ManifestVersion
 #[derive(Clone, Debug, Default, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(try_from = "Version"))]
 #[repr(transparent)]
 pub struct PackageVersion(Version);
 
+/// The error returned when a value isn't a valid [`PackageVersion`].
 #[derive(Error, Debug, Eq, PartialEq)]
 pub enum PackageVersionError {
     #[error("Package version contains invalid character {_0:?}")]

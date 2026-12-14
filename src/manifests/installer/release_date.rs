@@ -16,6 +16,7 @@ pub struct ReleaseDate {
     day: u8,
 }
 
+/// The error returned when a value isn't a valid [`ReleaseDate`].
 #[derive(Error, Debug, Eq, PartialEq)]
 pub enum ReleaseDateError {
     #[error("Release date must be in the format YYYY-MM-DD")]
@@ -25,7 +26,10 @@ pub enum ReleaseDateError {
     #[error("Release date month must be between 1 and 12")]
     InvalidMonth,
     #[error("Release date day must be between 1 and {days_in_month} for that month")]
-    InvalidDay { days_in_month: u8 },
+    InvalidDay {
+        /// The number of days in the month of the date.
+        days_in_month: u8,
+    },
 }
 
 impl ReleaseDate {

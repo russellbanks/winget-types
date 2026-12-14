@@ -2,6 +2,7 @@ use core::{fmt, str::FromStr};
 
 use super::DecodedUrl;
 
+/// The URL of the home page of a package's publisher.
 #[derive(Clone, Debug, Default, Eq, PartialEq, PartialOrd, Ord, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(transparent))]
