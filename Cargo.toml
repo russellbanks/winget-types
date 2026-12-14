@@ -31,25 +31,19 @@ chrono = ["dep:chrono"]
 jiff = ["dep:jiff"]
 serde = [
     "dep:serde",
-    "chrono?/serde",
     "compact_str/serde",
     "enumset/serde",
     "heapless/serde",
     "icu_locale/serde",
-    "jiff?/serde",
     "package-family-name/serde",
-    "time?/serde-human-readable",
     "typed-path/serde",
     "url/serde"
 ]
 std = [
-    "chrono?/std",
     "compact_str/std",
     "itertools/use_std",
-    "jiff?/std",
     "serde?/std",
     "thiserror/std",
-    "time?/std",
     "typed-path/std",
     "url/std"
 ]

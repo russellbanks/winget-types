@@ -30,6 +30,8 @@ Entries marked **Breaking** may need changes in code that uses this crate.
 - `as_str` and `AsRef<str>` for `Platform`, `UnsupportedArgument` and
   `UnsupportedOSArchitecture`. ([#44])
 - `InstallerSwitch::as_str`. ([#42])
+- `ReleaseDate` and `ReleaseDateError`, with conversions to and from the date types of chrono, jiff
+  and time behind the features of the same names. ([#48])
 - The capabilities `bluetooth.genericAttributeProfile`, `bluetooth.rfcomm`,
   `offlineMapsManagement` and `systemAIModels`.
 - The restricted capabilities `childWebContent`, `lpacMedia` and nine `isolatedWin32-*`
@@ -74,6 +76,14 @@ Entries marked **Breaking** may need changes in code that uses this crate.
 - **Breaking:** `Version` equality follows its ordering, so `latest` and `latest.0` are no longer
   equal. ([#43])
 - **Breaking:** the `package-family-name` re-export is updated to version 4. ([#33])
+- **Breaking:** the `release_date` of an `Installer` and an `InstallerManifest` is the new
+  `ReleaseDate` type, whatever features are enabled. It was a chrono, time or jiff date depending on
+  which of those features were enabled, or a `CompactString` without them, so enabling a feature
+  could break code elsewhere in the dependency graph. The `chrono`, `jiff` and `time` features now
+  add conversions between `ReleaseDate` and each crate's date type. Without those features, a
+  release date that isn't a valid `YYYY-MM-DD` date now fails to deserialize. ([#48])
+- The `serde` and `std` features no longer enable the matching features of chrono, jiff or time.
+  ([#48])
 - `InstallerManifest::optimize` inherits root values as WinGet does. An installer that sets any
   dependency replaces all the root dependencies, while each switch, each return code list and each
   installation metadata value is inherited on its own. ([#34])
@@ -132,3 +142,4 @@ Entries marked **Breaking** may need changes in code that uses this crate.
 [#43]: https://github.com/russellbanks/winget-types/pull/43
 [#44]: https://github.com/russellbanks/winget-types/pull/44
 [#46]: https://github.com/russellbanks/winget-types/pull/46
+[#48]: https://github.com/russellbanks/winget-types/pull/48
