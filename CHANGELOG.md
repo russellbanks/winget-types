@@ -45,10 +45,11 @@ Entries marked **Breaking** may need changes in code that uses this crate.
   in the public API. ([#24], [#40], [#44], [#46])
 - Crate documentation with examples and a list of the features, and documentation for every public
   type, function, constant and module. On docs.rs, items that need a feature are labelled with it.
+  ([#50])
 
 ### Changed
 
-- The `std` feature is on by default. Turn off the default features for `no_std`.
+- The `std` feature is on by default. Turn off the default features for `no_std`. ([#50])
 
 - **Breaking:** `PathBuf` and `Path` are typed-path's `Utf8WindowsPathBuf` and
   `Utf8WindowsPath`, so paths follow Windows rules on every platform. They were camino's
@@ -147,3 +148,4 @@ Entries marked **Breaking** may need changes in code that uses this crate.
 [#44]: https://github.com/russellbanks/winget-types/pull/44
 [#46]: https://github.com/russellbanks/winget-types/pull/46
 [#48]: https://github.com/russellbanks/winget-types/pull/48
+[#50]: https://github.com/russellbanks/winget-types/pull/50
