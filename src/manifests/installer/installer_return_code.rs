@@ -5,6 +5,7 @@ use core::{
     str::FromStr,
 };
 
+/// An installer return code that means the installation succeeded.
 pub type InstallerSuccessCode = InstallerReturnCode;
 
 /// An exit code that can be returned by an installer after execution.

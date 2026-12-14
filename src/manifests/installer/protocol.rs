@@ -3,12 +3,14 @@ use core::{fmt, str::FromStr};
 use compact_str::CompactString;
 use thiserror::Error;
 
+/// A URI scheme that the package handles, such as `ftp`, without a trailing colon.
 #[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(try_from = "CompactString"))]
 #[repr(transparent)]
 pub struct Protocol(CompactString);
 
+/// The error returned when a value isn't a valid [`Protocol`].
 #[derive(Debug, Error, Eq, PartialEq)]
 pub enum ProtocolError {
     #[error("Protocol must not be empty")]
@@ -21,6 +23,7 @@ pub enum ProtocolError {
 }
 
 impl Protocol {
+    /// The maximum number of characters in a [`Protocol`].
     pub const MAX_CHAR_LENGTH: usize = 2048;
 
     /// Creates a new `Protocol` from any type that implements `AsRef<str>` and

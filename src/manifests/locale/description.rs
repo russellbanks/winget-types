@@ -3,12 +3,14 @@ use core::{fmt, str::FromStr};
 
 use thiserror::Error;
 
+/// The full description of a package.
 #[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(try_from = "String"))]
 #[repr(transparent)]
 pub struct Description(String);
 
+/// The error returned when a value isn't a valid [`Description`].
 #[derive(Debug, Error, Eq, PartialEq)]
 pub enum DescriptionError {
     #[error(
@@ -24,8 +26,10 @@ pub enum DescriptionError {
 }
 
 impl Description {
+    /// The minimum number of characters in a [`Description`].
     pub const MIN_CHAR_LENGTH: usize = 3;
 
+    /// The maximum number of characters in a [`Description`].
     pub const MAX_CHAR_LENGTH: usize = 10_000;
 
     /// Creates a new `Description` from any type that implements `AsRef<str>` and

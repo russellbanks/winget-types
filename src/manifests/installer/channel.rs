@@ -3,12 +3,14 @@ use core::{fmt, str::FromStr};
 use compact_str::CompactString;
 use thiserror::Error;
 
+/// The distribution channel of a package, such as `stable` or `beta`.
 #[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(try_from = "CompactString"))]
 #[repr(transparent)]
 pub struct Channel(CompactString);
 
+/// The error returned when a value isn't a valid [`Channel`].
 #[derive(Debug, Error, Eq, PartialEq)]
 pub enum ChannelError {
     #[error("Channel must not be empty")]
@@ -21,6 +23,7 @@ pub enum ChannelError {
 }
 
 impl Channel {
+    /// The maximum number of characters in a [`Channel`].
     pub const MAX_CHAR_LENGTH: usize = 16;
 
     /// Creates a new `Channel` from any type that implements `AsRef<str>` and

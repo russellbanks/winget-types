@@ -3,12 +3,14 @@ use core::{fmt, str::FromStr};
 use compact_str::CompactString;
 use thiserror::Error;
 
+/// The Microsoft Entra ID resource used to download or install a package.
 #[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(try_from = "CompactString"))]
 #[repr(transparent)]
 pub struct Resource(CompactString);
 
+/// The error returned when a value isn't a valid [`Resource`].
 #[derive(Debug, Error, Eq, PartialEq)]
 pub enum ResourceError {
     #[error("Resource must not be empty")]
@@ -21,6 +23,7 @@ pub enum ResourceError {
 }
 
 impl Resource {
+    /// The maximum number of characters in a [`Resource`].
     pub const MAX_CHAR_LENGTH: usize = 512;
 
     /// Creates a new `Resource` from any type that implements `AsRef<str>` and

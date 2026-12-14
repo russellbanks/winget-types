@@ -5,6 +5,7 @@ use alloc::string::String;
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "PascalCase"))]
 pub struct PowerShellResource {
+    /// The name of the resource.
     pub name: String,
 }
 

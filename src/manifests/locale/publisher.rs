@@ -3,12 +3,14 @@ use core::{fmt, str::FromStr};
 use compact_str::CompactString;
 use thiserror::Error;
 
+/// The name of the publisher of a package.
 #[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(try_from = "CompactString"))]
 #[repr(transparent)]
 pub struct Publisher(CompactString);
 
+/// The error returned when a value isn't a valid [`Publisher`].
 #[derive(Debug, Error, Eq, PartialEq)]
 pub enum PublisherError {
     #[error(
@@ -24,8 +26,10 @@ pub enum PublisherError {
 }
 
 impl Publisher {
+    /// The minimum number of characters in a [`Publisher`].
     pub const MIN_CHAR_LENGTH: usize = 2;
 
+    /// The maximum number of characters in a [`Publisher`].
     pub const MAX_CHAR_LENGTH: usize = 256;
 
     /// Creates a new `Publisher` from any type that implements `AsRef<str>` and

@@ -22,6 +22,7 @@ pub use super::switches::{
     upgrade::UpgradeSwitch,
 };
 
+/// The switches that WinGet passes to an installer, for each kind of install.
 #[derive(Builder, Clone, Debug, Eq, PartialEq, Hash, Ord, PartialOrd)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "PascalCase"))]

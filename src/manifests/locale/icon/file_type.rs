@@ -1,5 +1,8 @@
 use core::fmt;
 
+/// The file format of an [`Icon`].
+///
+/// [`Icon`]: super::Icon
 #[derive(Clone, Copy, Debug, Ord, PartialOrd, Eq, PartialEq, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "lowercase"))]
@@ -10,6 +13,7 @@ pub enum IconFileType {
 }
 
 impl IconFileType {
+    /// Returns the icon file type as it's written in a manifest, such as `png`.
     #[must_use]
     pub const fn as_str(self) -> &'static str {
         match self {

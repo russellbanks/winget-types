@@ -1,5 +1,8 @@
 use core::fmt;
 
+/// The theme that an [`Icon`] is designed for.
+///
+/// [`Icon`]: super::Icon
 #[derive(Clone, Copy, Debug, Eq, PartialEq, PartialOrd, Ord, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "camelCase"))]

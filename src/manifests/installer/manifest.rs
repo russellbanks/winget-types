@@ -18,6 +18,14 @@ use crate::{
     LanguageTag, Manifest, ManifestType, ManifestVersion, PackageIdentifier, PackageVersion,
 };
 
+/// An installer manifest, which describes how to install a package version.
+///
+/// A value at the root of the manifest applies to every installer that doesn't set its own. Use
+/// [`flatten`] to move the root values into the installers, and [`optimize`] to move the values
+/// the installers share back to the root.
+///
+/// [`flatten`]: Self::flatten
+/// [`optimize`]: Self::optimize
 #[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "PascalCase"))]
@@ -427,6 +435,7 @@ pub struct InstallerManifest {
     )]
     pub archive_binaries_depend_on_path: bool,
 
+    /// The authentication needed to download or install the package from a private source.
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     pub authentication: Option<Authentication>,
 
@@ -434,6 +443,7 @@ pub struct InstallerManifest {
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     pub desired_state_configuration: Option<DesiredStateConfiguration>,
 
+    /// The installers of the package version, such as one for each architecture or scope.
     pub installers: Vec<Installer>,
 
     /// The manifest type.

@@ -18,6 +18,7 @@ mod markets;
 #[repr(transparent)]
 pub struct Market([u8; Market::LEN]);
 
+/// The error returned when a value isn't a valid [`Market`].
 #[derive(Error, Debug, Eq, PartialEq)]
 #[error(
     "Market must be exactly {} ASCII uppercase characters long",

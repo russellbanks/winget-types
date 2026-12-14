@@ -4,6 +4,10 @@ use thiserror::Error;
 
 use super::nested::installer_type::NestedInstallerType;
 
+/// The technology an installer is built with, such as MSI or Inno Setup.
+///
+/// WinGet passes known switches to some installer types, such as Inno Setup, so a manifest
+/// doesn't have to set them.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "lowercase"))]
@@ -24,6 +28,7 @@ pub enum InstallerType {
 }
 
 impl InstallerType {
+    /// Returns the installer type as it's written in a manifest, such as `msi`.
     #[must_use]
     pub const fn as_str(self) -> &'static str {
         match self {
@@ -76,6 +81,7 @@ impl fmt::Display for InstallerType {
     }
 }
 
+/// The error returned when a value isn't a valid [`InstallerType`].
 #[derive(Error, Debug, Eq, PartialEq)]
 #[error("Installer type did not match a valid lowercase installer type")]
 pub struct InstallerTypeParseError;

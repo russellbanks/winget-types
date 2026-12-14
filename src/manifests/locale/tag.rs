@@ -3,12 +3,14 @@ use core::{fmt, str::FromStr};
 use compact_str::CompactString;
 use thiserror::Error;
 
+/// A keyword that helps users find a package, such as `zip`.
 #[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(try_from = "CompactString"))]
 #[repr(transparent)]
 pub struct Tag(CompactString);
 
+/// The error returned when a value isn't a valid [`Tag`].
 #[derive(Debug, Error, Eq, PartialEq)]
 pub enum TagError {
     #[error("Tag must not be empty")]
@@ -21,6 +23,7 @@ pub enum TagError {
 }
 
 impl Tag {
+    /// The maximum number of characters in a [`Tag`].
     pub const MAX_CHAR_LENGTH: usize = 40;
 
     /// Creates a new `Tag` from any type that implements `AsRef<str>` and `Into<CompactString>`.

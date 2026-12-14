@@ -5,12 +5,14 @@ use thiserror::Error;
 
 use crate::DISALLOWED_CHARACTERS;
 
+/// A file extension that the package handles, such as `html`, without the leading dot.
 #[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(try_from = "CompactString"))]
 #[repr(transparent)]
 pub struct FileExtension(CompactString);
 
+/// The error returned when a value isn't a valid [`FileExtension`].
 #[derive(Debug, Error, Eq, PartialEq)]
 pub enum FileExtensionError {
     #[error("File extension contains invalid character {_0:?}")]
@@ -25,6 +27,7 @@ pub enum FileExtensionError {
 }
 
 impl FileExtension {
+    /// The maximum number of characters in a [`FileExtension`].
     pub const MAX_CHAR_LENGTH: usize = 64;
 
     /// Creates a new `FileExtension` from any type that implements `AsRef<str>`.

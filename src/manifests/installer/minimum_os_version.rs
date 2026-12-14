@@ -2,9 +2,11 @@ use core::{fmt, num::ParseIntError, str::FromStr};
 
 use thiserror::Error;
 
+/// The minimum version of Windows that an installer supports, such as `10.0.17763.0`.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Ord, PartialOrd, Hash)]
 pub struct MinimumOSVersion(u16, u16, u16, u16);
 
+/// The error returned when a value isn't a valid [`MinimumOSVersion`].
 #[derive(Error, Debug, Eq, PartialEq)]
 pub enum MinimumOSVersionError {
     #[error("Minimum OS version must have at least a major version part")]

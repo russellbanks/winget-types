@@ -2,9 +2,11 @@ use core::{fmt, num::ParseIntError, str::FromStr};
 
 use thiserror::Error;
 
+/// The version of the manifest schema that a manifest follows, such as `1.28.0`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
 pub struct ManifestVersion(u16, u16, u16);
 
+/// The error returned when a value isn't a valid [`ManifestVersion`].
 #[derive(Error, Debug, Eq, PartialEq)]
 pub enum ManifestVersionError {
     #[error("Manifest version must have a major part")]
@@ -18,6 +20,7 @@ pub enum ManifestVersionError {
 }
 
 impl ManifestVersion {
+    /// The latest manifest version, which this crate's types follow.
     pub const DEFAULT: Self = Self(1, 28, 0);
     const PARTS_COUNT: u8 = 3;
     const SEPARATOR: char = '.';

@@ -2,8 +2,10 @@ pub use authentication_type::{AuthenticationType, AuthenticationTypeParseError};
 pub use info::{MicrosoftEntraIdAuthenticationInfo, Resource, ResourceError};
 
 mod authentication_type;
+/// Microsoft Entra ID authentication details.
 pub mod info;
 
+/// How WinGet authenticates to download or install a package from a private source.
 #[derive(Clone, Debug, Default, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "PascalCase"))]

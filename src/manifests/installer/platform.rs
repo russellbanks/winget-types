@@ -48,6 +48,7 @@ impl fmt::Display for Platform {
     }
 }
 
+/// The error returned when a value isn't a valid [`Platform`].
 #[derive(Error, Debug, Eq, PartialEq)]
 #[error("Platform did not match either `{WINDOWS_DESKTOP}` or `{WINDOWS_UNIVERSAL}`")]
 pub struct PlatformParseError;

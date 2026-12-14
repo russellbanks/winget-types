@@ -6,6 +6,8 @@ pub use installed_file::{InstalledFile, InstalledFileType};
 
 use crate::PathBuf;
 
+/// Details of what an installer installs, which WinGet uses to detect the installation more
+/// reliably.
 #[derive(Clone, Debug, Default, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "PascalCase"))]

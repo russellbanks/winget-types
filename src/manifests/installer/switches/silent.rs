@@ -6,11 +6,13 @@ use core::{
 
 use super::switch::{InstallerSwitch, Iter, SwitchError};
 
+/// Switches passed to the installer for a silent install.
 #[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct SilentSwitch(InstallerSwitch<512>);
 
 impl SilentSwitch {
+    /// Returns an iterator over the arguments of this switch.
     #[inline]
     pub fn iter(&self) -> Iter<'_> {
         self.0.iter()

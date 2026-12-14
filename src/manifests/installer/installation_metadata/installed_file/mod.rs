@@ -7,6 +7,7 @@ pub use r#type::InstalledFileType;
 
 use crate::{Path, PathBuf, Sha256String};
 
+/// A file that an installer installs, which WinGet can use to detect the installation.
 #[derive(Builder, Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "PascalCase"))]

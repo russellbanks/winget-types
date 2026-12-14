@@ -1,5 +1,6 @@
 mod apps_and_features_entries;
 mod architecture;
+/// Authentication for packages from private sources.
 pub mod authentication;
 mod capability;
 mod channel;
@@ -26,6 +27,7 @@ mod repair_behavior;
 mod return_codes;
 mod return_response;
 mod scope;
+/// The switches that WinGet passes to an installer.
 pub mod switches;
 mod unsupported_argument;
 mod unsupported_os_architecture;
@@ -69,6 +71,7 @@ pub use unsupported_argument::UnsupportedArgument;
 pub use unsupported_os_architecture::UnsupportedOSArchitecture;
 pub use upgrade_behavior::{UpgradeBehavior, UpgradeBehaviorParseError};
 
+/// The file extensions of the installers that WinGet supports.
 pub const VALID_FILE_EXTENSIONS: [&str; 12] = [
     "msix",
     "msi",

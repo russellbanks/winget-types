@@ -6,21 +6,25 @@ use core::{
 
 use super::switch::{InstallerSwitch, Iter, SwitchError};
 
+/// Switches that WinGet always passes to the installer, whatever the install mode.
 #[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct CustomSwitch(InstallerSwitch<2048>);
 
 impl CustomSwitch {
+    /// Returns the `/ALLUSERS` switch.
     #[must_use]
     pub fn all_users() -> Self {
         "/ALLUSERS".parse().unwrap_or_else(|_| unreachable!())
     }
 
+    /// Returns the `/CURRENTUSER` switch.
     #[must_use]
     pub fn current_user() -> Self {
         "/CURRENTUSER".parse().unwrap_or_else(|_| unreachable!())
     }
 
+    /// Returns an iterator over the arguments of this switch.
     #[inline]
     pub fn iter(&self) -> Iter<'_> {
         self.0.iter()

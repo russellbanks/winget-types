@@ -72,8 +72,10 @@ pub enum Capability {
 }
 
 impl Capability {
+    /// The maximum number of characters in the name of a [`Capability`].
     pub const MAX_LEN: usize = 40;
 
+    /// Returns the capability as it's written in a manifest, such as `internetClient`.
     #[must_use]
     pub const fn as_str(self) -> &'static str {
         match self {
@@ -144,6 +146,8 @@ impl fmt::Display for Capability {
     }
 }
 
+/// The error returned when a value isn't a valid [`Capability`] or
+/// [`RestrictedCapability`].
 #[derive(Debug, Error, Eq, PartialEq)]
 pub enum CapabilityError {
     #[error("Capability must not be empty")]

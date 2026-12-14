@@ -3,12 +3,14 @@ use core::{fmt, str::FromStr};
 
 use thiserror::Error;
 
+/// Notes shown to the user after the package is installed.
 #[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(try_from = "String"))]
 #[repr(transparent)]
 pub struct InstallationNotes(String);
 
+/// The error returned when a value isn't a valid [`InstallationNotes`].
 #[derive(Debug, Error, Eq, PartialEq)]
 pub enum InstallationNotesError {
     #[error("Installation notes must not be empty")]
@@ -21,6 +23,7 @@ pub enum InstallationNotesError {
 }
 
 impl InstallationNotes {
+    /// The maximum number of characters in a [`InstallationNotes`].
     pub const MAX_CHAR_LENGTH: usize = 10_000;
 
     /// Creates a new `InstallationNotes` from any type that implements `AsRef<str>` and

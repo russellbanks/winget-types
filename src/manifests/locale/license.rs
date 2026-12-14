@@ -14,6 +14,7 @@ use thiserror::Error;
 #[repr(transparent)]
 pub struct License(CompactString);
 
+/// The error returned when a value isn't a valid [`License`].
 #[derive(Debug, Error, Eq, PartialEq)]
 pub enum LicenseError {
     #[error(
@@ -29,7 +30,9 @@ pub enum LicenseError {
 }
 
 impl License {
+    /// The minimum number of characters in a [`License`].
     pub const MIN_CHAR_LENGTH: usize = 3;
+    /// The maximum number of characters in a [`License`].
     pub const MAX_CHAR_LENGTH: usize = 512;
 
     /// Represents a proprietary license.

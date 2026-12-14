@@ -138,8 +138,10 @@ impl AsRef<str> for RestrictedCapability {
 }
 
 impl RestrictedCapability {
+    /// The maximum number of characters in the name of a [`RestrictedCapability`].
     pub const MAX_LEN: usize = 40;
 
+    /// Returns the restricted capability as it's written in a manifest, such as `runFullTrust`.
     #[expect(clippy::too_many_lines, reason = "Necessary for an exhaustive match")]
     #[must_use]
     pub const fn as_str(self) -> &'static str {

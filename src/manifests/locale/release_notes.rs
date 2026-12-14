@@ -3,17 +3,21 @@ use core::{fmt, str::FromStr};
 
 use thiserror::Error;
 
+/// The release notes of a package version.
 #[derive(Clone, Debug, Default, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(try_from = "String"))]
 #[repr(transparent)]
 pub struct ReleaseNotes(String);
 
+/// The error returned when release notes are empty.
 #[derive(Error, Debug, Eq, PartialEq)]
 #[error("Release notes cannot be empty")]
 pub struct ReleaseNotesError;
 
 impl ReleaseNotes {
+    /// The maximum number of characters in [`ReleaseNotes`]. Longer release notes are
+    /// truncated.
     pub const MAX_CHAR_LENGTH: usize = 10_000;
 
     /// Creates a new `ReleaseNotes` from any type that implements `AsRef<str>`.
@@ -47,6 +51,7 @@ impl ReleaseNotes {
         Self(release_notes.into())
     }
 
+    /// Extracts a string slice containing the entire `ReleaseNotes`.
     #[must_use]
     #[inline]
     pub const fn as_str(&self) -> &str {

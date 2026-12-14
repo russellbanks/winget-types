@@ -16,6 +16,7 @@ use super::DISALLOWED_CHARACTERS;
 #[repr(transparent)]
 pub struct PackageIdentifier(CompactString);
 
+/// The error returned when a value isn't a valid [`PackageIdentifier`].
 #[derive(Error, Debug, Eq, PartialEq)]
 pub enum PackageIdentifierError {
     #[error("Package identifier cannot be empty")]
@@ -43,9 +44,13 @@ pub enum PackageIdentifierError {
 }
 
 impl PackageIdentifier {
+    /// The maximum number of characters in a [`PackageIdentifier`].
     pub const MAX_CHAR_LENGTH: usize = 128;
+    /// The minimum number of `.`-separated parts in a [`PackageIdentifier`].
     pub const MIN_PARTS: usize = 2;
+    /// The maximum number of `.`-separated parts in a [`PackageIdentifier`].
     pub const MAX_PARTS: usize = 8;
+    /// The maximum number of characters in each `.`-separated part of a [`PackageIdentifier`].
     pub const MAX_PART_CHAR_LENGTH: usize = 32;
 
     /// Creates a new `PackageIdentifier` from any type that implements `AsRef<str>` and

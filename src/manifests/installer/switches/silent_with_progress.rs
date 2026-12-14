@@ -6,11 +6,13 @@ use core::{
 
 use super::switch::{InstallerSwitch, Iter, SwitchError};
 
+/// Switches passed to the installer for a silent install that shows its progress.
 #[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 pub struct SilentWithProgressSwitch(InstallerSwitch<512>);
 
 impl SilentWithProgressSwitch {
+    /// Returns an iterator over the arguments of this switch.
     #[inline]
     pub fn iter(&self) -> Iter<'_> {
         self.0.iter()

@@ -2,6 +2,7 @@ use alloc::string::String;
 
 use url::Url;
 
+/// An agreement that a user accepts by installing the package, such as a license agreement.
 #[derive(Clone, Debug, Default, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "PascalCase"))]

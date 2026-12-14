@@ -7,6 +7,7 @@ use crate::ManifestType;
 #[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Deserialize))]
 pub struct GenericManifest {
+    /// The type of the manifest.
     #[cfg_attr(feature = "serde", serde(rename = "ManifestType"))]
     pub r#type: ManifestType,
 }

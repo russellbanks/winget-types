@@ -1,5 +1,7 @@
 use crate::{PackageIdentifier, PackageVersion};
 
+/// Another package that must be installed for this one to install or run, optionally with
+/// a minimum version.
 #[derive(Clone, Debug, Eq, PartialEq, Hash, Ord, PartialOrd)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "PascalCase"))]

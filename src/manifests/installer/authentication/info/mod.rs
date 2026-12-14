@@ -4,6 +4,8 @@ pub use scope::{Scope, ScopeError};
 mod resource;
 mod scope;
 
+/// The Microsoft Entra ID details used to download or install a package from a private
+/// source.
 #[derive(Clone, Debug, Default, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "PascalCase"))]
@@ -20,6 +22,7 @@ pub struct MicrosoftEntraIdAuthenticationInfo {
 }
 
 impl MicrosoftEntraIdAuthenticationInfo {
+    /// Returns `true` if neither the resource nor the scope is set.
     #[must_use]
     pub const fn is_empty(&self) -> bool {
         self.resource.is_none() && self.scope.is_none()

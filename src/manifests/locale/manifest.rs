@@ -13,6 +13,10 @@ use crate::{
     },
 };
 
+/// The manifest for the default locale of a package version.
+///
+/// It has the metadata every package needs, such as its publisher, name, license and short
+/// description.
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "PascalCase"))]
 pub struct DefaultLocaleManifest {
@@ -220,6 +224,7 @@ pub struct DefaultLocaleManifest {
     )]
     pub documentations: BTreeSet<Documentation>,
 
+    /// Icons for the package.
     #[cfg_attr(
         feature = "serde",
         serde(
@@ -305,6 +310,9 @@ impl Manifest for DefaultLocaleManifest {
     }
 }
 
+/// The manifest for a locale of a package version other than its default locale.
+///
+/// A value that it doesn't set falls back to the value in the [`DefaultLocaleManifest`].
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "PascalCase"))]
 pub struct LocaleManifest {
@@ -501,6 +509,7 @@ pub struct LocaleManifest {
     )]
     pub documentations: BTreeSet<Documentation>,
 
+    /// Icons for the package.
     #[cfg_attr(
         feature = "serde",
         serde(

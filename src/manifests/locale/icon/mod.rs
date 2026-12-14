@@ -9,6 +9,7 @@ use url::Url;
 
 use crate::Sha256String;
 
+/// An icon for the package.
 #[derive(Ord, PartialOrd, Eq, PartialEq)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "PascalCase"))]

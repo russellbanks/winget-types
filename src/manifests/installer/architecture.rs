@@ -4,6 +4,7 @@ use thiserror::Error;
 
 use super::VALID_FILE_EXTENSIONS;
 
+/// The processor architecture that an installer targets.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "lowercase"))]
@@ -16,6 +17,7 @@ pub enum Architecture {
     Neutral,
 }
 
+/// The error returned when a value isn't a valid [`Architecture`].
 #[derive(Error, Debug, Eq, PartialEq)]
 #[error("Failed to parse as valid Architecture")]
 pub struct ParseArchitectureError;
@@ -59,6 +61,14 @@ const ARCHITECTURES: [(&str, Architecture); 33] = [
 ];
 
 impl Architecture {
+    /// Finds the architecture named in an installer URL, such as `x64` in `app-x64.msi`.
+    ///
+    /// Names such as `amd64`, `aarch64` and `i686` are recognized as well as the names a manifest
+    /// uses, ignoring case. A name must have a delimiter such as `-`, `_`, `.` or `/` on each side,
+    /// or come straight before the file extension. If several are found, the one furthest along the
+    /// URL is used.
+    ///
+    /// Returns `None` if the URL doesn't name an architecture.
     #[must_use]
     pub fn from_url(url: &str) -> Option<Self> {
         fn is_delimited_at(url_bytes: &[u8], start: usize, len: usize) -> bool {
@@ -232,6 +242,7 @@ impl Architecture {
         matches!(self, Self::X86 | Self::Arm)
     }
 
+    /// Returns the architecture as it's written in a manifest, such as `x64`.
     #[must_use]
     pub const fn as_str(&self) -> &'static str {
         match self {

@@ -26,7 +26,12 @@ time = { version = "0.3", default-features = false, optional = true }
 typed-path = { version = "0.13", default-features = false }
 url = { version = "2.5.4", default-features = false } # std feature was added in 2.5.3
 
+[package.metadata.docs.rs]
+all-features = true
+rustdoc-args = ["--cfg", "docsrs"]
+
 [features]
+default = ["std"]
 chrono = ["dep:chrono"]
 jiff = ["dep:jiff"]
 serde = [

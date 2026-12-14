@@ -2,6 +2,7 @@ use core::{fmt, ops::Deref, str::FromStr};
 
 use super::{Tag, TagError};
 
+/// The most common term that users search for the package by, such as `vscode`.
 #[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(transparent))]

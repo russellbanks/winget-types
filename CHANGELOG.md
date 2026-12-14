@@ -43,8 +43,12 @@ Entries marked **Breaking** may need changes in code that uses this crate.
   `InstalledFileType`, `InstallerTypeParseError`, `ManifestVersionError` and `DscV3`. ([#21])
 - Re-exports of `compact_str`, `enumset`, `heapless` and `typed_path`, since their types appear
   in the public API. ([#24], [#40], [#44], [#46])
+- Crate documentation with examples and a list of the features, and documentation for every public
+  type, function, constant and module. On docs.rs, items that need a feature are labelled with it.
 
 ### Changed
+
+- The `std` feature is on by default. Turn off the default features for `no_std`.
 
 - **Breaking:** `PathBuf` and `Path` are typed-path's `Utf8WindowsPathBuf` and
   `Utf8WindowsPath`, so paths follow Windows rules on every platform. They were camino's

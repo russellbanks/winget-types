@@ -1,4 +1,92 @@
+//! Types for the manifests of the [Windows Package Manager] (WinGet).
+//!
+//! A version of a package is described by several manifests, and this crate has a type for each:
+//!
+//! - [`InstallerManifest`] describes how to install the package.
+//! - [`DefaultLocaleManifest`] has the package's metadata, such as its name, publisher and
+//!   license, in its default locale.
+//! - [`LocaleManifest`] has the metadata in another locale.
+//! - [`VersionManifest`] names the package version and its default locale.
+//!
+//! The types follow version [`1.28.0`](ManifestVersion::DEFAULT) of the manifest schema. A value
+//! with a rule in the schema has its own type, such as [`PackageIdentifier`] or
+//! [`Publisher`](locale::Publisher), which checks the rule when it's created. A value that's read
+//! in is valid as soon as it's parsed, so it doesn't need checking again.
+//!
+//! # Reading a manifest
+//!
+//! Reading and writing manifests needs the `serde` feature, which is off by default. With it,
+//! every manifest can be read from and written to YAML with any serde YAML crate. This example
+//! uses [`yaml_serde`].
+//!
+//! ```toml
+//! [dependencies]
+//! winget-types = { version = "0.6", features = ["serde"] }
+//! ```
+//!
+//! ```
+//! # #[cfg(feature = "serde")]
+//! # fn main() -> Result<(), Box<dyn std::error::Error>> {
+//! # use serde_yaml as yaml_serde;
+//! use winget_types::installer::{Architecture, InstallerManifest, InstallerType};
+//!
+//! let yaml = "
+//! PackageIdentifier: Contoso.App
+//! PackageVersion: 1.2.3
+//! InstallerType: msi
+//! Installers:
+//!   - Architecture: x64
+//!     InstallerUrl: https://example.com/app-x64.msi
+//!     InstallerSha256: DC0B8107F389781CE874597D4AD6470BEDD554C7F29A484C776A391591C374BD
+//! ManifestType: installer
+//! ManifestVersion: 1.28.0
+//! ";
+//!
+//! let manifest: InstallerManifest = yaml_serde::from_str(yaml)?;
+//!
+//! assert_eq!(manifest.package_identifier.as_str(), "Contoso.App");
+//! assert_eq!(manifest.r#type, Some(InstallerType::Msi));
+//! assert_eq!(manifest.installers[0].architecture, Architecture::X64);
+//! # Ok(())
+//! # }
+//! # #[cfg(not(feature = "serde"))]
+//! # fn main() {}
+//! ```
+//!
+//! To read a manifest whose type isn't known in advance, read it as a
+//! [`GenericManifest`](utils::GenericManifest) first, then as the type its
+//! [`ManifestType`] names.
+//!
+//! # Creating values
+//!
+//! Each validated type has a `new` function and a [`FromStr`](core::str::FromStr)
+//! implementation, which return an error that explains which rule a value breaks.
+//!
+//! ```
+//! use winget_types::{PackageIdentifier, PackageIdentifierError};
+//!
+//! let identifier = "Contoso.App".parse::<PackageIdentifier>()?;
+//! assert_eq!(identifier.as_str(), "Contoso.App");
+//!
+//! // A package identifier needs at least two parts
+//! assert!("Contoso".parse::<PackageIdentifier>().is_err());
+//! # Ok::<(), PackageIdentifierError>(())
+//! ```
+//!
+//! # Features
+//!
+//! - `std` (default) uses the standard library. Without it, the crate is `no_std` and needs only
+//!   `alloc`.
+//! - `serde` implements `Serialize` and `Deserialize` for the manifests and their
+//!   values.
+//! - `chrono`, `jiff` and `time` convert a [`ReleaseDate`](installer::ReleaseDate) to and from
+//!   the date type of the crate with the same name.
+//!
+//! [Windows Package Manager]: https://learn.microsoft.com/windows/package-manager/
+//! [`yaml_serde`]: https://crates.io/crates/yaml_serde
+
 #![cfg_attr(not(feature = "std"), no_std)]
+#![cfg_attr(docsrs, feature(doc_cfg))]
 
 extern crate alloc;
 extern crate core;
@@ -8,8 +96,11 @@ mod manifest_version;
 mod manifests;
 mod package_identifier;
 mod package_version;
+/// URL types for the URL fields of a manifest.
 pub mod url;
+/// Supporting types and constants used by the manifests.
 pub mod utils;
+/// A package version that compares the way WinGet compares versions.
 pub mod version;
 
 pub use compact_str;
@@ -43,6 +134,9 @@ pub type PathBuf = typed_path::Utf8WindowsPathBuf;
 /// the platform this crate is compiled for.
 pub type Path = typed_path::Utf8WindowsPath;
 
+/// Characters that a package identifier, package version or file extension can't contain.
+///
+/// These are the characters that Windows doesn't allow in a file name.
 pub const DISALLOWED_CHARACTERS: [char; 9] = ['\\', '/', ':', '*', '?', '\"', '<', '>', '|'];
 
 #[cfg(test)]
