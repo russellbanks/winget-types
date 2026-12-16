@@ -5,26 +5,26 @@ use thiserror::Error;
 
 /// The arguments passed to an installer for one kind of switch, of at most `N` characters.
 ///
-/// Commas and spaces both separate arguments when a switch is parsed or pushed to, and empty
-/// arguments are dropped. The arguments are stored as one string separated by single spaces, so a
-/// switch takes no more room than a [`CompactString`], and short switches don't allocate.
+/// The text is kept exactly as it's written, since the installer decides what it means. A comma is
+/// part of an argument, as in `/TASKS="desktopicon,addtopath"`. The arguments are only split, on
+/// whitespace, when they're iterated over.
 ///
 /// # Examples
 ///
 /// ```
 /// use winget_types::installer::switches::SilentSwitch;
 ///
-/// let switch = "/ALLUSERS, /NoRestart".parse::<SilentSwitch>().unwrap();
+/// let switch = "/S /TASKS=desktopicon,addtopath".parse::<SilentSwitch>().unwrap();
 ///
-/// assert_eq!(switch.as_str(), "/ALLUSERS /NoRestart");
-/// assert_eq!(switch.iter().collect::<Vec<_>>(), ["/ALLUSERS", "/NoRestart"]);
+/// assert_eq!(switch.as_str(), "/S /TASKS=desktopicon,addtopath");
+/// assert_eq!(
+///     switch.iter().collect::<Vec<_>>(),
+///     ["/S", "/TASKS=desktopicon,addtopath"]
+/// );
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[repr(transparent)]
 pub struct InstallerSwitch<const N: usize>(CompactString);
-
-/// The character stored between arguments.
-const SEPARATOR: char = ' ';
 
 /// The error returned when a value isn't a valid [`InstallerSwitch`].
 #[derive(Debug, Error, Eq, PartialEq)]
@@ -39,12 +39,10 @@ impl<const N: usize> InstallerSwitch<N> {
     /// The maximum number of characters in the switch.
     pub const MAX_CHAR_LENGTH: usize = N;
 
-    const DELIMITERS: [char; 2] = [',', SEPARATOR];
-
-    /// Appends the arguments in `other` to the end of this switch.
+    /// Appends `other` to the end of this switch, after a space.
     ///
-    /// Commas and spaces separate the arguments in `other`, as they do when parsing a switch. The
-    /// maximum length isn't checked.
+    /// `other` is kept as it's written, and nothing is appended if it's empty. The maximum length
+    /// isn't checked.
     ///
     /// # Examples
     ///
@@ -52,20 +50,16 @@ impl<const N: usize> InstallerSwitch<N> {
     /// use winget_types::installer::switches::SilentSwitch;
     ///
     /// let mut switch = "/S".parse::<SilentSwitch>().unwrap();
-    /// switch.push("/NoRestart, /NoCancel");
+    /// switch.push("/NoRestart /NoCancel");
     ///
     /// assert_eq!(switch.as_str(), "/S /NoRestart /NoCancel");
     /// ```
     pub fn push<S: AsRef<str>>(&mut self, other: S) {
-        for argument in other
-            .as_ref()
-            .split(Self::DELIMITERS)
-            .filter(|argument| !argument.is_empty())
-        {
-            if !self.0.is_empty() {
-                self.0.push(SEPARATOR);
-            }
-            self.0.push_str(argument);
+        let other = other.as_ref();
+
+        if !other.is_empty() {
+            self.0.push(' ');
+            self.0.push_str(other);
         }
     }
 
@@ -75,26 +69,26 @@ impl<const N: usize> InstallerSwitch<N> {
             .any(|argument| argument.eq_ignore_ascii_case(other.as_ref()))
     }
 
-    /// Returns `true` if this switch has no arguments.
+    /// Returns `true` if this switch has no arguments, which is when it's only whitespace.
     #[must_use]
     #[inline]
     pub fn is_empty(&self) -> bool {
-        self.0.is_empty()
+        self.iter().next().is_none()
     }
 
-    /// Extracts a string slice of the arguments, separated by single spaces.
+    /// Extracts a string slice of the switch as it's written.
     #[must_use]
     #[inline]
     pub fn as_str(&self) -> &str {
         self.0.as_str()
     }
 
-    /// Returns an iterator over the arguments of this switch.
+    /// Returns an iterator over the arguments of this switch, which are separated by whitespace.
+    ///
+    /// Quotes aren't interpreted, so a quoted value with a space in it is split.
     #[inline]
     pub fn iter(&self) -> Iter<'_> {
-        // The arguments never end in a separator, so this yields nothing for an empty switch,
-        // where `split` would yield an empty string
-        Iter(self.0.split_terminator(SEPARATOR))
+        Iter(self.0.split_ascii_whitespace())
     }
 }
 
@@ -113,9 +107,7 @@ impl<const N: usize> FromStr for InstallerSwitch<N> {
         } else if s.chars().count() > N {
             Err(SwitchError::TooLong)
         } else {
-            let mut switch = Self(CompactString::with_capacity(s.len()));
-            switch.push(s);
-            Ok(switch)
+            Ok(Self(CompactString::from(s)))
         }
     }
 }
@@ -135,7 +127,7 @@ impl<'switch, const N: usize> IntoIterator for &'switch InstallerSwitch<N> {
 ///
 /// This is created by [`InstallerSwitch::iter`].
 #[derive(Clone, Debug)]
-pub struct Iter<'switch>(core::str::SplitTerminator<'switch, char>);
+pub struct Iter<'switch>(core::str::SplitAsciiWhitespace<'switch>);
 
 impl<'switch> Iterator for Iter<'switch> {
     type Item = &'switch str;
@@ -209,6 +201,7 @@ mod tests {
     use alloc::{format, string::ToString, vec::Vec};
 
     use compact_str::CompactString;
+    use rstest::rstest;
 
     use crate::installer::switches::{
         Switches, custom::CustomSwitch, log::LogSwitch, switch::SwitchError,
@@ -240,31 +233,26 @@ mod tests {
         );
     }
 
-    #[test]
-    fn delimited_custom_switches_internal_representation() {
-        const SWITCHES: [&str; 2] = ["/ALLUSERS", "/NoRestart"];
-
-        for delimited in [SWITCHES.join(" "), SWITCHES.join(", ")] {
-            let switch = delimited.parse::<LogSwitch>().unwrap();
-
-            assert_eq!(switch.0, "/ALLUSERS /NoRestart");
-            assert_eq!(switch.iter().collect::<Vec<_>>(), SWITCHES);
-        }
+    #[rstest]
+    #[case::inno_components(r#"/LANG=en /TASKS="desktopicon,languagepacks""#)]
+    #[case::msi_features("ADDLOCAL=FeatureMain,FeatureEnvironment MSIINSTALLPERUSER=1")]
+    #[case::repeated_spaces(r#"-q  -splash "Contoso  App""#)]
+    #[case::only_a_comma(",")]
+    #[case::only_a_space(" ")]
+    fn text_is_unchanged(#[case] switch: &str) {
+        assert_eq!(switch.parse::<CustomSwitch>().unwrap().as_str(), switch);
     }
 
     #[test]
-    fn custom_switch_to_string() {
-        const CUSTOM_SWITCH: &str = "/ALLUSERS, /NoRestart, , -NoRestart";
+    fn iterate_splits_on_spaces_only() {
+        let switch = "/S  /TASKS=a,b ".parse::<LogSwitch>().unwrap();
 
-        assert_eq!(
-            CUSTOM_SWITCH.parse::<LogSwitch>().unwrap().to_string(),
-            "/ALLUSERS /NoRestart -NoRestart"
-        );
+        assert_eq!(switch.iter().collect::<Vec<_>>(), ["/S", "/TASKS=a,b"]);
     }
 
     #[test]
-    fn only_delimiters_is_empty() {
-        let switch = " , ,".parse::<LogSwitch>().unwrap();
+    fn only_spaces_is_empty() {
+        let switch = "  ".parse::<LogSwitch>().unwrap();
 
         assert!(switch.is_empty());
         assert_eq!(switch.iter().next(), None);
@@ -305,14 +293,13 @@ mod tests {
     }
 
     #[test]
-    fn append_delimited_switches() {
-        let mut custom_switch = " , ".parse::<LogSwitch>().unwrap();
+    fn append_keeps_commas() {
+        let mut custom_switch = "/S".parse::<LogSwitch>().unwrap();
 
-        custom_switch.push(", /a,/b  ");
+        custom_switch.push("/TASKS=a,b /NoRestart");
         custom_switch.push("");
 
-        assert_eq!(custom_switch.as_str(), "/a /b");
-        assert_eq!(custom_switch.iter().collect::<Vec<_>>(), ["/a", "/b"]);
+        assert_eq!(custom_switch.as_str(), "/S /TASKS=a,b /NoRestart");
     }
 
     #[test]
