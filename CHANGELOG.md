@@ -145,6 +145,12 @@ Entries marked **Breaking** may need changes in code that uses this crate.
 
 ### Fixed
 
+- **Breaking:** `InstallerSwitch` keeps its text exactly as it's written. Commas were replaced with
+  spaces and repeated spaces were merged, so reading and writing a manifest turned
+  `/TASKS="desktopicon,addtopath"` into `/TASKS="desktopicon addtopath"`. Commas no longer separate
+  arguments in `iter`, `contains` and `push`, so write `/S /NoRestart` rather than
+  `/S, /NoRestart`.
+  ([#52](https://github.com/russellbanks/winget-types/pull/52))
 - Fields that the WinGet schemas allow to be `null` accept `null`, rather than failing with
   "invalid type: unit value".
   ([#35](https://github.com/russellbanks/winget-types/pull/35))

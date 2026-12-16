@@ -11,6 +11,7 @@ InstallModes:
 InstallerSwitches:
   Silent: /quiet /norestart
   SilentWithProgress: /passive /norestart
+  Custom: ADDLOCAL=App,DesktopShortcut
 InstallerSuccessCodes:
 - 3010
 ExpectedReturnCodes:
