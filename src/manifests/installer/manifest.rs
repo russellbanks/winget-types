@@ -7,12 +7,11 @@ use itertools::Itertools;
 use package_family_name::PackageFamilyName;
 
 use super::{
-    AppsAndFeaturesEntries, Authentication, Capability, Channel, Command, Dependencies,
+    AppsAndFeaturesEntries, Authentication, Capabilities, Channel, Command, Dependencies,
     DesiredStateConfiguration, ElevationRequirement, FileExtension, InstallMode,
     InstallationMetadata, Installer, InstallerType, Markets, MinimumOSVersion,
     NestedInstallerFiles, NestedInstallerType, Platform, Protocol, ReleaseDate, RepairBehavior,
-    RestrictedCapability, ReturnCodes, Scope, Switches, UnsupportedArgument,
-    UnsupportedOSArchitecture, UpgradeBehavior,
+    ReturnCodes, Scope, Switches, UnsupportedArgument, UnsupportedOSArchitecture, UpgradeBehavior,
 };
 use crate::{
     LanguageTag, Manifest, ManifestType, ManifestVersion, PackageIdentifier, PackageVersion,
@@ -251,35 +250,13 @@ pub struct InstallerManifest {
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     pub product_code: Option<String>,
 
-    /// The capabilities provided by an MSIX package.
+    /// The capabilities and restricted capabilities provided by an MSIX package.
     ///
     /// More information is available for [App capability declarations].
     ///
     /// [App capability declarations]: https://docs.microsoft.com/windows/uwp/packaging/app-capability-declarations
-    #[cfg_attr(
-        feature = "serde",
-        serde(
-            skip_serializing_if = "EnumSet::is_empty",
-            default,
-            deserialize_with = "crate::utils::deserialize_null_as_default"
-        )
-    )]
-    pub capabilities: EnumSet<Capability>,
-
-    /// The restricted capabilities provided by an MSIX package.
-    ///
-    /// More information is available for [App capability declarations].
-    ///
-    /// [App capability declarations]: https://docs.microsoft.com/windows/uwp/packaging/app-capability-declarations
-    #[cfg_attr(
-        feature = "serde",
-        serde(
-            skip_serializing_if = "EnumSet::is_empty",
-            default,
-            deserialize_with = "crate::utils::deserialize_null_as_default"
-        )
-    )]
-    pub restricted_capabilities: EnumSet<RestrictedCapability>,
+    #[cfg_attr(feature = "serde", serde(flatten))]
+    pub capabilities: Capabilities,
 
     /// Any markets a package may or may not be installed in.
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -488,8 +465,7 @@ impl Default for InstallerManifest {
             dependencies: Dependencies::default(),
             package_family_name: None,
             product_code: None,
-            capabilities: EnumSet::empty(),
-            restricted_capabilities: EnumSet::empty(),
+            capabilities: Capabilities::default(),
             markets: None,
             aborts_terminal: false,
             release_date: None,
@@ -569,8 +545,8 @@ macro_rules! root_fields {
             dependencies,
             package_family_name,
             product_code,
-            capabilities,
-            restricted_capabilities,
+            capabilities.unrestricted,
+            capabilities.restricted,
             markets,
             aborts_terminal,
             release_date,
@@ -642,6 +618,16 @@ impl InstallerManifest {
         for installer in &mut self.installers {
             installer.return_codes =
                 core::mem::take(&mut installer.return_codes).or(return_codes.clone());
+        }
+
+        // The misfiled restricted capabilities are part of the `Capabilities` list, so they're
+        // inherited with it. Once an installer has all of its capabilities, they can move to its
+        // restricted capabilities. The macro below then finds the root lists empty.
+        let capabilities = core::mem::take(&mut self.capabilities);
+        for installer in &mut self.installers {
+            let mut own = installer.capabilities.or(capabilities);
+            own.restricted |= core::mem::take(&mut own.misfiled);
+            installer.capabilities = own;
         }
 
         macro_rules! flatten_keys {
@@ -1157,6 +1143,63 @@ mod tests {
         assert_eq!(
             manifest.installers[0].installation_metadata,
             InstallationMetadata::new_install_location(PathBuf::from(r"%ProgramFiles(x86)%\App"))
+        );
+    }
+
+    #[test]
+    fn flatten_moves_misfiled_capabilities_after_inheriting_them() {
+        use enumset::EnumSet;
+
+        use crate::installer::{Capabilities, Capability, RestrictedCapability};
+
+        // WinGet inherits each list on its own. The first installer's `Capabilities` list replaces
+        // the root's, and the second's `RestrictedCapabilities` list replaces the root's.
+        let mut manifest = InstallerManifest {
+            capabilities: Capabilities {
+                unrestricted: Capability::InternetClient.into(),
+                misfiled: RestrictedCapability::UnvirtualizedResources.into(),
+                restricted: RestrictedCapability::PackageManagement.into(),
+            },
+            installers: vec![
+                Installer {
+                    architecture: Architecture::X86,
+                    capabilities: Capabilities {
+                        misfiled: RestrictedCapability::RunFullTrust.into(),
+                        ..Capabilities::default()
+                    },
+                    ..Installer::default()
+                },
+                Installer {
+                    architecture: Architecture::X64,
+                    capabilities: Capabilities {
+                        restricted: RestrictedCapability::AllowElevation.into(),
+                        ..Capabilities::default()
+                    },
+                    ..Installer::default()
+                },
+            ],
+            ..InstallerManifest::default()
+        };
+
+        manifest.flatten();
+
+        assert_eq!(manifest.capabilities, Capabilities::default());
+        assert_eq!(
+            manifest.installers[0].capabilities,
+            Capabilities {
+                restricted: RestrictedCapability::RunFullTrust
+                    | RestrictedCapability::PackageManagement,
+                ..Capabilities::default()
+            }
+        );
+        assert_eq!(
+            manifest.installers[1].capabilities,
+            Capabilities {
+                unrestricted: Capability::InternetClient.into(),
+                misfiled: EnumSet::empty(),
+                restricted: RestrictedCapability::UnvirtualizedResources
+                    | RestrictedCapability::AllowElevation,
+            }
         );
     }
 }

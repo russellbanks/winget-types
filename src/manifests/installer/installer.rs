@@ -6,12 +6,11 @@ use enumset::EnumSet;
 use package_family_name::PackageFamilyName;
 
 use super::{
-    AppsAndFeaturesEntries, Architecture, Authentication, Capability, Command, Dependencies,
+    AppsAndFeaturesEntries, Architecture, Authentication, Capabilities, Command, Dependencies,
     DesiredStateConfiguration, ElevationRequirement, FileExtension, InstallMode,
     InstallationMetadata, InstallerManifest, InstallerType, Markets, MinimumOSVersion,
     NestedInstallerFiles, NestedInstallerType, Platform, Protocol, ReleaseDate, RepairBehavior,
-    RestrictedCapability, ReturnCodes, Scope, Switches, UnsupportedArgument,
-    UnsupportedOSArchitecture, UpgradeBehavior,
+    ReturnCodes, Scope, Switches, UnsupportedArgument, UnsupportedOSArchitecture, UpgradeBehavior,
 };
 use crate::{LanguageTag, Sha256String, url::DecodedUrl};
 
@@ -233,35 +232,13 @@ pub struct Installer {
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
     pub product_code: Option<String>,
 
-    /// The capabilities provided by an MSIX package.
+    /// The capabilities and restricted capabilities provided by an MSIX package.
     ///
     /// More information is available for [App capability declarations].
     ///
     /// [App capability declarations]: https://docs.microsoft.com/windows/uwp/packaging/app-capability-declarations
-    #[cfg_attr(
-        feature = "serde",
-        serde(
-            skip_serializing_if = "EnumSet::is_empty",
-            default,
-            deserialize_with = "crate::utils::deserialize_null_as_default"
-        )
-    )]
-    pub capabilities: EnumSet<Capability>,
-
-    /// The restricted capabilities provided by an MSIX package.
-    ///
-    /// More information is available for [App capability declarations].
-    ///
-    /// [App capability declarations]: https://docs.microsoft.com/windows/uwp/packaging/app-capability-declarations
-    #[cfg_attr(
-        feature = "serde",
-        serde(
-            skip_serializing_if = "EnumSet::is_empty",
-            default,
-            deserialize_with = "crate::utils::deserialize_null_as_default"
-        )
-    )]
-    pub restricted_capabilities: EnumSet<RestrictedCapability>,
+    #[cfg_attr(feature = "serde", serde(flatten))]
+    pub capabilities: Capabilities,
 
     /// Any markets a package may or may not be installed in.
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -510,7 +487,6 @@ impl Installer {
             package_family_name,
             product_code,
             capabilities,
-            restricted_capabilities,
             markets,
             aborts_terminal,
             release_date,
@@ -551,8 +527,7 @@ impl Installer {
             dependencies: or(self.dependencies, dependencies),
             package_family_name: or(self.package_family_name, package_family_name),
             product_code: or(self.product_code, product_code),
-            capabilities: or(self.capabilities, capabilities),
-            restricted_capabilities: or(self.restricted_capabilities, restricted_capabilities),
+            capabilities: self.capabilities.or(capabilities),
             markets: or(self.markets, markets),
             aborts_terminal: or(self.aborts_terminal, aborts_terminal),
             release_date: or(self.release_date, release_date),
