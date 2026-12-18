@@ -36,7 +36,7 @@ mod upgrade_behavior;
 pub use apps_and_features_entries::{AppsAndFeaturesEntries, AppsAndFeaturesEntry};
 pub use architecture::{Architecture, ParseArchitectureError};
 pub use authentication::Authentication;
-pub use capability::{Capability, CapabilityError, RestrictedCapability};
+pub use capability::{Capabilities, Capability, CapabilityError, RestrictedCapability};
 pub use channel::{Channel, ChannelError};
 pub use command::{Command, CommandError};
 pub use dependencies::{Dependencies, PackageDependency};

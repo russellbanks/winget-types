@@ -63,6 +63,10 @@ Entries marked **Breaking** may need changes in code that uses this crate.
 
 ### Changed
 
+- **Breaking:** `Installer` and `InstallerManifest` hold their capabilities and restricted
+  capabilities in one `capabilities` field of the new `Capabilities` type, in place of
+  `capabilities` and `restricted_capabilities`. The manifest keys are unchanged.
+  ([#53](https://github.com/russellbanks/winget-types/pull/53))
 - The `std` feature is on by default. Turn off the default features for `no_std`.
   ([#50](https://github.com/russellbanks/winget-types/pull/50))
 - **Breaking:** `PathBuf` and `Path` are typed-path's `Utf8WindowsPathBuf` and
@@ -145,6 +149,10 @@ Entries marked **Breaking** may need changes in code that uses this crate.
 
 ### Fixed
 
+- A restricted capability such as `runFullTrust` in the `Capabilities` list no longer fails to
+  deserialize. It's kept in that list, as WinGet inherits it with the other capabilities, and
+  `InstallerManifest::flatten` and `optimize` move it to the restricted capabilities.
+  ([#53](https://github.com/russellbanks/winget-types/pull/53))
 - **Breaking:** `InstallerSwitch` keeps its text exactly as it's written. Commas were replaced with
   spaces and repeated spaces were merged, so reading and writing a manifest turned
   `/TASKS="desktopicon,addtopath"` into `/TASKS="desktopicon addtopath"`. Commas no longer separate

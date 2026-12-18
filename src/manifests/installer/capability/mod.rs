@@ -1,7 +1,9 @@
+mod capabilities;
 mod restricted;
 
 use core::{fmt, str::FromStr};
 
+pub use capabilities::Capabilities;
 use enumset::EnumSetType;
 use heapless::String;
 pub use restricted::RestrictedCapability;

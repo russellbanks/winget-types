@@ -165,3 +165,16 @@ fn duplicate_return_codes_are_rejected() {
         );
     }
 }
+
+#[test]
+fn misfiled_restricted_capabilities_are_kept_until_optimized() {
+    let fixture = INSTALLER_MSIX.replace("\r\n", "\n");
+    let misfiled = fixture.replace("RestrictedCapabilities:\n", "");
+    assert_ne!(misfiled, fixture);
+
+    let mut manifest = serde_yaml::from_str::<InstallerManifest>(&misfiled).unwrap();
+    assert_eq!(serde_yaml::to_string(&manifest).unwrap(), misfiled);
+
+    manifest.optimize();
+    assert_eq!(serde_yaml::to_string(&manifest).unwrap(), fixture);
+}
