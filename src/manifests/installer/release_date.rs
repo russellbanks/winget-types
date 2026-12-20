@@ -1,4 +1,4 @@
-use core::{fmt, str::FromStr};
+use core::{fmt, num::NonZeroU8, str::FromStr};
 
 use thiserror::Error;
 
@@ -10,10 +10,11 @@ use thiserror::Error;
 /// With the `chrono`, `jiff` or `time` features, it converts to and from that crate's date type.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
 pub struct ReleaseDate {
-    // The field order makes the derived ordering chronological
+    // The field order makes the derived ordering chronological. The month and day are never zero,
+    // which lets an `Option<ReleaseDate>` be the same size as a `ReleaseDate`.
     year: u16,
-    month: u8,
-    day: u8,
+    month: NonZeroU8,
+    day: NonZeroU8,
 }
 
 /// The error returned when a value isn't a valid [`ReleaseDate`].
@@ -58,12 +59,18 @@ impl ReleaseDate {
             return Err(ReleaseDateError::YearOutOfRange);
         }
 
-        if month < 1 || month > 12 {
+        let Some(month) = NonZeroU8::new(month) else {
+            return Err(ReleaseDateError::InvalidMonth);
+        };
+        if month.get() > 12 {
             return Err(ReleaseDateError::InvalidMonth);
         }
 
-        let days_in_month = days_in_month(year, month);
-        if day < 1 || day > days_in_month {
+        let days_in_month = days_in_month(year, month.get());
+        let Some(day) = NonZeroU8::new(day) else {
+            return Err(ReleaseDateError::InvalidDay { days_in_month });
+        };
+        if day.get() > days_in_month {
             return Err(ReleaseDateError::InvalidDay { days_in_month });
         }
 
@@ -97,7 +104,7 @@ impl ReleaseDate {
     #[must_use]
     #[inline]
     pub const fn month(&self) -> u8 {
-        self.month
+        self.month.get()
     }
 
     /// Returns the day of the month, from 1 to 31.
@@ -112,7 +119,7 @@ impl ReleaseDate {
     #[must_use]
     #[inline]
     pub const fn day(&self) -> u8 {
-        self.day
+        self.day.get()
     }
 }
 
@@ -131,7 +138,7 @@ const fn days_in_month(year: u16, month: u8) -> u8 {
 
 impl fmt::Display for ReleaseDate {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{:04}-{:02}-{:02}", self.year, self.month, self.day)
+        write!(f, "{:04}-{:02}-{:02}", self.year, self.month(), self.day())
     }
 }
 
@@ -194,7 +201,7 @@ mod chrono_impls {
 
     impl From<ReleaseDate> for NaiveDate {
         fn from(date: ReleaseDate) -> Self {
-            Self::from_ymd_opt(date.year.into(), date.month.into(), date.day.into())
+            Self::from_ymd_opt(date.year.into(), date.month().into(), date.day().into())
                 .expect("a ReleaseDate is a valid chrono date")
         }
     }
@@ -221,7 +228,7 @@ mod jiff_impls {
     impl From<ReleaseDate> for Date {
         fn from(date: ReleaseDate) -> Self {
             // A year up to 9999 fits in an `i16`, and a month and day fit in an `i8`
-            Self::new(date.year as i16, date.month as i8, date.day as i8)
+            Self::new(date.year as i16, date.month() as i8, date.day() as i8)
                 .expect("a ReleaseDate is a valid jiff date")
         }
     }
@@ -247,8 +254,8 @@ mod time_impls {
 
     impl From<ReleaseDate> for Date {
         fn from(date: ReleaseDate) -> Self {
-            Month::try_from(date.month)
-                .and_then(|month| Self::from_calendar_date(date.year.into(), month, date.day))
+            Month::try_from(date.month())
+                .and_then(|month| Self::from_calendar_date(date.year.into(), month, date.day()))
                 .expect("a ReleaseDate is a valid time date")
         }
     }
@@ -276,6 +283,7 @@ mod tests {
     #[test]
     fn size() {
         assert_eq!(size_of::<ReleaseDate>(), 4);
+        assert_eq!(size_of::<Option<ReleaseDate>>(), 4);
     }
 
     #[rstest]
