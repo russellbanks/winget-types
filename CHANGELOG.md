@@ -154,6 +154,9 @@ Entries marked **Breaking** may need changes in code that uses this crate.
   value as `null`. It failed with an error such as "Switch cannot be empty" before.
 - A quoted installer return code, such as `"3010"` under `InstallerSuccessCodes`, deserializes as
   the number it holds, as WinGet reads it. It failed with "invalid type: string" before.
+- **Breaking:** a part of a `ManifestVersion` or `MinimumOSVersion` with a `+` sign or a leading
+  zero, such as `+1.28.0` or `10.0.017763.0`, fails to parse with the new `Sign` or `LeadingZero`
+  error, as the manifest schema requires. Both were accepted before and written back without them.
 - **Breaking:** `ShortDescription` needs at least 3 characters, as the manifest schema requires.
   `MIN_CHAR_LENGTH` was 2, so a 2-character short description was accepted.
 - A package identifier of exactly 128 characters, the most the manifest schema allows, no longer
