@@ -149,6 +149,8 @@ Entries marked **Breaking** may need changes in code that uses this crate.
 
 ### Fixed
 
+- A package identifier of exactly 128 characters, the most the manifest schema allows, no longer
+  fails with `TooLong`. The length counted a delimiter after the last part.
 - A restricted capability such as `runFullTrust` in the `Capabilities` list no longer fails to
   deserialize. It's kept in that list, as WinGet inherits it with the other capabilities, and
   `InstallerManifest::flatten` and `optimize` move it to the restricted capabilities.

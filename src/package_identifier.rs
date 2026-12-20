@@ -102,6 +102,9 @@ impl PackageIdentifier {
             },
         )?;
 
+        // Each part was counted with a trailing delimiter, but the last part has none
+        let char_count = char_count - '.'.len_utf8();
+
         if char_count > Self::MAX_CHAR_LENGTH {
             return Err(PackageIdentifierError::TooLong);
         }
@@ -197,6 +200,24 @@ mod tests {
             itertools::intersperse(repeat_n(&*part, PackageIdentifier::MAX_PARTS), ".")
                 .collect::<String>();
 
+        assert_eq!(
+            identifier.parse::<PackageIdentifier>(),
+            Err(PackageIdentifierError::TooLong)
+        );
+    }
+
+    #[test]
+    fn max_length_package_identifier() {
+        // 3 parts of 32 characters and 1 of 29, with 3 delimiters, is exactly 128 characters
+        let identifier = [32, 32, 32, 29].map(|length| "a".repeat(length)).join(".");
+
+        assert_eq!(
+            identifier.chars().count(),
+            PackageIdentifier::MAX_CHAR_LENGTH
+        );
+        assert!(identifier.parse::<PackageIdentifier>().is_ok());
+
+        let identifier = format!("{identifier}a");
         assert_eq!(
             identifier.parse::<PackageIdentifier>(),
             Err(PackageIdentifierError::TooLong)
