@@ -149,6 +149,8 @@ Entries marked **Breaking** may need changes in code that uses this crate.
 
 ### Fixed
 
+- A quoted installer return code, such as `"3010"` under `InstallerSuccessCodes`, deserializes as
+  the number it holds, as WinGet reads it. It failed with "invalid type: string" before.
 - **Breaking:** `ShortDescription` needs at least 3 characters, as the manifest schema requires.
   `MIN_CHAR_LENGTH` was 2, so a 2-character short description was accepted.
 - A package identifier of exactly 128 characters, the most the manifest schema allows, no longer

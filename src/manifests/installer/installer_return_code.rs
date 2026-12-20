@@ -514,9 +514,33 @@ impl<'de> serde::Deserialize<'de> for InstallerReturnCode {
                 InstallerReturnCode::try_from(value)
                     .map_err(|_| E::invalid_value(Unexpected::Unsigned(value), &self))
             }
+
+            fn visit_str<E>(self, value: &str) -> Result<Self::Value, E>
+            where
+                E: Error,
+            {
+                let integer = match value
+                    .strip_prefix("0x")
+                    .or_else(|| value.strip_prefix("0X"))
+                {
+                    Some(hex) => u32::from_str_radix(hex, 16).map(i64::from),
+                    None => value.parse::<i64>(),
+                };
+
+                integer
+                    .ok()
+                    .and_then(|integer| InstallerReturnCode::try_from(integer).ok())
+                    .ok_or_else(|| E::invalid_value(Unexpected::Str(value), &self))
+            }
         }
 
-        deserializer.deserialize_i64(InstallerReturnCodeVisitor)
+        // WinGet reads a return code as an integer even when it's quoted, so a format that can
+        // tell a string from a number is asked for either
+        if deserializer.is_human_readable() {
+            deserializer.deserialize_any(InstallerReturnCodeVisitor)
+        } else {
+            deserializer.deserialize_i64(InstallerReturnCodeVisitor)
+        }
     }
 }
 
@@ -762,6 +786,29 @@ mod tests {
         assert_eq!(
             serde_yaml::from_str::<Manifest>(manifest_str).map_err(|_| ()),
             manifest,
+        );
+    }
+
+    #[cfg(feature = "serde")]
+    #[rstest]
+    #[case(r#""3010""#, Some(3010))]
+    #[case("'1641'", Some(1641))]
+    #[case(r#""-1""#, Some(-1))]
+    #[case(r#""4294967295""#, Some(4_294_967_295))]
+    #[case(r#""-2147483648""#, Some(-2_147_483_648))]
+    #[case(r#""0x80070005""#, Some(0x8007_0005))]
+    #[case(r#""0x-1""#, None)]
+    #[case(r#""0""#, None)]
+    #[case(r#""4294967296""#, None)]
+    #[case(r#""-2147483649""#, None)]
+    #[case(r#""""#, None)]
+    #[case(r#""3010a""#, None)]
+    fn deserialize_quoted(#[case] return_code: &str, #[case] expected: Option<i64>) {
+        assert_eq!(
+            serde_yaml::from_str::<Manifest>(&alloc::format!("InstallerReturnCode: {return_code}"))
+                .ok()
+                .map(|manifest| manifest.installer_return_code.get()),
+            expected
         );
     }
 
