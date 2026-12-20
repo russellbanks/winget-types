@@ -1,0 +1,40 @@
+name: winget-pkgs
+
+# Deserializes every manifest in microsoft/winget-pkgs. It runs on every change to catch
+# regressions, and weekly to catch manifests that use the schema in a way the crate doesn't
+# handle yet.
+on:
+  push:
+  pull_request:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  deserialize:
+    name: Deserialize all manifests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+          cache-bin: false
+
+      - name: Deserialize winget-pkgs manifests
+        run: cargo test --release --all-features --test winget_pkgs -- --ignored
+
+      # The test clones winget-pkgs into target/tmp. rust-cache deletes only the files in it before
+      # saving, so remove the clone to keep its empty directories out of the cache
+      - name: Remove winget-pkgs clone
+        if: always()
+        run: rm -rf target/tmp/winget-pkgs.git
