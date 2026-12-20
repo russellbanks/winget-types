@@ -149,6 +149,8 @@ Entries marked **Breaking** may need changes in code that uses this crate.
 
 ### Fixed
 
+- **Breaking:** `ShortDescription` needs at least 3 characters, as the manifest schema requires.
+  `MIN_CHAR_LENGTH` was 2, so a 2-character short description was accepted.
 - A package identifier of exactly 128 characters, the most the manifest schema allows, no longer
   fails with `TooLong`. The length counted a delimiter after the last part.
 - A restricted capability such as `runFullTrust` in the `Capabilities` list no longer fails to
