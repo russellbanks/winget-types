@@ -61,7 +61,14 @@ pub struct InstallerManifest {
     /// The distribution channel for a package.
     ///
     /// Examples may include "stable" or "beta".
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     pub channel: Option<Channel>,
 
     /// The locale for an installer not the package meta-data.
@@ -70,7 +77,12 @@ pub struct InstallerManifest {
     /// present, it is used to represent the package locale for an installer.
     #[cfg_attr(
         feature = "serde",
-        serde(rename = "InstallerLocale", skip_serializing_if = "Option::is_none")
+        serde(
+            rename = "InstallerLocale",
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
     )]
     pub locale: Option<LanguageTag>,
 
@@ -90,7 +102,12 @@ pub struct InstallerManifest {
     /// The minimum version of the Windows operating system supported by the package.
     #[cfg_attr(
         feature = "serde",
-        serde(rename = "MinimumOSVersion", skip_serializing_if = "Option::is_none")
+        serde(
+            rename = "MinimumOSVersion",
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
     )]
     pub minimum_os_version: Option<MinimumOSVersion>,
 
@@ -110,12 +127,24 @@ pub struct InstallerManifest {
     /// [Burn]: https://wixtoolset.org/docs/v3/bundle/
     #[cfg_attr(
         feature = "serde",
-        serde(rename = "InstallerType", skip_serializing_if = "Option::is_none")
+        serde(
+            rename = "InstallerType",
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
     )]
     pub r#type: Option<InstallerType>,
 
     /// The installer type of the file within the archive which will be used as the installer.
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     pub nested_installer_type: Option<NestedInstallerType>,
 
     /// A list of all the installers to be executed within an archive.
@@ -137,7 +166,14 @@ pub struct InstallerManifest {
     ///
     /// [`user`]: Scope::User
     /// [`machine`]: Scope::Machine
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     pub scope: Option<Scope>,
 
     /// The install modes supported by the installer.
@@ -179,7 +215,14 @@ pub struct InstallerManifest {
     ///
     /// [`uninstallPrevious`]: UpgradeBehavior::UninstallPrevious
     /// [`deny`]: UpgradeBehavior::Deny
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     pub upgrade_behavior: Option<UpgradeBehavior>,
 
     /// Any commands or aliases used to execute the package after it has been installed.
@@ -238,7 +281,14 @@ pub struct InstallerManifest {
     /// in Windows via Add / Remove Programs for list, and upgrade behavior.
     ///
     /// [package family name]: https://learn.microsoft.com/windows/apps/desktop/modernize/package-identity-overview#package-family-name
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     pub package_family_name: Option<PackageFamilyName>,
 
     /// The [product code].
@@ -247,7 +297,14 @@ pub struct InstallerManifest {
     /// in Windows via Add / Remove Programs for list, and upgrade behavior.
     ///
     /// [product code]: https://learn.microsoft.com/windows/win32/msi/product-codes
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     pub product_code: Option<String>,
 
     /// The capabilities and restricted capabilities provided by an MSIX package.
@@ -277,7 +334,14 @@ pub struct InstallerManifest {
     pub aborts_terminal: bool,
 
     /// The release date for a package, in RFC 3339 / ISO 8601 format, i.e. "YYYY-MM-DD".
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     pub release_date: Option<ReleaseDate>,
 
     /// The requirement to have an install location specified.
@@ -363,7 +427,14 @@ pub struct InstallerManifest {
     ///
     /// Some packages require user level execution while others require administrative level
     /// execution.
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     pub elevation_requirement: Option<ElevationRequirement>,
 
     /// Allows for additional metadata to be used for deeper installation detection.
@@ -392,7 +463,14 @@ pub struct InstallerManifest {
     /// will download and run the installer. In each case, the `Repair` value from
     /// `InstallerSwitches` will be added as an argument when invoking the command to repair the
     /// package.
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     pub repair_behavior: Option<RepairBehavior>,
 
     /// This field controls the behavior of environment variables when installing portable packages

@@ -15,7 +15,14 @@ pub struct InstallationMetadata {
     // These are visible to the parent module so that `flatten` and `optimize` can move each value
     // on its own, as WinGet inherits each value on its own.
     /// The default install location for the package.
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     pub(super) default_install_location: Option<PathBuf>,
 
     /// The files installed for the package.

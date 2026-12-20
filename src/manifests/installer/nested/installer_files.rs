@@ -10,6 +10,13 @@ pub struct NestedInstallerFiles {
     pub relative_file_path: PathBuf,
 
     /// The command alias used to run the file, if it's a portable package.
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     pub portable_command_alias: Option<PortableCommandAlias>,
 }

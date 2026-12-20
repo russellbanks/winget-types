@@ -12,12 +12,26 @@ mod scope;
 pub struct MicrosoftEntraIdAuthenticationInfo {
     /// This field controls the resource which will be used when using Entra Id for downloading or
     /// installing packages.
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     pub resource: Option<Resource>,
 
     /// This field controls the scope which will be used when using Entra Id for downloading or
     /// installing packages.
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     pub scope: Option<Scope>,
 }
 

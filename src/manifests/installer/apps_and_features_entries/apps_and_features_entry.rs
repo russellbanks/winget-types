@@ -14,32 +14,74 @@ use crate::{Manifest, Version, installer::InstallerType, locale::DefaultLocaleMa
 #[cfg_attr(feature = "serde", serde(rename_all = "PascalCase"))]
 pub struct AppsAndFeaturesEntry {
     /// The package name as it appears in Apps and Features.
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     #[builder(into)]
     pub display_name: Option<CompactString>,
 
     /// The publisher as it appears in Apps and Features.
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     #[builder(into)]
     pub publisher: Option<CompactString>,
 
     /// The version as it appears in Apps and Features.
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     #[builder(into)]
     pub display_version: Option<Version>,
 
     /// The product code of the installed package.
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     #[builder(into)]
     pub product_code: Option<String>,
 
     /// The upgrade code of the installed package, shared by its versions.
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     #[builder(into)]
     pub upgrade_code: Option<String>,
 
     /// The type of installer the entry was installed with.
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     #[builder(into)]
     pub installer_type: Option<InstallerType>,
 }

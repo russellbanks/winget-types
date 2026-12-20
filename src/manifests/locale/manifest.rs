@@ -69,25 +69,53 @@ pub struct DefaultLocaleManifest {
     pub publisher: Publisher,
 
     /// The website for the publisher or ISV.
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     pub publisher_url: Option<PublisherUrl>,
 
     /// The website for the publisher or ISV.
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     pub publisher_support_url: Option<PublisherSupportUrl>,
 
     /// The privacy website or specific web page provided the publisher or ISV.
     ///
     /// If there is a privacy website or specific web page for the package it is preferred over a
     /// generic privacy page for the publisher.
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     pub privacy_url: Option<Url>,
 
     /// The author of a package.
     ///
     /// In some cases, the author is an individual who develops and or maintains the package. In
     /// other cases this may be a URL pointing to the contributors web page for a package.
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     pub author: Option<Author>,
 
     /// The name of the package.
@@ -105,7 +133,14 @@ pub struct DefaultLocaleManifest {
     pub package_name: PackageName,
 
     /// The website for the package.
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     pub package_url: Option<PackageUrl>,
 
     /// The license governing the use and or distribution for the product.
@@ -124,11 +159,25 @@ pub struct DefaultLocaleManifest {
     ///
     /// If this is a link to the license file for an open source project, it should be specific to
     /// the version for the package. Some open source projects change their license over time.
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     pub license_url: Option<LicenseUrl>,
 
     /// The copyright for the package.
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     pub copyright: Option<Copyright>,
 
     /// The copyright website or specific web page provided the publisher or ISV.
@@ -138,7 +187,14 @@ pub struct DefaultLocaleManifest {
     ///
     /// If this is a link to the copyright file for an open source project, it should be specific to
     /// the version for the package. Some open source projects change their copyright over time.
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     pub copyright_url: Option<CopyrightUrl>,
 
     /// The description for a package.
@@ -150,7 +206,14 @@ pub struct DefaultLocaleManifest {
     pub short_description: ShortDescription,
 
     /// The full or long description for a package.
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     pub description: Option<Description>,
 
     /// The most common term users would search for when installing or upgrading a package.
@@ -163,7 +226,14 @@ pub struct DefaultLocaleManifest {
     /// [install]: https://docs.microsoft.com/windows/package-manager/winget/install
     /// [list]: https://docs.microsoft.com/windows/package-manager/winget/list
     /// [upgrade]: https://docs.microsoft.com/windows/package-manager/winget/upgrade
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     pub moniker: Option<Moniker>,
 
     /// Other common term users would search for when looking for packages.
@@ -198,19 +268,47 @@ pub struct DefaultLocaleManifest {
     pub agreements: BTreeSet<Agreement>,
 
     /// The release notes for a package.
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     pub release_notes: Option<ReleaseNotes>,
 
     /// Release notes webpage for a package.
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     pub release_notes_url: Option<ReleaseNotesUrl>,
 
     /// The purchase url for acquiring entitlement for a package.
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     pub purchase_url: Option<Url>,
 
     /// The notes displayed to the user upon completion of a package installation.
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     pub installation_notes: Option<InstallationNotes>,
 
     /// Any documentation for providing software guides such as manuals and troubleshooting URLs.
@@ -362,29 +460,64 @@ pub struct LocaleManifest {
     /// `winget upgrade` and `winget list`.
     ///
     /// [Windows registry]: https://learn.microsoft.com/windows/win32/msi/uninstall-registry-key
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     pub publisher: Option<Publisher>,
 
     /// The website for the publisher or ISV.
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     pub publisher_url: Option<PublisherUrl>,
 
     /// The website for the publisher or ISV.
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     pub publisher_support_url: Option<PublisherSupportUrl>,
 
     /// The privacy website or specific web page provided the publisher or ISV.
     ///
     /// If there is a privacy website or specific web page for the package it is preferred over a
     /// generic privacy page for the publisher.
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     pub privacy_url: Option<Url>,
 
     /// The author of a package.
     ///
     /// In some cases, the author is an individual who develops and or maintains the package. In
     /// other cases this may be a URL pointing to the contributors web page for a package.
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     pub author: Option<Author>,
 
     /// The name of the package.
@@ -399,11 +532,25 @@ pub struct LocaleManifest {
     /// [Windows registry]. The impact is associated with `winget upgrade` and `winget list`.
     ///
     /// [Windows registry]: https://learn.microsoft.com/windows/win32/msi/uninstall-registry-key
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     pub package_name: Option<PackageName>,
 
     /// The website for the package.
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     pub package_url: Option<PackageUrl>,
 
     /// The license governing the use and or distribution for the product.
@@ -411,7 +558,14 @@ pub struct LocaleManifest {
     /// This could be an open source license, or a commercial license. Please note that a copyright
     /// is not considered a license. If there is no available information on a product's license,
     /// `Proprietary` should be the value in this field.
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     pub license: Option<License>,
 
     /// The license website or specific web page provided the publisher or ISV.
@@ -421,11 +575,25 @@ pub struct LocaleManifest {
     ///
     /// If this is a link to the license file for an open source project, it should be specific to
     /// the version for the package. Some open source projects change their license over time.
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     pub license_url: Option<LicenseUrl>,
 
     /// The copyright for the package.
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     pub copyright: Option<Copyright>,
 
     /// The copyright website or specific web page provided the publisher or ISV.
@@ -435,7 +603,14 @@ pub struct LocaleManifest {
     ///
     /// If this is a link to the copyright file for an open source project, it should be specific to
     /// the version for the package. Some open source projects change their copyright over time.
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     pub copyright_url: Option<CopyrightUrl>,
 
     /// The description for a package.
@@ -444,11 +619,25 @@ pub struct LocaleManifest {
     ///
     /// This should be something descriptive about what the package does, and it should not simply
     /// state something like `<package name> installer` or `<package name> setup`.
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     pub short_description: Option<ShortDescription>,
 
     /// The full or long description for a package.
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     pub description: Option<Description>,
 
     /// Other common term users would search for when looking for packages.
@@ -483,19 +672,47 @@ pub struct LocaleManifest {
     pub agreements: BTreeSet<Agreement>,
 
     /// The release notes for a package.
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     pub release_notes: Option<ReleaseNotes>,
 
     /// Release notes webpage for a package.
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     pub release_notes_url: Option<ReleaseNotesUrl>,
 
     /// The purchase url for acquiring entitlement for a package.
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     pub purchase_url: Option<Url>,
 
     /// The notes displayed to the user upon completion of a package installation.
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     pub installation_notes: Option<InstallationNotes>,
 
     /// Any documentation for providing software guides such as manuals and troubleshooting URLs.

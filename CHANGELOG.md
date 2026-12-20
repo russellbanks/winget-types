@@ -149,6 +149,9 @@ Entries marked **Breaking** may need changes in code that uses this crate.
 
 ### Fixed
 
+- An optional field written as an empty string, such as `ReleaseNotes: ""` or `Silent: ""` under
+  `InstallerSwitches`, deserializes the same as leaving the field out, as WinGet reads every empty
+  value as `null`. It failed with an error such as "Switch cannot be empty" before.
 - A quoted installer return code, such as `"3010"` under `InstallerSuccessCodes`, deserializes as
   the number it holds, as WinGet reads it. It failed with "invalid type: string" before.
 - **Breaking:** `ShortDescription` needs at least 3 characters, as the manifest schema requires.
