@@ -19,7 +19,12 @@ pub struct InstalledFile {
     /// The Sha256 hash of the installed file.
     #[cfg_attr(
         feature = "serde",
-        serde(rename = "FileSha256", skip_serializing_if = "Option::is_none")
+        serde(
+            rename = "FileSha256",
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
     )]
     sha256: Option<Sha256String>,
 
@@ -31,16 +36,35 @@ pub struct InstalledFile {
     /// [`other`]: InstalledFileType::Other
     #[cfg_attr(
         feature = "serde",
-        serde(rename = "FileType", skip_serializing_if = "Option::is_none")
+        serde(
+            rename = "FileType",
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
     )]
     file_type: Option<InstalledFileType>,
 
     /// The parameter to use for invocable files.
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     invocation_parameter: Option<String>,
 
     /// The display name to use for invocable files.
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     display_name: Option<String>,
 }
 

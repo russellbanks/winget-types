@@ -7,7 +7,14 @@ use crate::{PackageIdentifier, PackageVersion};
 #[cfg_attr(feature = "serde", serde(rename_all = "PascalCase"))]
 pub struct PackageDependency {
     package_identifier: PackageIdentifier,
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     minimum_version: Option<PackageVersion>,
 }
 

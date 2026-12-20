@@ -1,3 +1,5 @@
+#[cfg(feature = "serde")]
+mod empty_as_none;
 mod generic_manifest;
 /// The [`LanguageTag`](crate::LanguageTag) type.
 pub mod language_tag;
@@ -9,6 +11,8 @@ mod serde_from_str;
 /// The [`Sha256String`](crate::Sha256String) type.
 pub mod sha_256;
 
+#[cfg(feature = "serde")]
+pub(crate) use empty_as_none::deserialize_empty_as_none;
 pub use generic_manifest::GenericManifest;
 #[cfg(feature = "serde")]
 pub(crate) use null_as_default::deserialize_null_as_default;

@@ -30,7 +30,14 @@ pub struct Switches {
     /// Switches passed to the installer to provide a silent install experience.
     ///
     /// These would be used when the command `winget install <package> --silent` is executed.
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     pub(crate) silent: Option<SilentSwitch>,
 
     /// Switches passed to the installer to provide a silent with progress install experience.
@@ -38,14 +45,28 @@ pub struct Switches {
     /// This is intended to allow a progress indication to the user, and the indication may come
     /// from an installer UI dialogue, but it must not require user interaction to complete. The
     /// Windows Package Manager currently defaults to this install experience.
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     pub(crate) silent_with_progress: Option<SilentWithProgressSwitch>,
 
     /// Switches passed to the installer to provide an interactive install experience.
     ///
     /// This is intended to allow a user to interact with the installer. These would be used when
     /// the command `winget install <package> --interactive` is executed.
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     pub(crate) interactive: Option<InteractiveSwitch>,
 
     /// The path to install the package if the installer supports installing the package in a user
@@ -53,7 +74,14 @@ pub struct Switches {
     ///
     /// The `<INSTALLPATH>` token can be included in the switch value so the Windows Package Manager
     /// will replace the token with user provided path.
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     pub(crate) install_location: Option<InstallLocationSwitch>,
 
     /// The path logs will be directed to if the installer supports specifying the log path in a
@@ -61,24 +89,52 @@ pub struct Switches {
     ///
     /// The `<LOGPATH>` token can be included in the switch value so the Windows Package Manager
     /// will replace the token with user provided path.
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     pub(crate) log: Option<LogSwitch>,
 
     /// The switches to be passed to the installer during an upgrade. This will happen only if the
     /// upgrade behavior is "install".
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     pub(crate) upgrade: Option<UpgradeSwitch>,
 
     /// Any switches the Windows Package Manager will pass to the installer in addition to `Silent`,
     /// `SilentWithProgress`, and `Interactive`.
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     pub(crate) custom: Option<CustomSwitch>,
 
     /// The switches to be passed during the repair of an existing installation.
     ///
     /// This will be passed to the installer, `ModifyPath` ARP command, or Uninstaller ARP command
     /// depending on the `RepairBehavior` specified in the manifest.
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     pub(crate) repair: Option<RepairSwitch>,
 }
 

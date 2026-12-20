@@ -10,21 +10,36 @@ pub struct Agreement {
     /// The label for a package agreement.
     #[cfg_attr(
         feature = "serde",
-        serde(rename = "AgreementLabel", skip_serializing_if = "Option::is_none")
+        serde(
+            rename = "AgreementLabel",
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
     )]
     pub label: Option<String>,
 
     /// The text or body of a package agreement.
     #[cfg_attr(
         feature = "serde",
-        serde(rename = "Agreement", skip_serializing_if = "Option::is_none")
+        serde(
+            rename = "Agreement",
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
     )]
     pub text: Option<String>,
 
     /// The URL for a package agreement.
     #[cfg_attr(
         feature = "serde",
-        serde(rename = "AgreementUrl", skip_serializing_if = "Option::is_none")
+        serde(
+            rename = "AgreementUrl",
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
     )]
     pub url: Option<Url>,
 }

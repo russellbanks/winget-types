@@ -22,7 +22,14 @@ pub struct ExpectedReturnCode {
 
     /// A return response URL to display when an installer returns an expected
     /// return code.
-    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    #[cfg_attr(
+        feature = "serde",
+        serde(
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
+    )]
     return_response_url: Option<DecodedUrl>,
 }
 

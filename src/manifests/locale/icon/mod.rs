@@ -23,19 +23,34 @@ pub struct Icon {
     /// Optional icon resolution
     #[cfg_attr(
         feature = "serde",
-        serde(rename = "IconResolution", skip_serializing_if = "Option::is_none")
+        serde(
+            rename = "IconResolution",
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
     )]
     pub resolution: Option<IconResolution>,
     /// Optional icon theme
     #[cfg_attr(
         feature = "serde",
-        serde(rename = "IconTheme", skip_serializing_if = "Option::is_none")
+        serde(
+            rename = "IconTheme",
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
     )]
     pub theme: Option<IconTheme>,
     /// Optional Sha256 of the icon file
     #[cfg_attr(
         feature = "serde",
-        serde(rename = "IconSha256", skip_serializing_if = "Option::is_none")
+        serde(
+            rename = "IconSha256",
+            default,
+            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            skip_serializing_if = "Option::is_none"
+        )
     )]
     pub sha256: Option<Sha256String>,
 }
