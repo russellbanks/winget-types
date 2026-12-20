@@ -27,7 +27,7 @@ pub enum ShortDescriptionError {
 
 impl ShortDescription {
     /// The minimum number of characters in a [`ShortDescription`].
-    pub const MIN_CHAR_LENGTH: usize = 2;
+    pub const MIN_CHAR_LENGTH: usize = 3;
     /// The maximum number of characters in a [`ShortDescription`].
     pub const MAX_CHAR_LENGTH: usize = 256;
 
@@ -36,7 +36,7 @@ impl ShortDescription {
     ///
     /// # Errors
     ///
-    /// Returns an `Err` if the command is less than 2 characters long or more than 256 characters
+    /// Returns an `Err` if the short description is less than 3 characters long or more than 256 characters
     /// long.
     pub fn new<T: AsRef<str> + Into<String>>(
         short_description: T,
@@ -53,7 +53,7 @@ impl ShortDescription {
     ///
     /// # Safety
     ///
-    /// The short description must not be less than 2 characters long or more than 256 characters
+    /// The short description must not be less than 3 characters long or more than 256 characters
     /// long.
     #[must_use]
     #[inline]
@@ -104,5 +104,45 @@ impl TryFrom<String> for ShortDescription {
     #[inline]
     fn try_from(value: String) -> Result<Self, Self::Error> {
         Self::new(value)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use rstest::rstest;
+
+    use super::{ShortDescription, ShortDescriptionError};
+
+    #[rstest]
+    #[case("")]
+    #[case("a")]
+    #[case("ab")]
+    fn too_short(#[case] short_description: &str) {
+        assert_eq!(
+            ShortDescription::new(short_description),
+            Err(ShortDescriptionError::TooShort(
+                short_description.chars().count()
+            ))
+        );
+    }
+
+    #[test]
+    fn min_length() {
+        assert!(ShortDescription::new("abc").is_ok());
+    }
+
+    #[test]
+    fn max_length() {
+        // Characters, not bytes, are counted
+        let short_description = "🦀".repeat(ShortDescription::MAX_CHAR_LENGTH);
+        assert!(ShortDescription::new(&*short_description).is_ok());
+
+        let short_description = "a".repeat(ShortDescription::MAX_CHAR_LENGTH + 1);
+        assert_eq!(
+            ShortDescription::new(short_description),
+            Err(ShortDescriptionError::TooLong(
+                ShortDescription::MAX_CHAR_LENGTH + 1
+            ))
+        );
     }
 }
