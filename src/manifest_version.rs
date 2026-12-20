@@ -2,6 +2,8 @@ use core::{fmt, num::ParseIntError, str::FromStr};
 
 use thiserror::Error;
 
+use crate::utils::parse_version_part;
+
 /// The version of the manifest schema that a manifest follows, such as `1.28.0`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
 pub struct ManifestVersion(u16, u16, u16);
@@ -15,6 +17,10 @@ pub enum ManifestVersionError {
     NoMinorVersion,
     #[error("Manifest version must have a patch part")]
     NoPatchVersion,
+    #[error("Manifest version parts must not have a sign")]
+    Sign,
+    #[error("Manifest version parts must not have leading zeros")]
+    LeadingZero,
     #[error(transparent)]
     InvalidPart(#[from] ParseIntError),
 }
@@ -100,20 +106,19 @@ impl FromStr for ManifestVersion {
     type Err = ManifestVersionError;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
+        fn parse_part(part: &str) -> Result<u16, ManifestVersionError> {
+            parse_version_part(
+                part,
+                ManifestVersionError::Sign,
+                ManifestVersionError::LeadingZero,
+            )
+        }
+
         let mut parts = s.splitn(Self::PARTS_COUNT as usize, Self::SEPARATOR);
 
-        let major = parts
-            .next()
-            .ok_or(ManifestVersionError::NoMajorVersion)?
-            .parse::<u16>()?;
-        let minor = parts
-            .next()
-            .ok_or(ManifestVersionError::NoMinorVersion)?
-            .parse::<u16>()?;
-        let patch = parts
-            .next()
-            .ok_or(ManifestVersionError::NoPatchVersion)?
-            .parse::<u16>()?;
+        let major = parse_part(parts.next().ok_or(ManifestVersionError::NoMajorVersion)?)?;
+        let minor = parse_part(parts.next().ok_or(ManifestVersionError::NoMinorVersion)?)?;
+        let patch = parse_part(parts.next().ok_or(ManifestVersionError::NoPatchVersion)?)?;
 
         Ok(Self::new(major, minor, patch))
     }
@@ -146,5 +151,34 @@ where
         S: serde::Serializer,
     {
         serializer.collect_str(&self)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use rstest::rstest;
+
+    use super::{ManifestVersion, ManifestVersionError};
+
+    #[rstest]
+    #[case("1.28.0", ManifestVersion(1, 28, 0))]
+    #[case("0.0.0", ManifestVersion(0, 0, 0))]
+    #[case("65535.65535.65535", ManifestVersion(u16::MAX, u16::MAX, u16::MAX))]
+    fn valid_manifest_version(#[case] manifest_version: &str, #[case] expected: ManifestVersion) {
+        assert_eq!(manifest_version.parse::<ManifestVersion>(), Ok(expected));
+    }
+
+    #[rstest]
+    #[case("01.28.0", ManifestVersionError::LeadingZero)]
+    #[case("1.028.0", ManifestVersionError::LeadingZero)]
+    #[case("1.28.00", ManifestVersionError::LeadingZero)]
+    #[case("+1.28.0", ManifestVersionError::Sign)]
+    #[case("1.+28.0", ManifestVersionError::Sign)]
+    #[case("1.28.+0", ManifestVersionError::Sign)]
+    fn non_canonical_manifest_version_part(
+        #[case] manifest_version: &str,
+        #[case] expected: ManifestVersionError,
+    ) {
+        assert_eq!(manifest_version.parse::<ManifestVersion>(), Err(expected));
     }
 }

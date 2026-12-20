@@ -10,6 +10,7 @@ mod relative_dirs;
 mod serde_from_str;
 /// The [`Sha256String`](crate::Sha256String) type.
 pub mod sha_256;
+mod version_part;
 
 #[cfg(feature = "serde")]
 pub(crate) use empty_as_none::deserialize_empty_as_none;
@@ -19,3 +20,4 @@ pub(crate) use null_as_default::deserialize_null_as_default;
 pub use relative_dirs::RelativeDir;
 #[cfg(feature = "serde")]
 pub(crate) use serde_from_str::deserialize_from_str;
+pub(crate) use version_part::parse_version_part;
