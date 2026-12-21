@@ -881,18 +881,20 @@ mod tests {
     #[test]
     fn flatten_inherits_each_switch_but_only_all_dependencies() {
         let mut manifest = InstallerManifest {
-            switches: Switches::builder()
-                .maybe_silent("/S".parse().ok())
-                .maybe_custom("/ROOT".parse().ok())
-                .build(),
+            switches: Switches {
+                silent: "/S".parse().ok(),
+                custom: "/ROOT".parse().ok(),
+                ..Switches::default()
+            },
             dependencies: Dependencies {
                 windows_features: BTreeSet::from(["NetFx3".into()]),
                 ..Dependencies::default()
             },
             installers: vec![Installer {
-                switches: Switches::builder()
-                    .maybe_custom("/OWN".parse().ok())
-                    .build(),
+                switches: Switches {
+                    custom: "/OWN".parse().ok(),
+                    ..Switches::default()
+                },
                 dependencies: Dependencies {
                     windows_libraries: BTreeSet::from(["vcredist".into()]),
                     ..Dependencies::default()
@@ -907,10 +909,11 @@ mod tests {
         let installer = &manifest.installers[0];
         assert_eq!(
             installer.switches,
-            Switches::builder()
-                .maybe_silent("/S".parse().ok())
-                .maybe_custom("/OWN".parse().ok())
-                .build()
+            Switches {
+                silent: "/S".parse().ok(),
+                custom: "/OWN".parse().ok(),
+                ..Switches::default()
+            }
         );
         // WinGet replaces the root dependencies with an installer's own, rather than per kind
         assert_eq!(
@@ -971,9 +974,10 @@ mod tests {
     fn optimize_reverses_flatten() {
         let mut manifest = InstallerManifest {
             scope: Some(Scope::Machine),
-            switches: Switches::builder()
-                .maybe_custom("/ALLUSERS".parse().ok())
-                .build(),
+            switches: Switches {
+                custom: "/ALLUSERS".parse().ok(),
+                ..Switches::default()
+            },
             installers: vec![
                 Installer {
                     architecture: Architecture::X86,
@@ -1040,17 +1044,19 @@ mod tests {
             installers: vec![
                 Installer {
                     architecture: Architecture::X86,
-                    switches: Switches::builder()
-                        .maybe_silent("--silent".parse().ok())
-                        .maybe_custom("--custom".parse().ok())
-                        .build(),
+                    switches: Switches {
+                        silent: "--silent".parse().ok(),
+                        custom: "--custom".parse().ok(),
+                        ..Switches::default()
+                    },
                     ..Installer::default()
                 },
                 Installer {
                     architecture: Architecture::X64,
-                    switches: Switches::builder()
-                        .maybe_silent("--silent".parse().ok())
-                        .build(),
+                    switches: Switches {
+                        silent: "--silent".parse().ok(),
+                        ..Switches::default()
+                    },
                     ..Installer::default()
                 },
             ],
@@ -1062,15 +1068,17 @@ mod tests {
         assert_eq!(
             manifest,
             InstallerManifest {
-                switches: Switches::builder()
-                    .maybe_silent("--silent".parse().ok())
-                    .build(),
+                switches: Switches {
+                    silent: "--silent".parse().ok(),
+                    ..Switches::default()
+                },
                 installers: vec![
                     Installer {
                         architecture: Architecture::X86,
-                        switches: Switches::builder()
-                            .maybe_custom("--custom".parse().ok())
-                            .build(),
+                        switches: Switches {
+                            custom: "--custom".parse().ok(),
+                            ..Switches::default()
+                        },
                         ..Installer::default()
                     },
                     Installer {
@@ -1163,9 +1171,7 @@ mod tests {
     }
 
     fn installed_files() -> [crate::installer::InstalledFile; 1] {
-        [crate::installer::InstalledFile::builder()
-            .file_path("app.exe".into())
-            .build()]
+        [crate::installer::InstalledFile::new("app.exe")]
     }
 
     #[test]

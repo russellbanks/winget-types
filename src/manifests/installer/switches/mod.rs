@@ -8,8 +8,6 @@ mod silent_with_progress;
 mod switch;
 mod upgrade;
 
-use bon::Builder;
-
 pub use super::switches::{
     custom::CustomSwitch,
     install_location::InstallLocationSwitch,
@@ -23,7 +21,7 @@ pub use super::switches::{
 };
 
 /// The switches that WinGet passes to an installer, for each kind of install.
-#[derive(Builder, Clone, Debug, Eq, PartialEq, Hash, Ord, PartialOrd)]
+#[derive(Clone, Debug, Default, Eq, PartialEq, Hash, Ord, PartialOrd)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "PascalCase"))]
 pub struct Switches {
@@ -38,7 +36,7 @@ pub struct Switches {
             skip_serializing_if = "Option::is_none"
         )
     )]
-    pub(crate) silent: Option<SilentSwitch>,
+    pub silent: Option<SilentSwitch>,
 
     /// Switches passed to the installer to provide a silent with progress install experience.
     ///
@@ -53,7 +51,7 @@ pub struct Switches {
             skip_serializing_if = "Option::is_none"
         )
     )]
-    pub(crate) silent_with_progress: Option<SilentWithProgressSwitch>,
+    pub silent_with_progress: Option<SilentWithProgressSwitch>,
 
     /// Switches passed to the installer to provide an interactive install experience.
     ///
@@ -67,7 +65,7 @@ pub struct Switches {
             skip_serializing_if = "Option::is_none"
         )
     )]
-    pub(crate) interactive: Option<InteractiveSwitch>,
+    pub interactive: Option<InteractiveSwitch>,
 
     /// The path to install the package if the installer supports installing the package in a user
     /// configurable location.
@@ -82,7 +80,7 @@ pub struct Switches {
             skip_serializing_if = "Option::is_none"
         )
     )]
-    pub(crate) install_location: Option<InstallLocationSwitch>,
+    pub install_location: Option<InstallLocationSwitch>,
 
     /// The path logs will be directed to if the installer supports specifying the log path in a
     /// user configurable location.
@@ -97,7 +95,7 @@ pub struct Switches {
             skip_serializing_if = "Option::is_none"
         )
     )]
-    pub(crate) log: Option<LogSwitch>,
+    pub log: Option<LogSwitch>,
 
     /// The switches to be passed to the installer during an upgrade. This will happen only if the
     /// upgrade behavior is "install".
@@ -109,7 +107,7 @@ pub struct Switches {
             skip_serializing_if = "Option::is_none"
         )
     )]
-    pub(crate) upgrade: Option<UpgradeSwitch>,
+    pub upgrade: Option<UpgradeSwitch>,
 
     /// Any switches the Windows Package Manager will pass to the installer in addition to `Silent`,
     /// `SilentWithProgress`, and `Interactive`.
@@ -121,7 +119,7 @@ pub struct Switches {
             skip_serializing_if = "Option::is_none"
         )
     )]
-    pub(crate) custom: Option<CustomSwitch>,
+    pub custom: Option<CustomSwitch>,
 
     /// The switches to be passed during the repair of an existing installation.
     ///
@@ -135,59 +133,10 @@ pub struct Switches {
             skip_serializing_if = "Option::is_none"
         )
     )]
-    pub(crate) repair: Option<RepairSwitch>,
+    pub repair: Option<RepairSwitch>,
 }
 
 impl Switches {
-    /// Returns the silent switch, if any.
-    #[must_use]
-    #[inline]
-    pub const fn silent(&self) -> Option<&SilentSwitch> {
-        self.silent.as_ref()
-    }
-
-    /// Returns the silent with progress switch, if any.
-    #[must_use]
-    #[inline]
-    pub const fn silent_with_progress(&self) -> Option<&SilentWithProgressSwitch> {
-        self.silent_with_progress.as_ref()
-    }
-
-    /// Returns the interactive switch, if any.
-    #[must_use]
-    #[inline]
-    pub const fn interactive(&self) -> Option<&InteractiveSwitch> {
-        self.interactive.as_ref()
-    }
-
-    /// Returns the log switch, if any.
-    #[must_use]
-    #[inline]
-    pub const fn log(&self) -> Option<&LogSwitch> {
-        self.log.as_ref()
-    }
-
-    /// Returns the upgrade switch, if any.
-    #[must_use]
-    #[inline]
-    pub const fn upgrade(&self) -> Option<&UpgradeSwitch> {
-        self.upgrade.as_ref()
-    }
-
-    /// Returns the custom switch, if any.
-    #[must_use]
-    #[inline]
-    pub const fn custom(&self) -> Option<&CustomSwitch> {
-        self.custom.as_ref()
-    }
-
-    /// Returns the repair switch, if any.
-    #[must_use]
-    #[inline]
-    pub const fn repair(&self) -> Option<&RepairSwitch> {
-        self.repair.as_ref()
-    }
-
     /// Returns these switches, with each switch that isn't set taken from `fallback`.
     ///
     /// This is how an installer's switches combine with the switches at the root of a manifest:
@@ -199,16 +148,20 @@ impl Switches {
     /// ```
     /// use winget_types::installer::Switches;
     ///
-    /// let installer = Switches::builder().maybe_custom("/OWN".parse().ok()).build();
-    /// let root = Switches::builder()
-    ///     .maybe_silent("/S".parse().ok())
-    ///     .maybe_custom("/ROOT".parse().ok())
-    ///     .build();
+    /// let installer = Switches {
+    ///     custom: "/OWN".parse().ok(),
+    ///     ..Switches::default()
+    /// };
+    /// let root = Switches {
+    ///     silent: "/S".parse().ok(),
+    ///     custom: "/ROOT".parse().ok(),
+    ///     ..Switches::default()
+    /// };
     ///
     /// let switches = installer.or(root);
     ///
-    /// assert_eq!(switches.silent().map(ToString::to_string).as_deref(), Some("/S"));
-    /// assert_eq!(switches.custom().map(ToString::to_string).as_deref(), Some("/OWN"));
+    /// assert_eq!(switches.silent.map(|switch| switch.to_string()).as_deref(), Some("/S"));
+    /// assert_eq!(switches.custom.map(|switch| switch.to_string()).as_deref(), Some("/OWN"));
     /// ```
     #[must_use]
     pub fn or(self, fallback: Self) -> Self {
@@ -229,12 +182,12 @@ impl Switches {
     /// # Examples
     ///
     /// ```
-    /// use winget_types::installer::{switches, Switches};
+    /// use winget_types::installer::Switches;
     ///
-    /// let switches = Switches::builder().build();
+    /// let mut switches = Switches::default();
     /// assert!(switches.is_empty());
     ///
-    /// let switches = Switches::builder().maybe_silent("--silent".parse().ok()).build();
+    /// switches.silent = "--silent".parse().ok();
     /// assert!(!switches.is_empty());
     /// ```
     #[must_use]
@@ -247,11 +200,5 @@ impl Switches {
             && self.upgrade.is_none()
             && self.custom.is_none()
             && self.repair.is_none()
-    }
-}
-
-impl Default for Switches {
-    fn default() -> Self {
-        Self::builder().build()
     }
 }

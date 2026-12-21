@@ -21,6 +21,7 @@ Entries marked **Breaking** may need changes in code that uses this crate.
   ([#34](https://github.com/russellbanks/winget-types/pull/34))
 - `Installer::effective_installer_type`, which returns the nested installer type for a ZIP and the
   installer type for any other installer.
+- `InstalledFile::new`, which makes an `InstalledFile` from its relative file path.
 - `LanguageTag::language`, `LanguageTag::script` and `LanguageTag::region`.
   ([#26](https://github.com/russellbanks/winget-types/pull/26))
 - `InstallerReturnCode::to_bits` and `InstallerReturnCode::from_bits` for the 32-bit DWORD that
@@ -112,6 +113,9 @@ Entries marked **Breaking** may need changes in code that uses this crate.
   switch yield `&str`, the owned `IntoIterator` impls are removed, and `push` takes
   `AsRef<str>`.
   ([#42](https://github.com/russellbanks/winget-types/pull/42))
+- **Breaking:** the fields of `Switches` and `InstalledFile` are public in place of their getters,
+  so a switch can be changed in place, and the install location switch, which had no getter, can
+  be read. The getters of `Dependencies`, whose fields were already public, are removed.
 - **Breaking:** the `AppsAndFeaturesEntry` fields are public in place of their getters.
   ([#34](https://github.com/russellbanks/winget-types/pull/34))
 - **Breaking:** `Installer::merge_with` replaces a switch of `other` with the same switch of `self`
@@ -154,10 +158,13 @@ Entries marked **Breaking** may need changes in code that uses this crate.
 
 - **Breaking:** the `camino` re-export, in favor of `typed_path`.
   ([#46](https://github.com/russellbanks/winget-types/pull/46))
+- **Breaking:** the builders of `Switches`, `InstalledFile`, `Dependencies` and
+  `AppsAndFeaturesEntry`. Set the public fields instead, starting from `Default::default()` or
+  `InstalledFile::new`, such as `Switches { silent: Some(switch), ..Switches::default() }`.
 - **Breaking:** `TryFrom<CompactString>` for `ManifestVersion`, `MinimumOSVersion`, `DecodedUrl`,
   `Sha256String` and `Market`. `FromStr` accepts the same input.
   ([#24](https://github.com/russellbanks/winget-types/pull/24))
-- The `base16ct`, `bitflags`, `camino`, `percent-encoding` and `smallvec` dependencies.
+- The `base16ct`, `bitflags`, `bon`, `camino`, `percent-encoding` and `smallvec` dependencies.
 
 ### Fixed
 

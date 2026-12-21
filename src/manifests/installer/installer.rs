@@ -517,23 +517,27 @@ impl Installer {
     /// use winget_types::installer::{Installer, Scope, Switches};
     ///
     /// let installer = Installer {
-    ///     switches: Switches::builder().maybe_custom("/OWN".parse().ok()).build(),
+    ///     switches: Switches {
+    ///         custom: "/OWN".parse().ok(),
+    ///         ..Switches::default()
+    ///     },
     ///     ..Installer::default()
     /// };
     /// let other = Installer {
     ///     scope: Some(Scope::Machine),
-    ///     switches: Switches::builder()
-    ///         .maybe_silent("/S".parse().ok())
-    ///         .maybe_custom("/OTHER".parse().ok())
-    ///         .build(),
+    ///     switches: Switches {
+    ///         silent: "/S".parse().ok(),
+    ///         custom: "/OTHER".parse().ok(),
+    ///         ..Switches::default()
+    ///     },
     ///     ..Installer::default()
     /// };
     ///
     /// let merged = installer.merge_with(other);
     ///
     /// assert_eq!(merged.scope, Some(Scope::Machine));
-    /// assert_eq!(merged.switches.silent().map(ToString::to_string).as_deref(), Some("/S"));
-    /// assert_eq!(merged.switches.custom().map(ToString::to_string).as_deref(), Some("/OWN"));
+    /// assert_eq!(merged.switches.silent.map(|switch| switch.to_string()).as_deref(), Some("/S"));
+    /// assert_eq!(merged.switches.custom.map(|switch| switch.to_string()).as_deref(), Some("/OWN"));
     /// ```
     #[must_use]
     pub fn merge_with(self, other: Self) -> Self {
@@ -696,7 +700,7 @@ mod tests {
 
     #[test]
     fn merge_with_takes_each_installation_metadata_value() {
-        let installed_files = || [InstalledFile::builder().file_path("app.exe".into()).build()];
+        let installed_files = || [InstalledFile::new("app.exe")];
 
         let location = PathBuf::from(r"%ProgramFiles%\App");
         let installer = Installer {

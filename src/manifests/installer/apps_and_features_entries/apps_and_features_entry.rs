@@ -1,7 +1,6 @@
 use alloc::string::String;
 use core::fmt;
 
-use bon::Builder;
 use compact_str::CompactString;
 
 use crate::{Manifest, Version, installer::InstallerType, locale::DefaultLocaleManifest};
@@ -9,7 +8,7 @@ use crate::{Manifest, Version, installer::InstallerType, locale::DefaultLocaleMa
 /// The values that Windows Apps & Features shows for an installed package.
 ///
 /// WinGet uses them to match a package that's installed to its manifest.
-#[derive(Builder, Clone, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[derive(Clone, Default, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "PascalCase"))]
 pub struct AppsAndFeaturesEntry {
@@ -22,7 +21,6 @@ pub struct AppsAndFeaturesEntry {
             skip_serializing_if = "Option::is_none"
         )
     )]
-    #[builder(into)]
     pub display_name: Option<CompactString>,
 
     /// The publisher as it appears in Apps and Features.
@@ -34,7 +32,6 @@ pub struct AppsAndFeaturesEntry {
             skip_serializing_if = "Option::is_none"
         )
     )]
-    #[builder(into)]
     pub publisher: Option<CompactString>,
 
     /// The version as it appears in Apps and Features.
@@ -46,7 +43,6 @@ pub struct AppsAndFeaturesEntry {
             skip_serializing_if = "Option::is_none"
         )
     )]
-    #[builder(into)]
     pub display_version: Option<Version>,
 
     /// The product code of the installed package.
@@ -58,7 +54,6 @@ pub struct AppsAndFeaturesEntry {
             skip_serializing_if = "Option::is_none"
         )
     )]
-    #[builder(into)]
     pub product_code: Option<String>,
 
     /// The upgrade code of the installed package, shared by its versions.
@@ -70,7 +65,6 @@ pub struct AppsAndFeaturesEntry {
             skip_serializing_if = "Option::is_none"
         )
     )]
-    #[builder(into)]
     pub upgrade_code: Option<String>,
 
     /// The type of installer the entry was installed with.
@@ -82,7 +76,6 @@ pub struct AppsAndFeaturesEntry {
             skip_serializing_if = "Option::is_none"
         )
     )]
-    #[builder(into)]
     pub installer_type: Option<InstallerType>,
 }
 
@@ -95,7 +88,10 @@ impl AppsAndFeaturesEntry {
     /// # use winget_types::installer::{AppsAndFeaturesEntry, InstallerType};
     /// assert!(AppsAndFeaturesEntry::default().is_empty());
     ///
-    /// let arp_entry = AppsAndFeaturesEntry::builder().installer_type(InstallerType::Burn).build();
+    /// let arp_entry = AppsAndFeaturesEntry {
+    ///     installer_type: Some(InstallerType::Burn),
+    ///     ..AppsAndFeaturesEntry::default()
+    /// };
     /// assert!(!arp_entry.is_empty());
     /// ```
     #[must_use]
@@ -145,11 +141,5 @@ impl fmt::Debug for AppsAndFeaturesEntry {
             .field("UpgradeCode", &self.upgrade_code)
             .field("InstallerType", &self.installer_type)
             .finish()
-    }
-}
-
-impl Default for AppsAndFeaturesEntry {
-    fn default() -> Self {
-        Self::builder().build()
     }
 }

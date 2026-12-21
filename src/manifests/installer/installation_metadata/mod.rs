@@ -78,7 +78,7 @@ impl InstallationMetadata {
     ///     installer::{InstallationMetadata, InstalledFile},
     /// };
     ///
-    /// let files = [InstalledFile::builder().file_path("app.exe".into()).build()];
+    /// let files = [InstalledFile::new("app.exe")];
     /// let installer = InstallationMetadata::new_install_location(PathBuf::from(r"%ProgramFiles%\App"));
     /// let root = InstallationMetadata::new(PathBuf::from(r"%LocalAppData%\App"), files.clone());
     ///

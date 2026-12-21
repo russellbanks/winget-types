@@ -1,6 +1,5 @@
 use alloc::{collections::BTreeSet, string::String};
 
-use bon::Builder;
 pub use package::PackageDependency;
 
 mod package;
@@ -14,18 +13,16 @@ mod package;
 /// # use winget_types::{PackageIdentifier, PackageIdentifierError};
 ///
 /// # fn main() -> Result<(), PackageIdentifierError> {
-/// let dependencies = Dependencies::builder()
-///     .packages([PackageIdentifier::new("Microsoft.VCRedist.2015+.x64")
-///         .unwrap()
-///         .into()])
-///    .build();
+/// let dependencies = Dependencies {
+///     packages: [PackageIdentifier::new("Microsoft.VCRedist.2015+.x64")?.into()].into(),
+///     ..Dependencies::default()
+/// };
 /// # Ok(())
 /// # }
 /// ```
-#[derive(Builder, Clone, Debug, Default, Eq, PartialEq, Hash, Ord, PartialOrd)]
+#[derive(Clone, Debug, Default, Eq, PartialEq, Hash, Ord, PartialOrd)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "PascalCase"))]
-#[builder(on(BTreeSet<_>, into))]
 pub struct Dependencies {
     /// List of Windows feature dependencies.
     #[cfg_attr(
@@ -36,7 +33,6 @@ pub struct Dependencies {
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    #[builder(default)]
     pub windows_features: BTreeSet<String>,
 
     /// List of Windows library dependencies.
@@ -48,7 +44,6 @@ pub struct Dependencies {
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    #[builder(default)]
     pub windows_libraries: BTreeSet<String>,
 
     /// List of package dependencies from current source.
@@ -61,7 +56,6 @@ pub struct Dependencies {
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    #[builder(default)]
     pub packages: BTreeSet<PackageDependency>,
 
     /// List of external package dependencies.
@@ -74,31 +68,10 @@ pub struct Dependencies {
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    #[builder(default)]
     pub external: BTreeSet<String>,
 }
 
 impl Dependencies {
-    /// Returns the windows feature dependencies.
-    pub const fn windows_features(&self) -> &BTreeSet<String> {
-        &self.windows_features
-    }
-
-    /// Returns the windows library dependencies.
-    pub const fn windows_libraries(&self) -> &BTreeSet<String> {
-        &self.windows_libraries
-    }
-
-    /// Returns the package dependencies.
-    pub const fn packages(&self) -> &BTreeSet<PackageDependency> {
-        &self.packages
-    }
-
-    /// Returns the external dependencies.
-    pub const fn external(&self) -> &BTreeSet<String> {
-        &self.external
-    }
-
     /// Returns `true` if all the dependency fields are empty.
     ///
     /// # Examples
@@ -144,9 +117,11 @@ mod tests {
     #[rstest]
     #[case(
         Manifest {
-            dependencies: Dependencies::builder()
-                .packages([PackageIdentifier::new("Microsoft.VCRedist.2015+.x64").unwrap().into()])
-                .build(),
+            dependencies: Dependencies {
+                packages: [PackageIdentifier::new("Microsoft.VCRedist.2015+.x64").unwrap().into()]
+                    .into(),
+                ..Dependencies::default()
+            },
         },
         indoc! {"
             Dependencies:
