@@ -14,6 +14,7 @@ use enumset::EnumSetType;
 #[cfg_attr(feature = "serde", serde(rename_all = "camelCase"))]
 // See `Capability` for why this is only set with the `serde` feature
 #[cfg_attr(feature = "serde", enumset(serialize_repr = "list"))]
+#[non_exhaustive]
 pub enum UnsupportedArgument {
     Log,
     Location,

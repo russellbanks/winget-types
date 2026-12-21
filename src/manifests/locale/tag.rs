@@ -12,6 +12,7 @@ pub struct Tag(CompactString);
 
 /// The error returned when a value isn't a valid [`Tag`].
 #[derive(Debug, Error, Eq, PartialEq)]
+#[non_exhaustive]
 pub enum TagError {
     #[error("tag must not be empty")]
     Empty,

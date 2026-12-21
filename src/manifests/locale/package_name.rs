@@ -12,6 +12,7 @@ pub struct PackageName(CompactString);
 
 /// The error returned when a value isn't a valid [`PackageName`].
 #[derive(Debug, Error, Eq, PartialEq)]
+#[non_exhaustive]
 pub enum PackageNameError {
     #[error(
         "package name must have at least {} characters but has {_0}",

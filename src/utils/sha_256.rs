@@ -23,6 +23,7 @@ pub struct Sha256String([u8; DIGEST_LEN]);
 
 /// The error returned when a value isn't a valid [`Sha256String`].
 #[derive(Debug, Error, Eq, PartialEq)]
+#[non_exhaustive]
 pub enum Sha256StringError {
     #[error("SHA-256 hash must have exactly {SHA256_LEN} characters but has {_0}")]
     InvalidLength(usize),

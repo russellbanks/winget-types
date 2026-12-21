@@ -19,6 +19,7 @@ pub struct PackageVersion(Version);
 
 /// The error returned when a value isn't a valid [`PackageVersion`].
 #[derive(Error, Debug, Eq, PartialEq)]
+#[non_exhaustive]
 pub enum PackageVersionError {
     #[error("package version contains invalid character {_0:?}")]
     InvalidCharacter(char),

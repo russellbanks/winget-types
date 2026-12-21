@@ -13,6 +13,7 @@ use thiserror::Error;
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 // See `Capability` for why this is only set with the `serde` feature
 #[cfg_attr(feature = "serde", enumset(serialize_repr = "list"))]
+#[non_exhaustive]
 pub enum Platform {
     #[cfg_attr(feature = "serde", serde(rename = "Windows.Desktop"))]
     WindowsDesktop,
@@ -51,6 +52,7 @@ impl fmt::Display for Platform {
 /// The error returned when a value isn't a valid [`Platform`].
 #[derive(Error, Debug, Eq, PartialEq)]
 #[error("platform must be `{WINDOWS_DESKTOP}` or `{WINDOWS_UNIVERSAL}`")]
+#[non_exhaustive]
 pub struct ParsePlatformError;
 
 impl FromStr for Platform {

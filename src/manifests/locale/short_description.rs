@@ -12,6 +12,7 @@ pub struct ShortDescription(String);
 
 /// The error returned when a value isn't a valid [`ShortDescription`].
 #[derive(Debug, Error, Eq, PartialEq)]
+#[non_exhaustive]
 pub enum ShortDescriptionError {
     #[error(
         "short description must have at least {} characters but has {_0}",

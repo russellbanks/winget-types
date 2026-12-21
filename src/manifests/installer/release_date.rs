@@ -19,6 +19,7 @@ pub struct ReleaseDate {
 
 /// The error returned when a value isn't a valid [`ReleaseDate`].
 #[derive(Error, Debug, Eq, PartialEq)]
+#[non_exhaustive]
 pub enum ReleaseDateError {
     #[error("release date must be in the format YYYY-MM-DD")]
     InvalidFormat,

@@ -12,6 +12,7 @@ pub struct Publisher(CompactString);
 
 /// The error returned when a value isn't a valid [`Publisher`].
 #[derive(Debug, Error, Eq, PartialEq)]
+#[non_exhaustive]
 pub enum PublisherError {
     #[error(
         "publisher must have at least {} characters but has {_0}",

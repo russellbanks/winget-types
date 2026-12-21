@@ -12,6 +12,7 @@ pub struct Scope(CompactString);
 
 /// The error returned when a value isn't a valid [`Scope`].
 #[derive(Debug, Error, Eq, PartialEq)]
+#[non_exhaustive]
 pub enum ScopeError {
     #[error("scope must not be empty")]
     Empty,

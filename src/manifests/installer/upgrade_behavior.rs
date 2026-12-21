@@ -6,6 +6,7 @@ use thiserror::Error;
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "camelCase"))]
+#[non_exhaustive]
 pub enum UpgradeBehavior {
     Install,
     UninstallPrevious,
@@ -29,6 +30,7 @@ impl fmt::Display for UpgradeBehavior {
 /// The error returned when a value isn't a valid [`UpgradeBehavior`].
 #[derive(Error, Debug, Eq, PartialEq)]
 #[error("upgrade behavior must be `{INSTALL}`, `{UNINSTALL_PREVIOUS}` or `{DENY}`")]
+#[non_exhaustive]
 pub struct ParseUpgradeBehaviorError;
 
 impl FromStr for UpgradeBehavior {

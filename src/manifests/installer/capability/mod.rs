@@ -20,6 +20,7 @@ use thiserror::Error;
 // Only with this crate's `serde` feature, as the derive generates serde code whenever enumset's
 // `serde` feature is enabled, and a list needs this enum to implement `Serialize` and `Deserialize`
 #[cfg_attr(feature = "serde", enumset(serialize_repr = "list"))]
+#[non_exhaustive]
 pub enum Capability {
     Activity,
     AllJoyn,
@@ -151,6 +152,7 @@ impl fmt::Display for Capability {
 /// The error returned when a value isn't a valid [`Capability`] or
 /// [`RestrictedCapability`].
 #[derive(Debug, Error, Eq, PartialEq)]
+#[non_exhaustive]
 pub enum ParseCapabilityError {
     #[error("capability must not be empty")]
     Empty,

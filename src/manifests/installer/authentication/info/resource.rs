@@ -12,6 +12,7 @@ pub struct Resource(CompactString);
 
 /// The error returned when a value isn't a valid [`Resource`].
 #[derive(Debug, Error, Eq, PartialEq)]
+#[non_exhaustive]
 pub enum ResourceError {
     #[error("resource must not be empty")]
     Empty,

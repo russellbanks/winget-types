@@ -14,6 +14,7 @@ pub struct DocumentLabel(CompactString);
 
 /// The error returned when a value isn't a valid [`DocumentLabel`].
 #[derive(Debug, Error, Eq, PartialEq)]
+#[non_exhaustive]
 pub enum DocumentLabelError {
     #[error("document label must not be empty")]
     Empty,

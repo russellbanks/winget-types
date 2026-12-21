@@ -4,6 +4,7 @@ use core::fmt;
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "camelCase"))]
+#[non_exhaustive]
 pub enum ElevationRequirement {
     /// Must be run from a shell that is running in an administrative context
     /// (e.g - Admin user using powershell/terminal/cmd with "Run as Administrator")

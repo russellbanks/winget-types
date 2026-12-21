@@ -21,6 +21,7 @@ pub struct Market([u8; Market::LEN]);
 /// The error returned when a value isn't a valid [`Market`].
 #[derive(Error, Debug, Eq, PartialEq)]
 #[error("market must have exactly {} uppercase ASCII letters", Market::LEN)]
+#[non_exhaustive]
 pub enum MarketError {
     InvalidLength,
     InvalidCharacter,
