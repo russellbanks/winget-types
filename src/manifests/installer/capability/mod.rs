@@ -151,20 +151,20 @@ impl fmt::Display for Capability {
 /// The error returned when a value isn't a valid [`Capability`] or
 /// [`RestrictedCapability`].
 #[derive(Debug, Error, Eq, PartialEq)]
-pub enum CapabilityError {
-    #[error("Capability must not be empty")]
+pub enum ParseCapabilityError {
+    #[error("capability must not be empty")]
     Empty,
     #[error(
-        "Capability must not have more than {} ASCII characters but has {_0}",
+        "capability must not have more than {} ASCII characters but has {_0}",
         Capability::MAX_LEN
     )]
     TooLong(usize),
-    #[error(r#""{_0}" is not a known capability"#)]
+    #[error("unknown capability `{_0}`")]
     Unknown(String<40>),
 }
 
 impl FromStr for Capability {
-    type Err = CapabilityError;
+    type Err = ParseCapabilityError;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         if s.is_empty() {
@@ -279,7 +279,7 @@ impl<'de> serde::Deserialize<'de> for Capability {
 mod tests {
     use rstest::rstest;
 
-    use super::{Capability, CapabilityError};
+    use super::{Capability, ParseCapabilityError};
 
     #[rstest]
     #[case("musicLibrary")]
@@ -347,7 +347,10 @@ mod tests {
 
     #[test]
     fn invalid_capability() {
-        assert_eq!("".parse::<Capability>().err(), Some(CapabilityError::Empty));
+        assert_eq!(
+            "".parse::<Capability>().err(),
+            Some(ParseCapabilityError::Empty)
+        );
     }
 
     #[test]
@@ -412,6 +415,6 @@ mod tests {
             .unwrap_err()
             .to_string();
 
-        assert!(error.contains(r#""notACapability" is not a known capability"#));
+        assert!(error.contains("unknown capability `notACapability`"));
     }
 }

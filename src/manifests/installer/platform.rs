@@ -50,17 +50,17 @@ impl fmt::Display for Platform {
 
 /// The error returned when a value isn't a valid [`Platform`].
 #[derive(Error, Debug, Eq, PartialEq)]
-#[error("Platform did not match either `{WINDOWS_DESKTOP}` or `{WINDOWS_UNIVERSAL}`")]
-pub struct PlatformParseError;
+#[error("platform must be `{WINDOWS_DESKTOP}` or `{WINDOWS_UNIVERSAL}`")]
+pub struct ParsePlatformError;
 
 impl FromStr for Platform {
-    type Err = PlatformParseError;
+    type Err = ParsePlatformError;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         match s {
             WINDOWS_DESKTOP => Ok(Self::WindowsDesktop),
             WINDOWS_UNIVERSAL => Ok(Self::WindowsUniversal),
-            _ => Err(PlatformParseError),
+            _ => Err(ParsePlatformError),
         }
     }
 }
@@ -73,7 +73,7 @@ mod tests {
     #[cfg(feature = "serde")]
     use rstest::rstest;
 
-    use super::{Platform, PlatformParseError};
+    use super::{ParsePlatformError, Platform};
 
     #[cfg(feature = "serde")]
     #[rstest]
@@ -216,7 +216,7 @@ mod tests {
         );
         assert_eq!(
             "WindowsDesktop".parse::<Platform>(),
-            Err(PlatformParseError)
+            Err(ParsePlatformError)
         );
     }
 

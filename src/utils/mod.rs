@@ -20,4 +20,4 @@ pub(crate) use null_as_default::deserialize_null_as_default;
 pub use relative_dirs::RelativeDir;
 #[cfg(feature = "serde")]
 pub(crate) use serde_from_str::deserialize_from_str;
-pub(crate) use version_part::parse_version_part;
+pub(crate) use version_part::{parse_version_part, part_error_reason};

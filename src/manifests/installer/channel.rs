@@ -13,10 +13,10 @@ pub struct Channel(CompactString);
 /// The error returned when a value isn't a valid [`Channel`].
 #[derive(Debug, Error, Eq, PartialEq)]
 pub enum ChannelError {
-    #[error("Channel must not be empty")]
+    #[error("channel must not be empty")]
     Empty,
     #[error(
-        "Channel must not have more than {} characters but has {_0}",
+        "channel must not have more than {} characters but has {_0}",
         Channel::MAX_CHAR_LENGTH
     )]
     TooLong(usize),

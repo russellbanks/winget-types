@@ -18,7 +18,7 @@ pub enum Markets {
 /// The error returned when a value isn't a valid [`Markets`].
 #[derive(Error, Debug, Eq, PartialEq)]
 pub enum MarketsError {
-    #[error("Markets may not contain more than {} markets", Markets::MAX_ITEMS)]
+    #[error("markets must not have more than {} markets", Markets::MAX_ITEMS)]
     TooManyMarkets,
 
     #[error(transparent)]
@@ -382,7 +382,7 @@ impl<'de> serde::Deserialize<'de> for Markets {
             type Value = Markets;
 
             fn expecting(&self, formatter: &mut core::fmt::Formatter) -> core::fmt::Result {
-                formatter.write_str("a map with either 'AllowedMarkets' or 'ExcludedMarkets'")
+                formatter.write_str("a map with either `AllowedMarkets` or `ExcludedMarkets`")
             }
 
             fn visit_map<M>(self, mut map: M) -> Result<Markets, M::Error>
@@ -430,10 +430,10 @@ impl<'de> serde::Deserialize<'de> for Markets {
                     (Some(markets), None) => Ok(Markets::Allowed(markets)),
                     (None, Some(markets)) => Ok(Markets::Excluded(markets)),
                     (Some(_), Some(_)) => Err(serde::de::Error::custom(
-                        "Expected either 'AllowedMarkets' or 'ExcludedMarkets', but found both",
+                        "expected `AllowedMarkets` or `ExcludedMarkets` but found both",
                     )),
                     (None, None) => Err(serde::de::Error::custom(
-                        "Expected either 'AllowedMarkets' or 'ExcludedMarkets', but found neither",
+                        "expected `AllowedMarkets` or `ExcludedMarkets` but found neither",
                     )),
                 }
             }

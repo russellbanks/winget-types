@@ -13,10 +13,10 @@ pub struct Tag(CompactString);
 /// The error returned when a value isn't a valid [`Tag`].
 #[derive(Debug, Error, Eq, PartialEq)]
 pub enum TagError {
-    #[error("Tag must not be empty")]
+    #[error("tag must not be empty")]
     Empty,
     #[error(
-        "Tag must not have more than {} characters but has {_0}",
+        "tag must not have more than {} characters but has {_0}",
         Tag::MAX_CHAR_LENGTH
     )]
     TooLong(usize),

@@ -19,24 +19,24 @@ pub struct PackageIdentifier(CompactString);
 /// The error returned when a value isn't a valid [`PackageIdentifier`].
 #[derive(Error, Debug, Eq, PartialEq)]
 pub enum PackageIdentifierError {
-    #[error("Package identifier cannot be empty")]
+    #[error("package identifier must not be empty")]
     Empty,
-    #[error("A part of a package identifier cannot be empty")]
+    #[error("package identifier part must not be empty")]
     EmptyPart,
     #[error(
-        "Package identifier cannot be more than {} characters long",
+        "package identifier must not have more than {} characters",
         PackageIdentifier::MAX_CHAR_LENGTH
     )]
     TooLong,
-    #[error("Package identifier contains invalid character {_0:?}")]
+    #[error("package identifier contains invalid character {_0:?}")]
     InvalidCharacter(char),
     #[error(
-        "The length of a part in a package identifier cannot be more than {} characters long",
+        "package identifier part must not have more than {} characters",
         PackageIdentifier::MAX_PART_CHAR_LENGTH
     )]
     PartTooLong,
     #[error(
-        "The number of parts in the package identifier must be between {} and {}",
+        "package identifier must have between {} and {} parts",
         PackageIdentifier::MIN_PARTS,
         PackageIdentifier::MAX_PARTS
     )]

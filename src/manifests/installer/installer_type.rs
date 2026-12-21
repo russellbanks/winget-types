@@ -83,11 +83,11 @@ impl fmt::Display for InstallerType {
 
 /// The error returned when a value isn't a valid [`InstallerType`].
 #[derive(Error, Debug, Eq, PartialEq)]
-#[error("Installer type did not match a valid lowercase installer type")]
-pub struct InstallerTypeParseError;
+#[error("unknown installer type")]
+pub struct ParseInstallerTypeError;
 
 impl FromStr for InstallerType {
-    type Err = InstallerTypeParseError;
+    type Err = ParseInstallerTypeError;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         match s {
@@ -103,7 +103,7 @@ impl FromStr for InstallerType {
             "pwa" => Ok(Self::Pwa),
             "portable" => Ok(Self::Portable),
             "font" => Ok(Self::Font),
-            _ => Err(InstallerTypeParseError),
+            _ => Err(ParseInstallerTypeError),
         }
     }
 }

@@ -15,12 +15,12 @@ pub struct FileExtension(CompactString);
 /// The error returned when a value isn't a valid [`FileExtension`].
 #[derive(Debug, Error, Eq, PartialEq)]
 pub enum FileExtensionError {
-    #[error("File extension contains invalid character {_0:?}")]
+    #[error("file extension contains invalid character {_0:?}")]
     InvalidCharacter(char),
-    #[error("File extension must not be empty")]
+    #[error("file extension must not be empty")]
     Empty,
     #[error(
-        "File extension must not have more than {} characters but has {_0}",
+        "file extension must not have more than {} characters but has {_0}",
         FileExtension::MAX_CHAR_LENGTH
     )]
     TooLong(usize),

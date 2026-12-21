@@ -29,9 +29,9 @@ pub struct InstallerSwitch<const N: usize>(CompactString);
 /// The error returned when a value isn't a valid [`InstallerSwitch`].
 #[derive(Debug, Error, Eq, PartialEq)]
 pub enum SwitchError<const N: usize> {
-    #[error("Switch cannot be empty")]
+    #[error("switch must not be empty")]
     Empty,
-    #[error("Switch cannot be more than {N} characters long")]
+    #[error("switch must not have more than {N} characters")]
     TooLong,
 }
 

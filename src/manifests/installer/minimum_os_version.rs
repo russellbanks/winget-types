@@ -2,7 +2,7 @@ use core::{fmt, num::ParseIntError, str::FromStr};
 
 use thiserror::Error;
 
-use crate::utils::parse_version_part;
+use crate::utils::{parse_version_part, part_error_reason};
 
 /// The minimum version of Windows that an installer supports, such as `10.0.17763.0`.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Ord, PartialOrd, Hash)]
@@ -11,13 +11,13 @@ pub struct MinimumOSVersion(u16, u16, u16, u16);
 /// The error returned when a value isn't a valid [`MinimumOSVersion`].
 #[derive(Error, Debug, Eq, PartialEq)]
 pub enum MinimumOSVersionError {
-    #[error("Minimum OS version must have at least a major version part")]
+    #[error("minimum OS version must have a major part")]
     NoVersionParts,
-    #[error("Minimum OS version parts must not have a sign")]
+    #[error("minimum OS version parts must not have a sign")]
     Sign,
-    #[error("Minimum OS version parts must not have leading zeros")]
+    #[error("minimum OS version parts must not have leading zeros")]
     LeadingZero,
-    #[error(transparent)]
+    #[error("minimum OS version part {}", part_error_reason(.0))]
     InvalidPart(#[from] ParseIntError),
 }
 
@@ -193,6 +193,21 @@ mod tests {
             minimum_os_version.parse::<MinimumOSVersion>(),
             Err(expected)
         );
+    }
+
+    #[rstest]
+    #[case(
+        "10.0.65536.0",
+        "minimum OS version part must not be greater than 65535"
+    )]
+    #[case("10.0.x.0", "minimum OS version part must only have digits")]
+    #[case("10.-1", "minimum OS version part must only have digits")]
+    #[case("10..0", "minimum OS version part must not be empty")]
+    fn invalid_part_message(#[case] minimum_os_version: &str, #[case] expected: &str) {
+        let error = minimum_os_version.parse::<MinimumOSVersion>().unwrap_err();
+
+        assert!(matches!(error, MinimumOSVersionError::InvalidPart(_)));
+        assert_eq!(error.to_string(), expected);
     }
 
     #[test]

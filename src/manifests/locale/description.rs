@@ -14,12 +14,12 @@ pub struct Description(String);
 #[derive(Debug, Error, Eq, PartialEq)]
 pub enum DescriptionError {
     #[error(
-        "Description must have at least {} characters but has {_0}",
+        "description must have at least {} characters but has {_0}",
         Description::MIN_CHAR_LENGTH
     )]
     TooShort(usize),
     #[error(
-        "Description must not have more than {} characters but has {_0}",
+        "description must not have more than {} characters but has {_0}",
         Description::MAX_CHAR_LENGTH
     )]
     TooLong(usize),

@@ -2,7 +2,7 @@ use core::{fmt, str::FromStr};
 
 use enumset::EnumSetType;
 
-use super::CapabilityError;
+use super::ParseCapabilityError;
 
 /// A restricted capability that an MSIX package can declare, such as `runFullTrust`.
 ///
@@ -275,7 +275,7 @@ impl fmt::Display for RestrictedCapability {
 }
 
 impl FromStr for RestrictedCapability {
-    type Err = CapabilityError;
+    type Err = ParseCapabilityError;
 
     #[expect(
         clippy::too_many_lines,
@@ -464,7 +464,7 @@ impl<'de> serde::Deserialize<'de> for RestrictedCapability {
 mod tests {
     use rstest::rstest;
 
-    use super::{CapabilityError, RestrictedCapability};
+    use super::{ParseCapabilityError, RestrictedCapability};
 
     #[rstest]
     #[case("enterpriseAuthentication")]
@@ -593,7 +593,7 @@ mod tests {
     fn invalid_restricted_capability() {
         assert_eq!(
             "".parse::<RestrictedCapability>().err(),
-            Some(CapabilityError::Empty)
+            Some(ParseCapabilityError::Empty)
         );
     }
 }

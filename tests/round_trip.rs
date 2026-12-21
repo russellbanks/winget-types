@@ -158,9 +158,7 @@ fn duplicate_return_codes_are_rejected() {
     for manifest in [root, installer] {
         let error = serde_yaml::from_str::<InstallerManifest>(&manifest).unwrap_err();
         assert!(
-            error
-                .to_string()
-                .contains("Duplicate installer return code"),
+            error.to_string().contains("appears more than once"),
             "{error}"
         );
     }

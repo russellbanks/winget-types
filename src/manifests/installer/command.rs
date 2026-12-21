@@ -13,10 +13,10 @@ pub struct Command(CompactString);
 /// The error returned when a value isn't a valid [`Command`].
 #[derive(Debug, Error, Eq, PartialEq)]
 pub enum CommandError {
-    #[error("Command must not be empty")]
+    #[error("command must not be empty")]
     Empty,
     #[error(
-        "Command must not have more than {} characters but has {_0}",
+        "command must not have more than {} characters but has {_0}",
         Command::MAX_CHAR_LENGTH
     )]
     TooLong(usize),

@@ -38,12 +38,12 @@ impl fmt::Display for AuthenticationType {
 /// The error returned when a value isn't a valid [`AuthenticationType`].
 #[derive(Error, Debug, Eq, PartialEq)]
 #[error(
-    "Upgrade behavior did not match any of `{NONE}`, `{MICROSOFT_ENTRA_ID}`, or `{MICROSOFT_ENTRA_ID_FOR_AZURE_BLOB_STORAGE}`"
+    "authentication type must be `{NONE}`, `{MICROSOFT_ENTRA_ID}` or `{MICROSOFT_ENTRA_ID_FOR_AZURE_BLOB_STORAGE}`"
 )]
-pub struct AuthenticationTypeParseError;
+pub struct ParseAuthenticationTypeError;
 
 impl FromStr for AuthenticationType {
-    type Err = AuthenticationTypeParseError;
+    type Err = ParseAuthenticationTypeError;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         match s {
@@ -52,7 +52,7 @@ impl FromStr for AuthenticationType {
             MICROSOFT_ENTRA_ID_FOR_AZURE_BLOB_STORAGE => {
                 Ok(Self::MicrosoftEntraIdForAzureBlobStorage)
             }
-            _ => Err(AuthenticationTypeParseError),
+            _ => Err(ParseAuthenticationTypeError),
         }
     }
 }
