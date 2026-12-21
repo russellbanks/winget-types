@@ -18,14 +18,14 @@ use enumset::EnumSetType;
 // See `Capability` for why this is only set with the `serde` feature
 #[cfg_attr(feature = "serde", enumset(serialize_repr = "list"))]
 #[non_exhaustive]
-pub enum UnsupportedOSArchitecture {
+pub enum UnsupportedOsArchitecture {
     X86,
     X64,
     Arm,
     Arm64,
 }
 
-impl UnsupportedOSArchitecture {
+impl UnsupportedOsArchitecture {
     /// Returns the architecture's name in a manifest, such as `x64`.
     #[must_use]
     #[inline]
@@ -39,14 +39,14 @@ impl UnsupportedOSArchitecture {
     }
 }
 
-impl AsRef<str> for UnsupportedOSArchitecture {
+impl AsRef<str> for UnsupportedOsArchitecture {
     #[inline]
     fn as_ref(&self) -> &str {
         self.as_str()
     }
 }
 
-impl fmt::Display for UnsupportedOSArchitecture {
+impl fmt::Display for UnsupportedOsArchitecture {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         f.write_str(self.as_str())
     }
@@ -60,7 +60,7 @@ mod tests {
     #[cfg(feature = "serde")]
     use rstest::rstest;
 
-    use super::UnsupportedOSArchitecture;
+    use super::UnsupportedOsArchitecture;
 
     #[cfg(feature = "serde")]
     #[rstest]
@@ -80,20 +80,20 @@ mod tests {
         "}
     )]
     #[case(
-        UnsupportedOSArchitecture::Arm | UnsupportedOSArchitecture::X86,
+        UnsupportedOsArchitecture::Arm | UnsupportedOsArchitecture::X86,
         indoc! {"
             - x86
             - arm
         "}
     )]
     #[case(
-        EnumSet::only(UnsupportedOSArchitecture::X64),
+        EnumSet::only(UnsupportedOsArchitecture::X64),
         indoc! {"
             - x64
         "}
     )]
     fn serialize_unsupported_os_architectures(
-        #[case] unsupported_arch: EnumSet<UnsupportedOSArchitecture>,
+        #[case] unsupported_arch: EnumSet<UnsupportedOsArchitecture>,
         #[case] expected: &str,
     ) {
         assert_eq!(serde_yaml::to_string(&unsupported_arch).unwrap(), expected);
@@ -121,20 +121,20 @@ mod tests {
             - arm64
             - x64
         "},
-        UnsupportedOSArchitecture::Arm64 | UnsupportedOSArchitecture::X64,
+        UnsupportedOsArchitecture::Arm64 | UnsupportedOsArchitecture::X64,
     )]
     #[case(
         indoc! {"
             - arm
         "},
-        EnumSet::only(UnsupportedOSArchitecture::Arm)
+        EnumSet::only(UnsupportedOsArchitecture::Arm)
     )]
     fn deserialize_unsupported_os_architectures(
         #[case] input: &str,
-        #[case] expected: EnumSet<UnsupportedOSArchitecture>,
+        #[case] expected: EnumSet<UnsupportedOsArchitecture>,
     ) {
         assert_eq!(
-            serde_yaml::from_str::<EnumSet<UnsupportedOSArchitecture>>(input).unwrap(),
+            serde_yaml::from_str::<EnumSet<UnsupportedOsArchitecture>>(input).unwrap(),
             expected
         );
     }
@@ -150,8 +150,8 @@ mod tests {
         "};
 
         assert_eq!(
-            serde_yaml::from_str::<EnumSet<UnsupportedOSArchitecture>>(input).unwrap(),
-            UnsupportedOSArchitecture::Arm | UnsupportedOSArchitecture::X86
+            serde_yaml::from_str::<EnumSet<UnsupportedOsArchitecture>>(input).unwrap(),
+            UnsupportedOsArchitecture::Arm | UnsupportedOsArchitecture::X86
         );
     }
 
@@ -165,9 +165,9 @@ mod tests {
         "};
 
         assert_eq!(
-            serde_yaml::from_reader::<_, EnumSet<UnsupportedOSArchitecture>>(input.as_bytes())
+            serde_yaml::from_reader::<_, EnumSet<UnsupportedOsArchitecture>>(input.as_bytes())
                 .unwrap(),
-            UnsupportedOSArchitecture::X86 | UnsupportedOSArchitecture::Arm64
+            UnsupportedOsArchitecture::X86 | UnsupportedOsArchitecture::Arm64
         );
     }
 
@@ -177,7 +177,7 @@ mod tests {
         use alloc::string::ToString;
 
         let error =
-            serde_yaml::from_str::<EnumSet<UnsupportedOSArchitecture>>("- neutral").unwrap_err();
+            serde_yaml::from_str::<EnumSet<UnsupportedOsArchitecture>>("- neutral").unwrap_err();
 
         assert!(
             error.to_string().contains(
@@ -198,7 +198,7 @@ mod tests {
         "};
 
         let deserialized =
-            serde_yaml::from_str::<EnumSet<UnsupportedOSArchitecture>>(input).unwrap();
+            serde_yaml::from_str::<EnumSet<UnsupportedOsArchitecture>>(input).unwrap();
 
         assert_eq!(
             serde_yaml::to_string(&deserialized).unwrap(),
@@ -216,7 +216,7 @@ mod tests {
         use alloc::string::ToString;
 
         assert_eq!(
-            (UnsupportedOSArchitecture::Arm64 | UnsupportedOSArchitecture::X86).to_string(),
+            (UnsupportedOsArchitecture::Arm64 | UnsupportedOsArchitecture::X86).to_string(),
             "x86 | arm64"
         );
     }
@@ -224,7 +224,7 @@ mod tests {
     #[test]
     fn set_size() {
         assert_eq!(
-            size_of::<EnumSet<UnsupportedOSArchitecture>>(),
+            size_of::<EnumSet<UnsupportedOsArchitecture>>(),
             size_of::<u8>()
         );
     }

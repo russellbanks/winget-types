@@ -6,12 +6,12 @@ use crate::utils::{parse_version_part, part_error_reason};
 
 /// The minimum version of Windows that an installer supports, such as `10.0.17763.0`.
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Ord, PartialOrd, Hash)]
-pub struct MinimumOSVersion(u16, u16, u16, u16);
+pub struct MinimumOsVersion(u16, u16, u16, u16);
 
-/// The error returned when a value isn't a valid [`MinimumOSVersion`].
+/// The error returned when a value isn't a valid [`MinimumOsVersion`].
 #[derive(Error, Debug, Eq, PartialEq)]
 #[non_exhaustive]
-pub enum MinimumOSVersionError {
+pub enum MinimumOsVersionError {
     #[error("minimum OS version must have a major part")]
     NoVersionParts,
     #[error("minimum OS version parts must not have a sign")]
@@ -22,11 +22,11 @@ pub enum MinimumOSVersionError {
     InvalidPart(#[from] ParseIntError),
 }
 
-impl MinimumOSVersion {
+impl MinimumOsVersion {
     const MAX_PARTS: usize = 4;
     const SEPARATOR: char = '.';
 
-    /// Creates a new `MinimumOSVersion` from a `major`, `minor`, `patch`, and `build` part.
+    /// Creates a new `MinimumOsVersion` from a `major`, `minor`, `patch`, and `build` part.
     #[must_use]
     #[inline]
     pub const fn new(major: u16, minor: u16, patch: u16, build: u16) -> Self {
@@ -38,8 +38,8 @@ impl MinimumOSVersion {
     /// # Examples
     ///
     /// ```
-    /// # use winget_types::installer::MinimumOSVersion;
-    /// let minimum_os_version = MinimumOSVersion::new(10, 0, 17763, 0);
+    /// # use winget_types::installer::MinimumOsVersion;
+    /// let minimum_os_version = MinimumOsVersion::new(10, 0, 17763, 0);
     /// assert_eq!(minimum_os_version.major(), 10);
     /// ```
     #[must_use]
@@ -53,8 +53,8 @@ impl MinimumOSVersion {
     /// # Examples
     ///
     /// ```
-    /// # use winget_types::installer::MinimumOSVersion;
-    /// let minimum_os_version = MinimumOSVersion::new(1, 2, 3, 4);
+    /// # use winget_types::installer::MinimumOsVersion;
+    /// let minimum_os_version = MinimumOsVersion::new(1, 2, 3, 4);
     /// assert_eq!(minimum_os_version.minor(), 2);
     /// ```
     #[must_use]
@@ -68,8 +68,8 @@ impl MinimumOSVersion {
     /// # Examples
     ///
     /// ```
-    /// # use winget_types::installer::MinimumOSVersion;
-    /// let minimum_os_version = MinimumOSVersion::new(1, 2, 3, 4);
+    /// # use winget_types::installer::MinimumOsVersion;
+    /// let minimum_os_version = MinimumOsVersion::new(1, 2, 3, 4);
     /// assert_eq!(minimum_os_version.patch(), 3);
     /// ```
     #[must_use]
@@ -83,8 +83,8 @@ impl MinimumOSVersion {
     /// # Examples
     ///
     /// ```
-    /// # use winget_types::installer::MinimumOSVersion;
-    /// let minimum_os_version = MinimumOSVersion::new(1, 2, 3, 4);
+    /// # use winget_types::installer::MinimumOsVersion;
+    /// let minimum_os_version = MinimumOsVersion::new(1, 2, 3, 4);
     /// assert_eq!(minimum_os_version.build(), 4);
     /// ```
     #[must_use]
@@ -94,27 +94,27 @@ impl MinimumOSVersion {
     }
 }
 
-impl fmt::Display for MinimumOSVersion {
+impl fmt::Display for MinimumOsVersion {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "{}.{}.{}.{}", self.0, self.1, self.2, self.3)
     }
 }
 
-impl FromStr for MinimumOSVersion {
-    type Err = MinimumOSVersionError;
+impl FromStr for MinimumOsVersion {
+    type Err = MinimumOsVersionError;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        fn parse_part(part: &str) -> Result<u16, MinimumOSVersionError> {
+        fn parse_part(part: &str) -> Result<u16, MinimumOsVersionError> {
             parse_version_part(
                 part,
-                MinimumOSVersionError::Sign,
-                MinimumOSVersionError::LeadingZero,
+                MinimumOsVersionError::Sign,
+                MinimumOsVersionError::LeadingZero,
             )
         }
 
         let mut parts = s.splitn(Self::MAX_PARTS, Self::SEPARATOR);
 
-        let major = parse_part(parts.next().ok_or(MinimumOSVersionError::NoVersionParts)?)?;
+        let major = parse_part(parts.next().ok_or(MinimumOsVersionError::NoVersionParts)?)?;
         let minor = parts.next().map_or(Ok(0), parse_part)?;
         let patch = parts.next().map_or(Ok(0), parse_part)?;
         let build = parts.next().map_or(Ok(0), parse_part)?;
@@ -123,7 +123,7 @@ impl FromStr for MinimumOSVersion {
     }
 }
 
-impl From<(u16, u16, u16, u16)> for MinimumOSVersion {
+impl From<(u16, u16, u16, u16)> for MinimumOsVersion {
     #[inline]
     fn from((major, minor, patch, build): (u16, u16, u16, u16)) -> Self {
         Self::new(major, minor, patch, build)
@@ -131,7 +131,7 @@ impl From<(u16, u16, u16, u16)> for MinimumOSVersion {
 }
 
 #[cfg(feature = "serde")]
-impl<'de> serde::Deserialize<'de> for MinimumOSVersion {
+impl<'de> serde::Deserialize<'de> for MinimumOsVersion {
     #[inline]
     fn deserialize<D>(deserializer: D) -> Result<Self, D::Error>
     where
@@ -142,7 +142,7 @@ impl<'de> serde::Deserialize<'de> for MinimumOSVersion {
 }
 
 #[cfg(feature = "serde")]
-impl serde::Serialize for MinimumOSVersion {
+impl serde::Serialize for MinimumOsVersion {
     fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
     where
         S: serde::Serializer,
@@ -157,41 +157,41 @@ mod tests {
 
     use rstest::rstest;
 
-    use super::{MinimumOSVersion, MinimumOSVersionError};
+    use super::{MinimumOsVersion, MinimumOsVersionError};
 
     #[rstest]
-    #[case("10.0.17763.0", MinimumOSVersion(10, 0, 17763, 0))]
-    #[case("11", MinimumOSVersion(11, 0, 0, 0))]
-    #[case("10.1", MinimumOSVersion(10, 1, 0, 0))]
-    #[case("0", MinimumOSVersion(0, 0, 0, 0))]
+    #[case("10.0.17763.0", MinimumOsVersion(10, 0, 17763, 0))]
+    #[case("11", MinimumOsVersion(11, 0, 0, 0))]
+    #[case("10.1", MinimumOsVersion(10, 1, 0, 0))]
+    #[case("0", MinimumOsVersion(0, 0, 0, 0))]
     #[case(
         "65535.65535.65535.65535",
-        MinimumOSVersion(u16::MAX, u16::MAX, u16::MAX, u16::MAX)
+        MinimumOsVersion(u16::MAX, u16::MAX, u16::MAX, u16::MAX)
     )]
     fn valid_minimum_os_version(
         #[case] minimum_os_version: &str,
-        #[case] expected: MinimumOSVersion,
+        #[case] expected: MinimumOsVersion,
     ) {
         assert_eq!(
-            minimum_os_version.parse::<MinimumOSVersion>().unwrap(),
+            minimum_os_version.parse::<MinimumOsVersion>().unwrap(),
             expected
         )
     }
 
     #[rstest]
-    #[case("010.0", MinimumOSVersionError::LeadingZero)]
-    #[case("10.00", MinimumOSVersionError::LeadingZero)]
-    #[case("10.0.017763.0", MinimumOSVersionError::LeadingZero)]
-    #[case("10.0.17763.00", MinimumOSVersionError::LeadingZero)]
-    #[case("+10.0", MinimumOSVersionError::Sign)]
-    #[case("10.+0", MinimumOSVersionError::Sign)]
-    #[case("10.0.0.+0", MinimumOSVersionError::Sign)]
+    #[case("010.0", MinimumOsVersionError::LeadingZero)]
+    #[case("10.00", MinimumOsVersionError::LeadingZero)]
+    #[case("10.0.017763.0", MinimumOsVersionError::LeadingZero)]
+    #[case("10.0.17763.00", MinimumOsVersionError::LeadingZero)]
+    #[case("+10.0", MinimumOsVersionError::Sign)]
+    #[case("10.+0", MinimumOsVersionError::Sign)]
+    #[case("10.0.0.+0", MinimumOsVersionError::Sign)]
     fn non_canonical_minimum_os_version_part(
         #[case] minimum_os_version: &str,
-        #[case] expected: MinimumOSVersionError,
+        #[case] expected: MinimumOsVersionError,
     ) {
         assert_eq!(
-            minimum_os_version.parse::<MinimumOSVersion>(),
+            minimum_os_version.parse::<MinimumOsVersion>(),
             Err(expected)
         );
     }
@@ -205,9 +205,9 @@ mod tests {
     #[case("10.-1", "minimum OS version part must only have digits")]
     #[case("10..0", "minimum OS version part must not be empty")]
     fn invalid_part_message(#[case] minimum_os_version: &str, #[case] expected: &str) {
-        let error = minimum_os_version.parse::<MinimumOSVersion>().unwrap_err();
+        let error = minimum_os_version.parse::<MinimumOsVersion>().unwrap_err();
 
-        assert!(matches!(error, MinimumOSVersionError::InvalidPart(_)));
+        assert!(matches!(error, MinimumOsVersionError::InvalidPart(_)));
         assert_eq!(error.to_string(), expected);
     }
 
@@ -215,11 +215,11 @@ mod tests {
     fn minimum_os_version_display() {
         let version = "1.2.3.4";
 
-        assert_eq!(MinimumOSVersion(1, 2, 3, 4).to_string(), version);
+        assert_eq!(MinimumOsVersion(1, 2, 3, 4).to_string(), version);
 
         // Test round tripping
         assert_eq!(
-            version.parse::<MinimumOSVersion>().unwrap().to_string(),
+            version.parse::<MinimumOsVersion>().unwrap().to_string(),
             version
         );
     }

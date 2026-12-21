@@ -45,7 +45,7 @@ where
 mod tests {
     use crate::{
         ManifestVersion, Sha256String,
-        installer::{Market, MinimumOSVersion},
+        installer::{Market, MinimumOsVersion},
         url::DecodedUrl,
     };
 
@@ -58,8 +58,8 @@ mod tests {
             ManifestVersion::new(1, 10, 0)
         );
         assert_eq!(
-            serde_yaml::from_str::<MinimumOSVersion>("10.0.17763.0").unwrap(),
-            "10.0.17763.0".parse::<MinimumOSVersion>().unwrap()
+            serde_yaml::from_str::<MinimumOsVersion>("10.0.17763.0").unwrap(),
+            "10.0.17763.0".parse::<MinimumOsVersion>().unwrap()
         );
         assert_eq!(
             serde_yaml::from_str::<Market>("US").unwrap(),
