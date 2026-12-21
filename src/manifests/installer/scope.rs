@@ -8,6 +8,7 @@ use crate::utils::RelativeDir;
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "lowercase"))]
+#[non_exhaustive]
 pub enum Scope {
     User,
     Machine,
@@ -111,6 +112,7 @@ impl fmt::Display for Scope {
 /// The error returned when a value isn't a valid [`Scope`].
 #[derive(Error, Debug, Eq, PartialEq)]
 #[error("scope must be `{USER}` or `{MACHINE}`")]
+#[non_exhaustive]
 pub struct ParseScopeError;
 
 impl FromStr for Scope {

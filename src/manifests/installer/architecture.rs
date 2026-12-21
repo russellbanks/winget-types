@@ -8,6 +8,7 @@ use super::VALID_FILE_EXTENSIONS;
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "lowercase"))]
+#[non_exhaustive]
 pub enum Architecture {
     X86,
     X64,
@@ -20,6 +21,7 @@ pub enum Architecture {
 /// The error returned when a value isn't a valid [`Architecture`].
 #[derive(Error, Debug, Eq, PartialEq)]
 #[error("architecture must be `x86`, `x64`, `arm`, `arm64` or `neutral`")]
+#[non_exhaustive]
 pub struct ParseArchitectureError;
 
 const DELIMITERS: [u8; 11] = *b",/\\._-()?&=";

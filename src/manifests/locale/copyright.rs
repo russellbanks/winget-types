@@ -12,6 +12,7 @@ pub struct Copyright(CompactString);
 
 /// The error returned when a value isn't a valid [`Copyright`].
 #[derive(Debug, Error, Eq, PartialEq)]
+#[non_exhaustive]
 pub enum CopyrightError {
     #[error(
         "copyright must have at least {} characters but has {_0}",

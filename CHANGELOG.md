@@ -63,6 +63,11 @@ Entries marked **Breaking** may need changes in code that uses this crate.
 
 ### Changed
 
+- **Breaking:** the enums and error types are `#[non_exhaustive]`, so a later release can add a
+  value, such as a capability or an installer type, or an error variant without breaking code
+  that uses this crate. A `match` on one of them needs a `_` arm, and the error structs, such as
+  `ParseScopeError`, can't be built outside this crate. `InstallerReturnCode`, which is either
+  positive or negative, and `Markets`, which are either allowed or excluded, stay exhaustive.
 - **Breaking:** the errors returned when a string isn't the name of a value follow the standard
   library's `ParseIntError` naming, as `ParseArchitectureError` already did.
   `AuthenticationTypeParseError`, `InstallerTypeParseError`, `PlatformParseError`,

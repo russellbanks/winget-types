@@ -6,6 +6,7 @@ use thiserror::Error;
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "camelCase"))]
+#[non_exhaustive]
 pub enum AuthenticationType {
     #[default]
     None,
@@ -40,6 +41,7 @@ impl fmt::Display for AuthenticationType {
 #[error(
     "authentication type must be `{NONE}`, `{MICROSOFT_ENTRA_ID}` or `{MICROSOFT_ENTRA_ID_FOR_AZURE_BLOB_STORAGE}`"
 )]
+#[non_exhaustive]
 pub struct ParseAuthenticationTypeError;
 
 impl FromStr for AuthenticationType {

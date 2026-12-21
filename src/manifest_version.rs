@@ -10,6 +10,7 @@ pub struct ManifestVersion(u16, u16, u16);
 
 /// The error returned when a value isn't a valid [`ManifestVersion`].
 #[derive(Error, Debug, Eq, PartialEq)]
+#[non_exhaustive]
 pub enum ManifestVersionError {
     #[error("manifest version must have a major part")]
     NoMajorVersion,

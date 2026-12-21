@@ -298,5 +298,8 @@ fn deserialize(yaml: &str) -> Result<(), serde_yaml::Error> {
         }
         ManifestType::Locale => serde_yaml::from_str::<LocaleManifest>(yaml).map(drop),
         ManifestType::Version => serde_yaml::from_str::<VersionManifest>(yaml).map(drop),
+        other => Err(serde::de::Error::custom(format_args!(
+            "no manifest type to read `{other}` as"
+        ))),
     }
 }

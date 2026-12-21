@@ -12,6 +12,7 @@ pub struct Protocol(CompactString);
 
 /// The error returned when a value isn't a valid [`Protocol`].
 #[derive(Debug, Error, Eq, PartialEq)]
+#[non_exhaustive]
 pub enum ProtocolError {
     #[error("protocol must not be empty")]
     Empty,

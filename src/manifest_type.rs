@@ -6,6 +6,7 @@ use icu_locale::LanguageIdentifier;
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "camelCase"))]
+#[non_exhaustive]
 pub enum ManifestType {
     #[default]
     Installer,
@@ -49,6 +50,7 @@ impl fmt::Display for ManifestType {
 /// A package version has one installer manifest and one version manifest, but it can have a
 /// locale manifest for each locale, so the locale is needed to tell those apart.
 #[derive(Clone, Debug, Eq, PartialEq, Hash)]
+#[non_exhaustive]
 pub enum ManifestTypeWithLocale {
     Installer,
     Locale(LanguageIdentifier),

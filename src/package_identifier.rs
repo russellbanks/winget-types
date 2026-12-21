@@ -18,6 +18,7 @@ pub struct PackageIdentifier(CompactString);
 
 /// The error returned when a value isn't a valid [`PackageIdentifier`].
 #[derive(Error, Debug, Eq, PartialEq)]
+#[non_exhaustive]
 pub enum PackageIdentifierError {
     #[error("package identifier must not be empty")]
     Empty,

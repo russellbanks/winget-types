@@ -84,6 +84,7 @@ impl fmt::Display for InstallerType {
 /// The error returned when a value isn't a valid [`InstallerType`].
 #[derive(Error, Debug, Eq, PartialEq)]
 #[error("unknown installer type")]
+#[non_exhaustive]
 pub struct ParseInstallerTypeError;
 
 impl FromStr for InstallerType {

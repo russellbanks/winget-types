@@ -10,6 +10,7 @@ pub struct MinimumOSVersion(u16, u16, u16, u16);
 
 /// The error returned when a value isn't a valid [`MinimumOSVersion`].
 #[derive(Error, Debug, Eq, PartialEq)]
+#[non_exhaustive]
 pub enum MinimumOSVersionError {
     #[error("minimum OS version must have a major part")]
     NoVersionParts,

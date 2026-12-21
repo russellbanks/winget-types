@@ -15,6 +15,7 @@ use super::ParseCapabilityError;
 // Only with this crate's `serde` feature, as the derive generates serde code whenever enumset's
 // `serde` feature is enabled, and a list needs this enum to implement `Serialize` and `Deserialize`
 #[cfg_attr(feature = "serde", enumset(serialize_repr = "list"))]
+#[non_exhaustive]
 pub enum RestrictedCapability {
     AccessoryManager,
     AllAppMods,

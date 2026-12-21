@@ -16,6 +16,7 @@ pub struct License(CompactString);
 
 /// The error returned when a value isn't a valid [`License`].
 #[derive(Debug, Error, Eq, PartialEq)]
+#[non_exhaustive]
 pub enum LicenseError {
     #[error(
         "license must have at least {} characters but has {_0}",

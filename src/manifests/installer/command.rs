@@ -12,6 +12,7 @@ pub struct Command(CompactString);
 
 /// The error returned when a value isn't a valid [`Command`].
 #[derive(Debug, Error, Eq, PartialEq)]
+#[non_exhaustive]
 pub enum CommandError {
     #[error("command must not be empty")]
     Empty,

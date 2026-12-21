@@ -12,6 +12,7 @@ pub struct Author(CompactString);
 
 /// The error returned when a value isn't a valid [`Author`].
 #[derive(Debug, Error, Eq, PartialEq)]
+#[non_exhaustive]
 pub enum AuthorError {
     #[error(
         "author must have at least {} characters but has {_0}",

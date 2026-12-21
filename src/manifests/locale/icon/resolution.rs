@@ -6,6 +6,7 @@ use core::fmt;
 #[derive(Clone, Copy, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "lowercase"))]
+#[non_exhaustive]
 pub enum IconResolution {
     Custom,
     #[cfg_attr(feature = "serde", serde(rename = "16x16"))]
