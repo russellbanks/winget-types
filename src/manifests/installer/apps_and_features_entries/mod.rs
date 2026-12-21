@@ -72,11 +72,10 @@ impl AppsAndFeaturesEntries {
     /// apps_and_features_entries.push(AppsAndFeaturesEntry::default());
     /// assert!(apps_and_features_entries.is_empty());
     ///
-    /// apps_and_features_entries.push(
-    ///     AppsAndFeaturesEntry::builder()
-    ///         .publisher("Microsoft")
-    ///         .build()
-    /// );
+    /// apps_and_features_entries.push(AppsAndFeaturesEntry {
+    ///     publisher: Some("Microsoft".into()),
+    ///     ..AppsAndFeaturesEntry::default()
+    /// });
     /// assert!(!apps_and_features_entries.is_empty());
     /// ```
     #[must_use]
