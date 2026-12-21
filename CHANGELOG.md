@@ -21,6 +21,9 @@ Entries marked **Breaking** may need changes in code that uses this crate.
   ([#34](https://github.com/russellbanks/winget-types/pull/34))
 - `Installer::effective_installer_type`, which returns the nested installer type for a ZIP and the
   installer type for any other installer.
+- `InstallerManifest::new`, `DefaultLocaleManifest::new` and `LocaleManifest::new`, which take the
+  values the manifest schema requires, as `VersionManifest::new` does.
+- `NestedInstallerFiles::new`, which makes a `NestedInstallerFiles` from its relative file path.
 - `InstalledFile::new`, which makes an `InstalledFile` from its relative file path.
 - `LanguageTag::language`, `LanguageTag::script` and `LanguageTag::region`.
   ([#26](https://github.com/russellbanks/winget-types/pull/26))
@@ -158,6 +161,15 @@ Entries marked **Breaking** may need changes in code that uses this crate.
 
 - **Breaking:** the `camino` re-export, in favor of `typed_path`.
   ([#46](https://github.com/russellbanks/winget-types/pull/46))
+- **Breaking:** `Default` for `InstallerManifest`, `DefaultLocaleManifest`, `LocaleManifest`,
+  `VersionManifest`, `PackageIdentifier` and `PackageVersion`. The default package identifier and
+  package version were empty, which neither type accepts, so a default manifest was written with
+  `PackageIdentifier: ''` and couldn't be read back. Use each manifest's `new` instead, such as
+  `..InstallerManifest::new(identifier, version)` in place of `..InstallerManifest::default()`.
+- **Breaking:** `Default` for `Publisher`, `PackageName` and `ShortDescription`, which were
+  placeholders such as `Publisher` and `Short description` that a manifest shouldn't be written
+  with. `License` keeps its default of `Proprietary`, the value the manifest schema says to use
+  when a product's license isn't known.
 - **Breaking:** the builders of `Switches`, `InstalledFile`, `Dependencies` and
   `AppsAndFeaturesEntry`. Set the public fields instead, starting from `Default::default()` or
   `InstalledFile::new`, such as `Switches { silent: Some(switch), ..Switches::default() }`.

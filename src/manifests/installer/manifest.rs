@@ -520,11 +520,37 @@ pub struct InstallerManifest {
     pub manifest_version: ManifestVersion,
 }
 
-impl Default for InstallerManifest {
-    fn default() -> Self {
+impl InstallerManifest {
+    /// Creates an installer manifest for a package version, with no installers and no root
+    /// values.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use winget_types::{
+    ///     PackageIdentifier, PackageVersion,
+    ///     installer::{Architecture, Installer, InstallerManifest},
+    /// };
+    ///
+    /// let manifest = InstallerManifest {
+    ///     installers: vec![Installer {
+    ///         architecture: Architecture::X64,
+    ///         ..Installer::default()
+    ///     }],
+    ///     ..InstallerManifest::new(
+    ///         PackageIdentifier::new("Contoso.App")?,
+    ///         PackageVersion::new("1.2.3")?,
+    ///     )
+    /// };
+    ///
+    /// assert_eq!(manifest.package_identifier.as_str(), "Contoso.App");
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
+    #[must_use]
+    pub fn new(package_identifier: PackageIdentifier, package_version: PackageVersion) -> Self {
         Self {
-            package_identifier: PackageIdentifier::default(),
-            package_version: PackageVersion::default(),
+            package_identifier,
+            package_version,
             channel: None,
             locale: None,
             platform: EnumSet::empty(),
@@ -674,7 +700,7 @@ impl InstallerManifest {
     ///             ..Installer::default()
     ///         },
     ///     ],
-    ///     ..InstallerManifest::default()
+    ///     ..InstallerManifest::new("Contoso.App".parse()?, "1.2.3".parse()?)
     /// };
     ///
     /// manifest.flatten();
@@ -682,6 +708,7 @@ impl InstallerManifest {
     /// assert_eq!(manifest.scope, None);
     /// assert_eq!(manifest.installers[0].scope, Some(Scope::Machine));
     /// assert_eq!(manifest.installers[1].scope, Some(Scope::User));
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
     ///
     /// [`optimize`]: Self::optimize
@@ -779,6 +806,10 @@ mod tests {
         },
     };
 
+    fn new_manifest() -> InstallerManifest {
+        InstallerManifest::new("Contoso.App".parse().unwrap(), "1.0.0".parse().unwrap())
+    }
+
     #[test]
     fn optimize_pushes_down_root_value_when_installers_diverge() {
         let mut manifest = InstallerManifest {
@@ -794,7 +825,7 @@ mod tests {
                     ..Installer::default()
                 },
             ],
-            ..InstallerManifest::default()
+            ..new_manifest()
         };
 
         manifest.optimize();
@@ -827,7 +858,7 @@ mod tests {
                     ..Installer::default()
                 },
             ],
-            ..InstallerManifest::default()
+            ..new_manifest()
         };
 
         manifest.optimize();
@@ -845,7 +876,7 @@ mod tests {
     fn optimize_without_installers_keeps_root_values() {
         let mut manifest = InstallerManifest {
             scope: Some(Scope::Machine),
-            ..InstallerManifest::default()
+            ..new_manifest()
         };
 
         manifest.optimize();
@@ -868,7 +899,7 @@ mod tests {
                     ..Installer::default()
                 },
             ],
-            ..InstallerManifest::default()
+            ..new_manifest()
         };
 
         manifest.flatten();
@@ -901,7 +932,7 @@ mod tests {
                 },
                 ..Installer::default()
             }],
-            ..InstallerManifest::default()
+            ..new_manifest()
         };
 
         manifest.flatten();
@@ -948,7 +979,7 @@ mod tests {
         ];
         let mut manifest = InstallerManifest {
             installers: installers.clone(),
-            ..InstallerManifest::default()
+            ..new_manifest()
         };
 
         manifest.optimize();
@@ -962,7 +993,7 @@ mod tests {
     fn flatten_without_installers_keeps_root_values() {
         let mut manifest = InstallerManifest {
             scope: Some(Scope::Machine),
-            ..InstallerManifest::default()
+            ..new_manifest()
         };
 
         manifest.flatten();
@@ -988,7 +1019,7 @@ mod tests {
                     ..Installer::default()
                 },
             ],
-            ..InstallerManifest::default()
+            ..new_manifest()
         };
         manifest.optimize();
         let optimized = manifest.clone();
@@ -1014,7 +1045,7 @@ mod tests {
                     ..Installer::default()
                 },
             ],
-            ..InstallerManifest::default()
+            ..new_manifest()
         };
 
         manifest.optimize();
@@ -1033,7 +1064,7 @@ mod tests {
                         ..Installer::default()
                     },
                 ],
-                ..InstallerManifest::default()
+                ..new_manifest()
             }
         )
     }
@@ -1060,7 +1091,7 @@ mod tests {
                     ..Installer::default()
                 },
             ],
-            ..InstallerManifest::default()
+            ..new_manifest()
         };
 
         manifest.optimize();
@@ -1086,7 +1117,7 @@ mod tests {
                         ..Installer::default()
                     },
                 ],
-                ..InstallerManifest::default()
+                ..new_manifest()
             }
         )
     }
@@ -1118,7 +1149,7 @@ mod tests {
                     ..Installer::default()
                 },
             ],
-            ..InstallerManifest::default()
+            ..new_manifest()
         };
 
         manifest.optimize();
@@ -1161,7 +1192,7 @@ mod tests {
                 return_codes: own.clone(),
                 ..Installer::default()
             }],
-            ..InstallerManifest::default()
+            ..new_manifest()
         };
 
         manifest.flatten();
@@ -1185,7 +1216,7 @@ mod tests {
                 installation_metadata: InstallationMetadata::new_install_location(location.clone()),
                 ..Installer::default()
             }],
-            ..InstallerManifest::default()
+            ..new_manifest()
         };
 
         manifest.flatten();
@@ -1215,7 +1246,7 @@ mod tests {
                 installer(Architecture::X86, r"%ProgramFiles(x86)%\App"),
                 installer(Architecture::X64, r"%ProgramFiles%\App"),
             ],
-            ..InstallerManifest::default()
+            ..new_manifest()
         };
 
         manifest.optimize();
@@ -1262,7 +1293,7 @@ mod tests {
                     ..Installer::default()
                 },
             ],
-            ..InstallerManifest::default()
+            ..new_manifest()
         };
 
         manifest.flatten();

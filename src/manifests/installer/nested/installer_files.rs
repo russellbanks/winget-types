@@ -20,3 +20,28 @@ pub struct NestedInstallerFiles {
     )]
     pub portable_command_alias: Option<PortableCommandAlias>,
 }
+
+impl NestedInstallerFiles {
+    /// Creates a `NestedInstallerFiles` for the file at `relative_file_path`, without a portable
+    /// command alias.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use winget_types::installer::NestedInstallerFiles;
+    ///
+    /// let files = NestedInstallerFiles {
+    ///     portable_command_alias: "app".parse().ok(),
+    ///     ..NestedInstallerFiles::new(r"bin\app.exe")
+    /// };
+    ///
+    /// assert_eq!(files.relative_file_path, r"bin\app.exe");
+    /// ```
+    #[must_use]
+    pub fn new<P: Into<PathBuf>>(relative_file_path: P) -> Self {
+        Self {
+            relative_file_path: relative_file_path.into(),
+            portable_command_alias: None,
+        }
+    }
+}
