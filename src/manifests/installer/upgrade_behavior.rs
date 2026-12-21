@@ -28,18 +28,18 @@ impl fmt::Display for UpgradeBehavior {
 
 /// The error returned when a value isn't a valid [`UpgradeBehavior`].
 #[derive(Error, Debug, Eq, PartialEq)]
-#[error("Upgrade behavior did not match any of `{INSTALL}`, `{UNINSTALL_PREVIOUS}`, or `{DENY}`")]
-pub struct UpgradeBehaviorParseError;
+#[error("upgrade behavior must be `{INSTALL}`, `{UNINSTALL_PREVIOUS}` or `{DENY}`")]
+pub struct ParseUpgradeBehaviorError;
 
 impl FromStr for UpgradeBehavior {
-    type Err = UpgradeBehaviorParseError;
+    type Err = ParseUpgradeBehaviorError;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         match s {
             INSTALL => Ok(Self::Install),
             UNINSTALL_PREVIOUS => Ok(Self::UninstallPrevious),
             DENY => Ok(Self::Deny),
-            _ => Err(UpgradeBehaviorParseError),
+            _ => Err(ParseUpgradeBehaviorError),
         }
     }
 }

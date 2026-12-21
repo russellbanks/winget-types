@@ -20,12 +20,12 @@ pub struct PackageVersion(Version);
 /// The error returned when a value isn't a valid [`PackageVersion`].
 #[derive(Error, Debug, Eq, PartialEq)]
 pub enum PackageVersionError {
-    #[error("Package version contains invalid character {_0:?}")]
+    #[error("package version contains invalid character {_0:?}")]
     InvalidCharacter(char),
-    #[error("Package version cannot be empty")]
+    #[error("package version must not be empty")]
     Empty,
     #[error(
-        "Package version cannot be more than {} characters long",
+        "package version must not have more than {} characters",
         PackageVersion::MAX_CHAR_LENGTH
     )]
     TooLong,

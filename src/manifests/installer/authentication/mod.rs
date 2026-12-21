@@ -1,4 +1,4 @@
-pub use authentication_type::{AuthenticationType, AuthenticationTypeParseError};
+pub use authentication_type::{AuthenticationType, ParseAuthenticationTypeError};
 pub use info::{MicrosoftEntraIdAuthenticationInfo, Resource, ResourceError};
 
 mod authentication_type;

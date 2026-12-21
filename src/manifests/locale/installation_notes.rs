@@ -13,10 +13,10 @@ pub struct InstallationNotes(String);
 /// The error returned when a value isn't a valid [`InstallationNotes`].
 #[derive(Debug, Error, Eq, PartialEq)]
 pub enum InstallationNotesError {
-    #[error("Installation notes must not be empty")]
+    #[error("installation notes must not be empty")]
     Empty,
     #[error(
-        "Installation notes must not have more than {} characters but has {_0}",
+        "installation notes must not have more than {} characters but has {_0}",
         InstallationNotes::MAX_CHAR_LENGTH
     )]
     TooLong(usize),

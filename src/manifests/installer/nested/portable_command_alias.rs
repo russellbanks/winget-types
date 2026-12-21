@@ -13,10 +13,10 @@ pub struct PortableCommandAlias(CompactString);
 /// The error returned when a value isn't a valid [`PortableCommandAlias`].
 #[derive(Debug, Error, Eq, PartialEq)]
 pub enum PortableCommandAliasError {
-    #[error("Portable command alias must not be empty")]
+    #[error("portable command alias must not be empty")]
     Empty,
     #[error(
-        "Portable command alias must not have more than {} characters but has {_0}",
+        "portable command alias must not have more than {} characters but has {_0}",
         PortableCommandAlias::MAX_CHAR_LENGTH
     )]
     TooLong(usize),

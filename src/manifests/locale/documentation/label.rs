@@ -15,10 +15,10 @@ pub struct DocumentLabel(CompactString);
 /// The error returned when a value isn't a valid [`DocumentLabel`].
 #[derive(Debug, Error, Eq, PartialEq)]
 pub enum DocumentLabelError {
-    #[error("Document label must not be empty")]
+    #[error("document label must not be empty")]
     Empty,
     #[error(
-        "Document label must not have more than {} characters but has {_0}",
+        "document label must not have more than {} characters but has {_0}",
         DocumentLabel::MAX_CHAR_LENGTH
     )]
     TooLong(usize),

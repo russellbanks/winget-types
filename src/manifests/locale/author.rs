@@ -14,12 +14,12 @@ pub struct Author(CompactString);
 #[derive(Debug, Error, Eq, PartialEq)]
 pub enum AuthorError {
     #[error(
-        "Author must have at least {} characters but has {_0}",
+        "author must have at least {} characters but has {_0}",
         Author::MIN_CHAR_LENGTH
     )]
     TooShort(usize),
     #[error(
-        "Author must not have more than {} characters but has {_0}",
+        "author must not have more than {} characters but has {_0}",
         Author::MAX_CHAR_LENGTH
     )]
     TooLong(usize),

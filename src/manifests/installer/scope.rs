@@ -110,17 +110,17 @@ impl fmt::Display for Scope {
 
 /// The error returned when a value isn't a valid [`Scope`].
 #[derive(Error, Debug, Eq, PartialEq)]
-#[error("Scope did not match either `{USER}` or `{MACHINE}`")]
-pub struct ScopeParseError;
+#[error("scope must be `{USER}` or `{MACHINE}`")]
+pub struct ParseScopeError;
 
 impl FromStr for Scope {
-    type Err = ScopeParseError;
+    type Err = ParseScopeError;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         match s {
             USER => Ok(Self::User),
             MACHINE => Ok(Self::Machine),
-            _ => Err(ScopeParseError),
+            _ => Err(ParseScopeError),
         }
     }
 }

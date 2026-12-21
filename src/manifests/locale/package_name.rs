@@ -14,12 +14,12 @@ pub struct PackageName(CompactString);
 #[derive(Debug, Error, Eq, PartialEq)]
 pub enum PackageNameError {
     #[error(
-        "Package name must have at least {} characters but has {_0}",
+        "package name must have at least {} characters but has {_0}",
         PackageName::MIN_CHAR_LENGTH
     )]
     TooShort(usize),
     #[error(
-        "Package name must not have more than {} characters but has {_0}",
+        "package name must not have more than {} characters but has {_0}",
         PackageName::MAX_CHAR_LENGTH
     )]
     TooLong(usize),

@@ -19,7 +19,7 @@ pub enum Architecture {
 
 /// The error returned when a value isn't a valid [`Architecture`].
 #[derive(Error, Debug, Eq, PartialEq)]
-#[error("Failed to parse as valid Architecture")]
+#[error("architecture must be `x86`, `x64`, `arm`, `arm64` or `neutral`")]
 pub struct ParseArchitectureError;
 
 const DELIMITERS: [u8; 11] = *b",/\\._-()?&=";

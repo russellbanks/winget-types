@@ -20,13 +20,13 @@ pub struct ReleaseDate {
 /// The error returned when a value isn't a valid [`ReleaseDate`].
 #[derive(Error, Debug, Eq, PartialEq)]
 pub enum ReleaseDateError {
-    #[error("Release date must be in the format YYYY-MM-DD")]
+    #[error("release date must be in the format YYYY-MM-DD")]
     InvalidFormat,
-    #[error("Release date year must be between 0 and {}", ReleaseDate::MAX_YEAR)]
+    #[error("release date year must be between 0 and {}", ReleaseDate::MAX_YEAR)]
     YearOutOfRange,
-    #[error("Release date month must be between 1 and 12")]
+    #[error("release date month must be between 1 and 12")]
     InvalidMonth,
-    #[error("Release date day must be between 1 and {days_in_month} for that month")]
+    #[error("release date day must be between 1 and {days_in_month} for that month")]
     InvalidDay {
         /// The number of days in the month of the date.
         days_in_month: u8,

@@ -18,12 +18,12 @@ pub struct License(CompactString);
 #[derive(Debug, Error, Eq, PartialEq)]
 pub enum LicenseError {
     #[error(
-        "License must have at least {} characters but has {_0}",
+        "license must have at least {} characters but has {_0}",
         License::MIN_CHAR_LENGTH
     )]
     TooShort(usize),
     #[error(
-        "License must not have more than {} characters but has {_0}",
+        "license must not have more than {} characters but has {_0}",
         License::MAX_CHAR_LENGTH
     )]
     TooLong(usize),

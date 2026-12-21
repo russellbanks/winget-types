@@ -12,7 +12,7 @@ pub struct ReleaseNotes(String);
 
 /// The error returned when release notes are empty.
 #[derive(Error, Debug, Eq, PartialEq)]
-#[error("Release notes cannot be empty")]
+#[error("release notes must not be empty")]
 pub struct ReleaseNotesError;
 
 impl ReleaseNotes {

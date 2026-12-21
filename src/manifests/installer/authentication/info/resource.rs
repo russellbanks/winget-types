@@ -13,10 +13,10 @@ pub struct Resource(CompactString);
 /// The error returned when a value isn't a valid [`Resource`].
 #[derive(Debug, Error, Eq, PartialEq)]
 pub enum ResourceError {
-    #[error("Resource must not be empty")]
+    #[error("resource must not be empty")]
     Empty,
     #[error(
-        "Resource must not have more than {} characters but has {_0}",
+        "resource must not have more than {} characters but has {_0}",
         Resource::MAX_CHAR_LENGTH
     )]
     TooLong(usize),

@@ -14,12 +14,12 @@ pub struct Publisher(CompactString);
 #[derive(Debug, Error, Eq, PartialEq)]
 pub enum PublisherError {
     #[error(
-        "Publisher must have at least {} characters but has {_0}",
+        "publisher must have at least {} characters but has {_0}",
         Publisher::MIN_CHAR_LENGTH
     )]
     TooShort(usize),
     #[error(
-        "Publisher must not have more than {} characters but has {_0}",
+        "publisher must not have more than {} characters but has {_0}",
         Publisher::MAX_CHAR_LENGTH
     )]
     TooLong(usize),

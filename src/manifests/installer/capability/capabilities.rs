@@ -4,7 +4,7 @@ use core::str::FromStr;
 use enumset::EnumSet;
 
 #[cfg(feature = "serde")]
-use super::CapabilityError;
+use super::ParseCapabilityError;
 use super::{Capability, RestrictedCapability};
 
 /// The capabilities and restricted capabilities of an MSIX package.
@@ -217,7 +217,7 @@ impl<'de> serde::Deserialize<'de> for Capabilities {
         }
 
         impl FromStr for ListedCapability {
-            type Err = CapabilityError;
+            type Err = ParseCapabilityError;
 
             fn from_str(s: &str) -> Result<Self, Self::Err> {
                 // No name is in both enums, so the order doesn't matter
@@ -447,7 +447,7 @@ mod tests {
             .to_string();
 
         assert!(
-            error.contains(r#""notACapability" is not a known capability"#),
+            error.contains("unknown capability `notACapability`"),
             "{error}"
         );
     }

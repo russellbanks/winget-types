@@ -14,12 +14,12 @@ pub struct Copyright(CompactString);
 #[derive(Debug, Error, Eq, PartialEq)]
 pub enum CopyrightError {
     #[error(
-        "Copyright must have at least {} characters but has {_0}",
+        "copyright must have at least {} characters but has {_0}",
         Copyright::MIN_CHAR_LENGTH
     )]
     TooShort(usize),
     #[error(
-        "Copyright must not have more than {} characters but has {_0}",
+        "copyright must not have more than {} characters but has {_0}",
         Copyright::MAX_CHAR_LENGTH
     )]
     TooLong(usize),

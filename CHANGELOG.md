@@ -49,7 +49,7 @@ Entries marked **Breaking** may need changes in code that uses this crate.
   `VALID_FILE_EXTENSIONS`, since WinGet supports font installers as of 1.12. The constant's type
   changes from `[&str; 7]` to `[&str; 12]`.
 - Re-exports of public types that couldn't be named before, such as `InstalledFile`,
-  `InstalledFileType`, `InstallerTypeParseError`, `ManifestVersionError` and `DscV3`.
+  `InstalledFileType`, `ParseInstallerTypeError`, `ManifestVersionError` and `DscV3`.
   ([#21](https://github.com/russellbanks/winget-types/pull/21))
 - Re-exports of `compact_str`, `enumset`, `heapless` and `typed_path`, since their types appear
   in the public API.
@@ -63,6 +63,18 @@ Entries marked **Breaking** may need changes in code that uses this crate.
 
 ### Changed
 
+- **Breaking:** the errors returned when a string isn't the name of a value follow the standard
+  library's `ParseIntError` naming, as `ParseArchitectureError` already did.
+  `AuthenticationTypeParseError`, `InstallerTypeParseError`, `PlatformParseError`,
+  `ScopeParseError` and `UpgradeBehaviorParseError` are renamed to `ParseAuthenticationTypeError`,
+  `ParseInstallerTypeError`, `ParsePlatformError`, `ParseScopeError` and
+  `ParseUpgradeBehaviorError`, and `CapabilityError` to `ParseCapabilityError`.
+- Error messages follow the standard library's style: they're lowercase sentences without trailing
+  punctuation, such as `package identifier must not be empty`, and say what a valid value is,
+  such as ``platform must be `Windows.Desktop` or `Windows.Universal` ``. A part of a
+  `ManifestVersion` or `MinimumOSVersion` that fails to parse names the version and the rule it
+  breaks, such as `manifest version part must not be greater than 65535`, `must only have digits`
+  or `must not be empty`, with the `ParseIntError` as its `source`.
 - **Breaking:** `Installer` and `InstallerManifest` hold their capabilities and restricted
   capabilities in one `capabilities` field of the new `Capabilities` type, in place of
   `capabilities` and `restricted_capabilities`. The manifest keys are unchanged.
@@ -149,6 +161,8 @@ Entries marked **Breaking** may need changes in code that uses this crate.
 
 ### Fixed
 
+- The message of `ParseAuthenticationTypeError` names the authentication type. It said "Upgrade
+  behavior did not match" before.
 - An optional field written as an empty string, such as `ReleaseNotes: ""` or `Silent: ""` under
   `InstallerSwitches`, deserializes the same as leaving the field out, as WinGet reads every empty
   value as `null`. It failed with an error such as "Switch cannot be empty" before.

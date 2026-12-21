@@ -36,7 +36,7 @@ mod upgrade_behavior;
 pub use apps_and_features_entries::{AppsAndFeaturesEntries, AppsAndFeaturesEntry};
 pub use architecture::{Architecture, ParseArchitectureError};
 pub use authentication::Authentication;
-pub use capability::{Capabilities, Capability, CapabilityError, RestrictedCapability};
+pub use capability::{Capabilities, Capability, ParseCapabilityError, RestrictedCapability};
 pub use channel::{Channel, ChannelError};
 pub use command::{Command, CommandError};
 pub use dependencies::{Dependencies, PackageDependency};
@@ -50,7 +50,7 @@ pub use install_mode::InstallMode;
 pub use installation_metadata::{InstallationMetadata, InstalledFile, InstalledFileType};
 pub use installer::Installer;
 pub use installer_return_code::{InstallerReturnCode, InstallerSuccessCode};
-pub use installer_type::{InstallerType, InstallerTypeParseError};
+pub use installer_type::{InstallerType, ParseInstallerTypeError};
 pub use manifest::InstallerManifest;
 pub use market::{Market, MarketError, Markets, MarketsError};
 pub use minimum_os_version::{MinimumOSVersion, MinimumOSVersionError};
@@ -59,17 +59,17 @@ pub use nested::{
     installer_type::NestedInstallerType,
 };
 pub use package_family_name::PackageFamilyName;
-pub use platform::{Platform, PlatformParseError};
+pub use platform::{ParsePlatformError, Platform};
 pub use protocol::{Protocol, ProtocolError};
 pub use release_date::{ReleaseDate, ReleaseDateError};
 pub use repair_behavior::RepairBehavior;
 pub use return_codes::{DuplicateReturnCodeError, ReturnCodes};
 pub use return_response::ReturnResponse;
-pub use scope::{Scope, ScopeParseError};
+pub use scope::{ParseScopeError, Scope};
 pub use switches::Switches;
 pub use unsupported_argument::UnsupportedArgument;
 pub use unsupported_os_architecture::UnsupportedOSArchitecture;
-pub use upgrade_behavior::{UpgradeBehavior, UpgradeBehaviorParseError};
+pub use upgrade_behavior::{ParseUpgradeBehaviorError, UpgradeBehavior};
 
 /// The file extensions of the installers that WinGet supports.
 pub const VALID_FILE_EXTENSIONS: [&str; 12] = [

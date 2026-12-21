@@ -2,7 +2,7 @@ use core::{fmt, num::ParseIntError, str::FromStr};
 
 use thiserror::Error;
 
-use crate::utils::parse_version_part;
+use crate::utils::{parse_version_part, part_error_reason};
 
 /// The version of the manifest schema that a manifest follows, such as `1.28.0`.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
@@ -11,17 +11,17 @@ pub struct ManifestVersion(u16, u16, u16);
 /// The error returned when a value isn't a valid [`ManifestVersion`].
 #[derive(Error, Debug, Eq, PartialEq)]
 pub enum ManifestVersionError {
-    #[error("Manifest version must have a major part")]
+    #[error("manifest version must have a major part")]
     NoMajorVersion,
-    #[error("Manifest version must have a minor part")]
+    #[error("manifest version must have a minor part")]
     NoMinorVersion,
-    #[error("Manifest version must have a patch part")]
+    #[error("manifest version must have a patch part")]
     NoPatchVersion,
-    #[error("Manifest version parts must not have a sign")]
+    #[error("manifest version parts must not have a sign")]
     Sign,
-    #[error("Manifest version parts must not have leading zeros")]
+    #[error("manifest version parts must not have leading zeros")]
     LeadingZero,
-    #[error(transparent)]
+    #[error("manifest version part {}", part_error_reason(.0))]
     InvalidPart(#[from] ParseIntError),
 }
 
@@ -180,5 +180,34 @@ mod tests {
         #[case] expected: ManifestVersionError,
     ) {
         assert_eq!(manifest_version.parse::<ManifestVersion>(), Err(expected));
+    }
+
+    #[rstest]
+    #[case("1.65536.0", "manifest version part must not be greater than 65535")]
+    #[case("1.x.0", "manifest version part must only have digits")]
+    #[case("1.-1.0", "manifest version part must only have digits")]
+    #[case("1..0", "manifest version part must not be empty")]
+    fn invalid_part_message(#[case] manifest_version: &str, #[case] expected: &str) {
+        use alloc::string::ToString;
+
+        let error = manifest_version.parse::<ManifestVersion>().unwrap_err();
+
+        assert!(matches!(error, ManifestVersionError::InvalidPart(_)));
+        assert_eq!(error.to_string(), expected);
+    }
+
+    #[cfg(feature = "serde")]
+    #[test]
+    fn deserialize_keeps_invalid_part_reason() {
+        use alloc::string::ToString;
+
+        let error = serde_yaml::from_str::<ManifestVersion>("1.65536.0").unwrap_err();
+
+        assert!(
+            error
+                .to_string()
+                .contains("manifest version part must not be greater than 65535"),
+            "{error}"
+        );
     }
 }

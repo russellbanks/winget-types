@@ -10,7 +10,7 @@ use super::{ExpectedReturnCode, InstallerReturnCode, InstallerSuccessCode};
 /// are compared as WinGet compares them, by their 32-bit value, so `-1` and `4294967295` are
 /// duplicates.
 #[derive(Error, Clone, Copy, Debug, Eq, PartialEq)]
-#[error("Duplicate installer return code found: {code}")]
+#[error("installer return code {code} appears more than once")]
 pub struct DuplicateReturnCodeError {
     code: InstallerReturnCode,
 }
@@ -566,9 +566,7 @@ mod tests {
     fn deserialize_rejects_duplicates(#[case] yaml: &str) {
         let error = serde_yaml::from_str::<Manifest>(yaml).unwrap_err();
         assert!(
-            error
-                .to_string()
-                .contains("Duplicate installer return code"),
+            error.to_string().contains("appears more than once"),
             "{error}"
         );
     }

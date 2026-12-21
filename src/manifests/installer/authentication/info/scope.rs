@@ -13,10 +13,10 @@ pub struct Scope(CompactString);
 /// The error returned when a value isn't a valid [`Scope`].
 #[derive(Debug, Error, Eq, PartialEq)]
 pub enum ScopeError {
-    #[error("Scope must not be empty")]
+    #[error("scope must not be empty")]
     Empty,
     #[error(
-        "Scope must not have more than {} characters but has {_0}",
+        "scope must not have more than {} characters but has {_0}",
         Scope::MAX_CHAR_LENGTH
     )]
     TooLong(usize),

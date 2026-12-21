@@ -13,10 +13,10 @@ pub struct Protocol(CompactString);
 /// The error returned when a value isn't a valid [`Protocol`].
 #[derive(Debug, Error, Eq, PartialEq)]
 pub enum ProtocolError {
-    #[error("Protocol must not be empty")]
+    #[error("protocol must not be empty")]
     Empty,
     #[error(
-        "Protocol must not have more than {} characters but has {_0}",
+        "protocol must not have more than {} characters but has {_0}",
         Protocol::MAX_CHAR_LENGTH
     )]
     TooLong(usize),
