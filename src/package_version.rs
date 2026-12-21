@@ -11,7 +11,7 @@ use super::{DISALLOWED_CHARACTERS, version::Version};
 /// `1.9`.
 ///
 /// [`ManifestVersion`]: crate::ManifestVersion
-#[derive(Clone, Debug, Default, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(try_from = "Version"))]
 #[repr(transparent)]

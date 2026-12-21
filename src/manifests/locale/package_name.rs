@@ -89,13 +89,6 @@ impl AsRef<str> for PackageName {
     }
 }
 
-impl Default for PackageName {
-    fn default() -> Self {
-        // SAFETY: `Package name` is longer than 2 characters
-        unsafe { Self::new_unchecked("Package name") }
-    }
-}
-
 impl fmt::Display for PackageName {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         self.0.fmt(f)

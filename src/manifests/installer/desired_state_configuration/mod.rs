@@ -42,9 +42,12 @@ mod tests {
 
     use super::DesiredStateConfiguration;
     use crate::{
-        Manifest, ManifestVersion, VersionManifest,
+        LanguageTag, Manifest, ManifestVersion, PackageIdentifier, PackageVersion, VersionManifest,
         installer::{Installer, InstallerManifest},
-        locale::{DefaultLocaleManifest, LocaleManifest},
+        locale::{
+            DefaultLocaleManifest, License, LocaleManifest, PackageName, Publisher,
+            ShortDescription,
+        },
     };
 
     const DSC: &str = indoc! {"
@@ -72,7 +75,7 @@ mod tests {
                 desired_state_configuration: Some(dsc),
                 ..Installer::default()
             }],
-            ..InstallerManifest::default()
+            ..InstallerManifest::new("Contoso.App".parse().unwrap(), "1.0.0".parse().unwrap())
         };
         let yaml = serde_yaml::to_string(&manifest).unwrap();
         assert_eq!(
@@ -106,16 +109,30 @@ mod tests {
 
     #[test]
     fn manifest_versions_and_schemas_match() {
-        fn check<M: Manifest + Default>() {
-            assert_eq!(
-                M::default().manifest_version(),
-                ManifestVersion::new(1, 28, 0)
-            );
+        fn check<M: Manifest>(manifest: &M) {
+            assert_eq!(manifest.manifest_version(), ManifestVersion::new(1, 28, 0));
             assert!(M::SCHEMA.ends_with(".1.28.0.schema.json"));
         }
-        check::<InstallerManifest>();
-        check::<DefaultLocaleManifest>();
-        check::<LocaleManifest>();
-        check::<VersionManifest>();
+
+        let identifier = PackageIdentifier::new("Contoso.App").unwrap();
+        let version = PackageVersion::new("1.0.0").unwrap();
+        let locale = LanguageTag::default();
+
+        check(&InstallerManifest::new(identifier.clone(), version.clone()));
+        check(&DefaultLocaleManifest::new(
+            identifier.clone(),
+            version.clone(),
+            locale.clone(),
+            Publisher::new("Contoso").unwrap(),
+            PackageName::new("Contoso App").unwrap(),
+            License::new("MIT").unwrap(),
+            ShortDescription::new("An app by Contoso").unwrap(),
+        ));
+        check(&LocaleManifest::new(
+            identifier.clone(),
+            version.clone(),
+            locale.clone(),
+        ));
+        check(&VersionManifest::new(identifier, version, locale));
     }
 }

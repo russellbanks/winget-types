@@ -76,13 +76,6 @@ impl AsRef<str> for ShortDescription {
     }
 }
 
-impl Default for ShortDescription {
-    fn default() -> Self {
-        // SAFETY: `Short description` is greater than 3 characters
-        unsafe { Self::new_unchecked("Short description") }
-    }
-}
-
 impl fmt::Display for ShortDescription {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         self.0.fmt(f)

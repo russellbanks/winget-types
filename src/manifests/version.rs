@@ -63,6 +63,7 @@ pub struct VersionManifest {
 impl VersionManifest {
     /// Creates a new [`VersionManifest`] from a [`PackageIdentifier`], a
     /// [`PackageVersion`], and a default locale tag.
+    #[must_use]
     pub fn new(
         package_identifier: PackageIdentifier,
         package_version: PackageVersion,
@@ -119,17 +120,5 @@ impl Manifest for VersionManifest {
 
     fn update_manifest_version(&mut self) {
         self.manifest_version.update();
-    }
-}
-
-impl Default for VersionManifest {
-    fn default() -> Self {
-        Self {
-            package_identifier: PackageIdentifier::default(),
-            package_version: PackageVersion::default(),
-            default_locale: LanguageTag::default(),
-            manifest_type: ManifestType::Version,
-            manifest_version: ManifestVersion::default(),
-        }
     }
 }

@@ -88,13 +88,6 @@ impl AsRef<str> for Publisher {
     }
 }
 
-impl Default for Publisher {
-    fn default() -> Self {
-        // SAFETY: `Publisher` is longer than 2 characters
-        unsafe { Self::new_unchecked("Publisher") }
-    }
-}
-
 impl fmt::Display for Publisher {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         self.0.fmt(f)

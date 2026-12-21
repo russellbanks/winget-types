@@ -352,24 +352,57 @@ pub struct DefaultLocaleManifest {
     pub manifest_version: ManifestVersion,
 }
 
-impl Default for DefaultLocaleManifest {
-    fn default() -> Self {
+impl DefaultLocaleManifest {
+    /// Creates a default locale manifest from the values that the manifest schema requires, with
+    /// no optional values.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use winget_types::{
+    ///     LanguageTag, PackageIdentifier, PackageVersion,
+    ///     locale::{DefaultLocaleManifest, License, PackageName, Publisher, ShortDescription},
+    /// };
+    ///
+    /// let manifest = DefaultLocaleManifest::new(
+    ///     PackageIdentifier::new("Contoso.App")?,
+    ///     PackageVersion::new("1.2.3")?,
+    ///     "en-US".parse::<LanguageTag>()?,
+    ///     Publisher::new("Contoso")?,
+    ///     PackageName::new("Contoso App")?,
+    ///     License::new("MIT")?,
+    ///     ShortDescription::new("An app by Contoso")?,
+    /// );
+    ///
+    /// assert_eq!(manifest.package_name.as_str(), "Contoso App");
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
+    #[must_use]
+    pub fn new(
+        package_identifier: PackageIdentifier,
+        package_version: PackageVersion,
+        package_locale: LanguageTag,
+        publisher: Publisher,
+        package_name: PackageName,
+        license: License,
+        short_description: ShortDescription,
+    ) -> Self {
         Self {
-            package_identifier: PackageIdentifier::default(),
-            package_version: PackageVersion::default(),
-            package_locale: LanguageTag::default(),
-            publisher: Publisher::default(),
+            package_identifier,
+            package_version,
+            package_locale,
+            publisher,
             publisher_url: None,
             publisher_support_url: None,
             privacy_url: None,
             author: None,
-            package_name: PackageName::default(),
+            package_name,
             package_url: None,
-            license: License::default(),
+            license,
             license_url: None,
             copyright: None,
             copyright_url: None,
-            short_description: ShortDescription::default(),
+            short_description,
             description: None,
             moniker: None,
             tags: BTreeSet::default(),
@@ -756,12 +789,34 @@ pub struct LocaleManifest {
     pub manifest_version: ManifestVersion,
 }
 
-impl Default for LocaleManifest {
-    fn default() -> Self {
+impl LocaleManifest {
+    /// Creates a locale manifest for a package version in another locale, with no values for that
+    /// locale yet.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use winget_types::{LanguageTag, PackageIdentifier, PackageVersion, locale::LocaleManifest};
+    ///
+    /// let manifest = LocaleManifest::new(
+    ///     PackageIdentifier::new("Contoso.App")?,
+    ///     PackageVersion::new("1.2.3")?,
+    ///     "fr-FR".parse::<LanguageTag>()?,
+    /// );
+    ///
+    /// assert!(manifest.short_description.is_none());
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
+    #[must_use]
+    pub fn new(
+        package_identifier: PackageIdentifier,
+        package_version: PackageVersion,
+        package_locale: LanguageTag,
+    ) -> Self {
         Self {
-            package_identifier: PackageIdentifier::default(),
-            package_version: PackageVersion::default(),
-            package_locale: LanguageTag::default(),
+            package_identifier,
+            package_version,
+            package_locale,
             publisher: None,
             publisher_url: None,
             publisher_support_url: None,
