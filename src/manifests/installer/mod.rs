@@ -53,7 +53,7 @@ pub use installer_return_code::{InstallerReturnCode, InstallerSuccessCode};
 pub use installer_type::{InstallerType, ParseInstallerTypeError};
 pub use manifest::InstallerManifest;
 pub use market::{Market, MarketError, Markets, MarketsError};
-pub use minimum_os_version::{MinimumOSVersion, MinimumOSVersionError};
+pub use minimum_os_version::{MinimumOsVersion, MinimumOsVersionError};
 pub use nested::{
     PortableCommandAlias, PortableCommandAliasError, installer_files::NestedInstallerFiles,
     installer_type::NestedInstallerType,
@@ -68,7 +68,7 @@ pub use return_response::ReturnResponse;
 pub use scope::{ParseScopeError, Scope};
 pub use switches::Switches;
 pub use unsupported_argument::UnsupportedArgument;
-pub use unsupported_os_architecture::UnsupportedOSArchitecture;
+pub use unsupported_os_architecture::UnsupportedOsArchitecture;
 pub use upgrade_behavior::{ParseUpgradeBehaviorError, UpgradeBehavior};
 
 /// The file extensions of the installers that WinGet supports.

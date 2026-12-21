@@ -8,9 +8,9 @@ use package_family_name::PackageFamilyName;
 use super::{
     AppsAndFeaturesEntries, Architecture, Authentication, Capabilities, Command, Dependencies,
     DesiredStateConfiguration, ElevationRequirement, FileExtension, InstallMode,
-    InstallationMetadata, InstallerManifest, InstallerType, Markets, MinimumOSVersion,
+    InstallationMetadata, InstallerManifest, InstallerType, Markets, MinimumOsVersion,
     NestedInstallerFiles, NestedInstallerType, Platform, Protocol, ReleaseDate, RepairBehavior,
-    ReturnCodes, Scope, Switches, UnsupportedArgument, UnsupportedOSArchitecture, UpgradeBehavior,
+    ReturnCodes, Scope, Switches, UnsupportedArgument, UnsupportedOsArchitecture, UpgradeBehavior,
 };
 use crate::{LanguageTag, Sha256String, url::DecodedUrl};
 
@@ -60,7 +60,7 @@ pub struct Installer {
             skip_serializing_if = "Option::is_none"
         )
     )]
-    pub minimum_os_version: Option<MinimumOSVersion>,
+    pub minimum_os_version: Option<MinimumOsVersion>,
 
     /// The hardware architecture targeted by the installer.
     ///
@@ -376,7 +376,7 @@ pub struct Installer {
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub unsupported_os_architectures: EnumSet<UnsupportedOSArchitecture>,
+    pub unsupported_os_architectures: EnumSet<UnsupportedOsArchitecture>,
 
     /// The list of Windows Package Manager Client arguments the installer does not support.
     ///

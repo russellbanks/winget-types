@@ -38,7 +38,7 @@ Entries marked **Breaking** may need changes in code that uses this crate.
 - `Sha256String::from_bytes`, `Sha256String::as_bytes` and conversions to and from `[u8; 32]`.
   ([#40](https://github.com/russellbanks/winget-types/pull/40))
 - `as_str` and `AsRef<str>` for `Platform`, `UnsupportedArgument` and
-  `UnsupportedOSArchitecture`.
+  `UnsupportedOsArchitecture`.
   ([#44](https://github.com/russellbanks/winget-types/pull/44))
 - `InstallerSwitch::as_str`.
   ([#42](https://github.com/russellbanks/winget-types/pull/42))
@@ -78,10 +78,14 @@ Entries marked **Breaking** may need changes in code that uses this crate.
   `ScopeParseError` and `UpgradeBehaviorParseError` are renamed to `ParseAuthenticationTypeError`,
   `ParseInstallerTypeError`, `ParsePlatformError`, `ParseScopeError` and
   `ParseUpgradeBehaviorError`, and `CapabilityError` to `ParseCapabilityError`.
+- **Breaking:** `MinimumOSVersion`, `MinimumOSVersionError` and `UnsupportedOSArchitecture` are
+  renamed to `MinimumOsVersion`, `MinimumOsVersionError` and `UnsupportedOsArchitecture`, as
+  Rust names treat an acronym as one word, like `Url` in `DecodedUrl`. The manifest keys
+  `MinimumOSVersion` and `UnsupportedOSArchitectures` are unchanged.
 - Error messages follow the standard library's style: they're lowercase sentences without trailing
   punctuation, such as `package identifier must not be empty`, and say what a valid value is,
   such as ``platform must be `Windows.Desktop` or `Windows.Universal` ``. A part of a
-  `ManifestVersion` or `MinimumOSVersion` that fails to parse names the version and the rule it
+  `ManifestVersion` or `MinimumOsVersion` that fails to parse names the version and the rule it
   breaks, such as `manifest version part must not be greater than 65535`, `must only have digits`
   or `must not be empty`, with the `ParseIntError` as its `source`.
 - **Breaking:** `Installer` and `InstallerManifest` hold their capabilities and restricted
@@ -103,7 +107,7 @@ Entries marked **Breaking** may need changes in code that uses this crate.
 - **Breaking:** capabilities and restricted capabilities are stored as `EnumSet<Capability>` and
   `EnumSet<RestrictedCapability>` in place of a `BTreeSet`.
   ([#44](https://github.com/russellbanks/winget-types/pull/44))
-- **Breaking:** `Platform` and `UnsupportedOSArchitecture` are enums for a single value, and the
+- **Breaking:** `Platform` and `UnsupportedOsArchitecture` are enums for a single value, and the
   installer fields that list them are an `EnumSet`. Their flag constants are now variants, such as
   `Platform::WindowsDesktop`.
   ([#44](https://github.com/russellbanks/winget-types/pull/44))
@@ -155,7 +159,7 @@ Entries marked **Breaking** may need changes in code that uses this crate.
   ([#43](https://github.com/russellbanks/winget-types/pull/43))
 - `Market` is stored inline as two bytes and is `Copy`.
   ([#39](https://github.com/russellbanks/winget-types/pull/39))
-- `ManifestVersion`, `MinimumOSVersion`, `DecodedUrl`, `Sha256String` and `Market` deserialize
+- `ManifestVersion`, `MinimumOsVersion`, `DecodedUrl`, `Sha256String` and `Market` deserialize
   without allocating an intermediate string.
   ([#24](https://github.com/russellbanks/winget-types/pull/24))
 - An `InstallerReturnCode` out of range reports the valid range when deserializing, rather than
@@ -178,7 +182,7 @@ Entries marked **Breaking** may need changes in code that uses this crate.
 - **Breaking:** the builders of `Switches`, `InstalledFile`, `Dependencies` and
   `AppsAndFeaturesEntry`. Set the public fields instead, starting from `Default::default()` or
   `InstalledFile::new`, such as `Switches { silent: Some(switch), ..Switches::default() }`.
-- **Breaking:** `TryFrom<CompactString>` for `ManifestVersion`, `MinimumOSVersion`, `DecodedUrl`,
+- **Breaking:** `TryFrom<CompactString>` for `ManifestVersion`, `MinimumOsVersion`, `DecodedUrl`,
   `Sha256String` and `Market`. `FromStr` accepts the same input.
   ([#24](https://github.com/russellbanks/winget-types/pull/24))
 - The `base16ct`, `bitflags`, `bon`, `camino`, `percent-encoding` and `smallvec` dependencies.
@@ -192,7 +196,7 @@ Entries marked **Breaking** may need changes in code that uses this crate.
   value as `null`. It failed with an error such as "Switch cannot be empty" before.
 - A quoted installer return code, such as `"3010"` under `InstallerSuccessCodes`, deserializes as
   the number it holds, as WinGet reads it. It failed with "invalid type: string" before.
-- **Breaking:** a part of a `ManifestVersion` or `MinimumOSVersion` with a `+` sign or a leading
+- **Breaking:** a part of a `ManifestVersion` or `MinimumOsVersion` with a `+` sign or a leading
   zero, such as `+1.28.0` or `10.0.017763.0`, fails to parse with the new `Sign` or `LeadingZero`
   error, as the manifest schema requires. Both were accepted before and written back without them.
 - **Breaking:** `ShortDescription` needs at least 3 characters, as the manifest schema requires.
