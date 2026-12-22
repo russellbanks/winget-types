@@ -12,6 +12,12 @@ use url::{ParseError, Url};
 /// exist. The only changes are those of the [URL Standard] that [`Url`] follows, such as
 /// lowercasing the scheme and host, which don't change the resource that the URL names.
 ///
+/// The 2048 characters are counted as the URL is written, as the manifest schema counts them.
+/// [`Url`] can write a URL longer than it was read: it adds a `/` to an empty path, writes an
+/// international domain name in punycode, and percent-encodes spaces and non-ASCII characters. So
+/// a URL read from a manifest the schema accepts is accepted here too, even if it would be written
+/// back with more than 2048 characters.
+///
 /// The URL can be read through [`Deref`] but not changed in place, since a change could break the
 /// rules above. Make a new `HttpUrl` instead.
 ///
@@ -66,8 +72,7 @@ impl HttpUrl {
     ///
     /// Returns an `Err` if the URL:
     /// 1. Doesn't start with `http://` or `https://`, in any case
-    /// 2. Has more than 2048 characters, as it's written or once [`Url`] has percent-encoded the
-    ///    characters that a URL can't contain, such as spaces and non-ASCII characters
+    /// 2. Has more than 2048 characters as it's written
     /// 3. Isn't a valid URL, such as one without a host
     pub fn new<T: AsRef<str>>(url: T) -> Result<Self, HttpUrlError> {
         let url = url.as_ref();
@@ -80,7 +85,8 @@ impl HttpUrl {
             return Err(HttpUrlError::TooLong);
         }
 
-        Self::try_from(Url::parse(url)?)
+        // The scheme check above means the parsed scheme is `http` or `https`
+        Ok(Self(Url::parse(url)?))
     }
 
     /// Returns the serialization of this URL.
@@ -118,7 +124,7 @@ impl TryFrom<Url> for HttpUrl {
     type Error = HttpUrlError;
 
     /// Checks that a [`Url`] has an `http` or `https` scheme and that its serialization has at
-    /// most 2048 characters.
+    /// most 2048 characters, since there's no written form to count.
     fn try_from(url: Url) -> Result<Self, Self::Error> {
         if !matches!(url.scheme(), "http" | "https") {
             return Err(HttpUrlError::Scheme);
@@ -275,16 +281,33 @@ mod tests {
 
     #[test]
     fn counts_characters_not_bytes() {
-        // Each `é` is two bytes and is written as the six characters `%C3%A9`
+        // Each `é` is two bytes
         let base = "https://example.com/";
         let url = format!(
             "{base}{}",
             "é".repeat(HttpUrl::MAX_CHAR_LENGTH - base.len())
         );
         assert_eq!(url.chars().count(), HttpUrl::MAX_CHAR_LENGTH);
+        assert!(url.parse::<HttpUrl>().is_ok());
 
-        // The written form is too long, even though the input isn't
+        let url = format!("{url}é");
         assert_eq!(url.parse::<HttpUrl>(), Err(HttpUrlError::TooLong));
+    }
+
+    #[rstest]
+    #[case::empty_path_gains_slash("https://example.com?")]
+    #[case::idn_becomes_punycode("https://bücher.example/")]
+    #[case::non_ascii_is_percent_encoded("https://example.com/é")]
+    #[case::space_is_percent_encoded("https://example.com/a b")]
+    fn counts_length_as_written(#[case] start: &str) {
+        let url = format!(
+            "{start}{}",
+            "a".repeat(HttpUrl::MAX_CHAR_LENGTH - start.chars().count())
+        );
+        assert_eq!(url.chars().count(), HttpUrl::MAX_CHAR_LENGTH);
+
+        let parsed = url.parse::<HttpUrl>().unwrap();
+        assert!(parsed.as_str().len() > HttpUrl::MAX_CHAR_LENGTH);
     }
 
     #[test]
