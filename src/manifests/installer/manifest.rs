@@ -1,6 +1,6 @@
 #![expect(clippy::struct_excessive_bools)]
 
-use alloc::{collections::BTreeSet, string::String, vec::Vec};
+use alloc::string::String;
 
 use enumset::EnumSet;
 use itertools::Itertools;
@@ -14,7 +14,8 @@ use super::{
     ReturnCodes, Scope, Switches, UnsupportedArgument, UnsupportedOsArchitecture, UpgradeBehavior,
 };
 use crate::{
-    LanguageTag, Manifest, ManifestType, ManifestVersion, PackageIdentifier, PackageVersion,
+    BoundedSet, BoundedVec, LanguageTag, Manifest, ManifestType, ManifestVersion,
+    PackageIdentifier, PackageVersion,
 };
 
 /// An installer manifest, which describes how to install a package version.
@@ -151,12 +152,12 @@ pub struct InstallerManifest {
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "BTreeSet::is_empty",
+            skip_serializing_if = "BoundedSet::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub nested_installer_files: BTreeSet<NestedInstallerFiles>,
+    pub nested_installer_files: BoundedSet<NestedInstallerFiles, 1024>,
 
     /// The scope the package is installed under.
     ///
@@ -229,12 +230,12 @@ pub struct InstallerManifest {
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "BTreeSet::is_empty",
+            skip_serializing_if = "BoundedSet::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub commands: BTreeSet<Command>,
+    pub commands: BoundedSet<Command, 16>,
 
     /// Any protocols (i.e. URI schemes) supported by the package. For example: `["ftp", "ldap"]`.
     /// Entries shouldn't have trailing colons. The Windows Package Manager does not support any
@@ -242,12 +243,12 @@ pub struct InstallerManifest {
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "BTreeSet::is_empty",
+            skip_serializing_if = "BoundedSet::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub protocols: BTreeSet<Protocol>,
+    pub protocols: BoundedSet<Protocol, 64>,
 
     /// Any file extensions supported by the package.
     ///
@@ -257,12 +258,12 @@ pub struct InstallerManifest {
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "BTreeSet::is_empty",
+            skip_serializing_if = "BoundedSet::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub file_extensions: BTreeSet<FileExtension>,
+    pub file_extensions: BoundedSet<FileExtension, 512>,
 
     /// Any dependencies required to install or run the package.
     #[cfg_attr(
@@ -499,7 +500,7 @@ pub struct InstallerManifest {
     pub desired_state_configuration: Option<DesiredStateConfiguration>,
 
     /// The installers of the package version, such as one for each architecture or scope.
-    pub installers: Vec<Installer>,
+    pub installers: BoundedVec<Installer, 1024>,
 
     /// The manifest type.
     ///
@@ -533,10 +534,10 @@ impl InstallerManifest {
     /// };
     ///
     /// let manifest = InstallerManifest {
-    ///     installers: vec![Installer {
+    ///     installers: [Installer {
     ///         architecture: Architecture::X64,
     ///         ..Installer::default()
-    ///     }],
+    ///     }].into(),
     ///     ..InstallerManifest::new(
     ///         PackageIdentifier::new("Contoso.App")?,
     ///         PackageVersion::new("1.2.3")?,
@@ -557,15 +558,15 @@ impl InstallerManifest {
             minimum_os_version: None,
             r#type: None,
             nested_installer_type: None,
-            nested_installer_files: BTreeSet::default(),
+            nested_installer_files: BoundedSet::default(),
             scope: None,
             install_modes: EnumSet::empty(),
             switches: Switches::default(),
             return_codes: ReturnCodes::new(),
             upgrade_behavior: None,
-            commands: BTreeSet::default(),
-            protocols: BTreeSet::default(),
-            file_extensions: BTreeSet::default(),
+            commands: BoundedSet::default(),
+            protocols: BoundedSet::default(),
+            file_extensions: BoundedSet::default(),
             dependencies: Dependencies::default(),
             package_family_name: None,
             product_code: None,
@@ -586,7 +587,7 @@ impl InstallerManifest {
             archive_binaries_depend_on_path: false,
             authentication: None,
             desired_state_configuration: None,
-            installers: Vec::default(),
+            installers: BoundedVec::default(),
             manifest_type: ManifestType::Installer,
             manifest_version: ManifestVersion::default(),
         }
@@ -689,7 +690,7 @@ impl InstallerManifest {
     ///
     /// let mut manifest = InstallerManifest {
     ///     scope: Some(Scope::Machine),
-    ///     installers: vec![
+    ///     installers: [
     ///         Installer {
     ///             architecture: Architecture::X64,
     ///             ..Installer::default()
@@ -699,7 +700,7 @@ impl InstallerManifest {
     ///             scope: Some(Scope::User),
     ///             ..Installer::default()
     ///         },
-    ///     ],
+    ///     ].into(),
     ///     ..InstallerManifest::new("Contoso.App".parse()?, "1.2.3".parse()?)
     /// };
     ///
@@ -796,10 +797,10 @@ impl InstallerManifest {
 
 #[cfg(test)]
 mod tests {
-    use alloc::{collections::BTreeSet, vec};
+    use alloc::vec::Vec;
 
     use crate::{
-        LanguageTag,
+        BoundedSet, BoundedVec, LanguageTag,
         installer::{
             Architecture, Dependencies, Installer, InstallerManifest, PackageDependency, Scope,
             Switches,
@@ -814,7 +815,7 @@ mod tests {
     fn optimize_pushes_down_root_value_when_installers_diverge() {
         let mut manifest = InstallerManifest {
             scope: Some(Scope::User),
-            installers: vec![
+            installers: [
                 Installer {
                     architecture: Architecture::X86,
                     ..Installer::default()
@@ -824,7 +825,8 @@ mod tests {
                     scope: Some(Scope::Machine),
                     ..Installer::default()
                 },
-            ],
+            ]
+            .into(),
             ..new_manifest()
         };
 
@@ -836,7 +838,7 @@ mod tests {
                 .installers
                 .iter()
                 .map(|installer| (installer.architecture, installer.scope))
-                .collect::<vec::Vec<_>>(),
+                .collect::<Vec<_>>(),
             [
                 (Architecture::X86, Some(Scope::User)),
                 (Architecture::X64, Some(Scope::Machine))
@@ -848,7 +850,7 @@ mod tests {
     fn optimize_keeps_root_value_when_all_installers_inherit_it() {
         let mut manifest = InstallerManifest {
             scope: Some(Scope::User),
-            installers: vec![
+            installers: [
                 Installer {
                     architecture: Architecture::X86,
                     ..Installer::default()
@@ -857,7 +859,8 @@ mod tests {
                     architecture: Architecture::X64,
                     ..Installer::default()
                 },
-            ],
+            ]
+            .into(),
             ..new_manifest()
         };
 
@@ -888,7 +891,7 @@ mod tests {
     fn flatten_moves_root_values_into_installers_that_inherit_them() {
         let mut manifest = InstallerManifest {
             scope: Some(Scope::Machine),
-            installers: vec![
+            installers: [
                 Installer {
                     architecture: Architecture::X64,
                     ..Installer::default()
@@ -898,7 +901,8 @@ mod tests {
                     scope: Some(Scope::User),
                     ..Installer::default()
                 },
-            ],
+            ]
+            .into(),
             ..new_manifest()
         };
 
@@ -918,20 +922,21 @@ mod tests {
                 ..Switches::default()
             },
             dependencies: Dependencies {
-                windows_features: BTreeSet::from(["NetFx3".into()]),
+                windows_features: BoundedSet::from(["NetFx3".into()]),
                 ..Dependencies::default()
             },
-            installers: vec![Installer {
+            installers: [Installer {
                 switches: Switches {
                     custom: "/OWN".parse().ok(),
                     ..Switches::default()
                 },
                 dependencies: Dependencies {
-                    windows_libraries: BTreeSet::from(["vcredist".into()]),
+                    windows_libraries: BoundedSet::from(["vcredist".into()]),
                     ..Dependencies::default()
                 },
                 ..Installer::default()
-            }],
+            }]
+            .into(),
             ..new_manifest()
         };
 
@@ -950,7 +955,7 @@ mod tests {
         assert_eq!(
             installer.dependencies,
             Dependencies {
-                windows_libraries: BTreeSet::from(["vcredist".into()]),
+                windows_libraries: BoundedSet::from(["vcredist".into()]),
                 ..Dependencies::default()
             }
         );
@@ -961,11 +966,11 @@ mod tests {
     #[test]
     fn optimize_keeps_dependencies_that_differ_on_the_installers() {
         let dependencies = |package: &str| Dependencies {
-            windows_features: BTreeSet::from(["NetFx3".into()]),
-            packages: BTreeSet::from([PackageDependency::new(package.parse().unwrap())]),
+            windows_features: BoundedSet::from(["NetFx3".into()]),
+            packages: BoundedSet::from([PackageDependency::new(package.parse().unwrap())]),
             ..Dependencies::default()
         };
-        let installers = vec![
+        let installers = BoundedVec::from([
             Installer {
                 architecture: Architecture::X64,
                 dependencies: dependencies("Microsoft.VCRedist.2015+.x64"),
@@ -976,7 +981,7 @@ mod tests {
                 dependencies: dependencies("Microsoft.VCRedist.2015+.arm64"),
                 ..Installer::default()
             },
-        ];
+        ]);
         let mut manifest = InstallerManifest {
             installers: installers.clone(),
             ..new_manifest()
@@ -1009,7 +1014,7 @@ mod tests {
                 custom: "/ALLUSERS".parse().ok(),
                 ..Switches::default()
             },
-            installers: vec![
+            installers: [
                 Installer {
                     architecture: Architecture::X86,
                     ..Installer::default()
@@ -1018,7 +1023,8 @@ mod tests {
                     architecture: Architecture::X64,
                     ..Installer::default()
                 },
-            ],
+            ]
+            .into(),
             ..new_manifest()
         };
         manifest.optimize();
@@ -1033,7 +1039,7 @@ mod tests {
     #[test]
     fn optimize_duplicate_locale() {
         let mut manifest = InstallerManifest {
-            installers: vec![
+            installers: [
                 Installer {
                     locale: Some("en-US".parse::<LanguageTag>().unwrap()),
                     architecture: Architecture::X86,
@@ -1044,7 +1050,8 @@ mod tests {
                     architecture: Architecture::X64,
                     ..Installer::default()
                 },
-            ],
+            ]
+            .into(),
             ..new_manifest()
         };
 
@@ -1054,7 +1061,7 @@ mod tests {
             manifest,
             InstallerManifest {
                 locale: Some("en-US".parse::<LanguageTag>().unwrap()),
-                installers: vec![
+                installers: [
                     Installer {
                         architecture: Architecture::X86,
                         ..Installer::default()
@@ -1063,7 +1070,8 @@ mod tests {
                         architecture: Architecture::X64,
                         ..Installer::default()
                     },
-                ],
+                ]
+                .into(),
                 ..new_manifest()
             }
         )
@@ -1072,7 +1080,7 @@ mod tests {
     #[test]
     fn optimize_duplicate_switch() {
         let mut manifest = InstallerManifest {
-            installers: vec![
+            installers: [
                 Installer {
                     architecture: Architecture::X86,
                     switches: Switches {
@@ -1090,7 +1098,8 @@ mod tests {
                     },
                     ..Installer::default()
                 },
-            ],
+            ]
+            .into(),
             ..new_manifest()
         };
 
@@ -1103,7 +1112,7 @@ mod tests {
                     silent: "--silent".parse().ok(),
                     ..Switches::default()
                 },
-                installers: vec![
+                installers: [
                     Installer {
                         architecture: Architecture::X86,
                         switches: Switches {
@@ -1116,7 +1125,8 @@ mod tests {
                         architecture: Architecture::X64,
                         ..Installer::default()
                     },
-                ],
+                ]
+                .into(),
                 ..new_manifest()
             }
         )
@@ -1138,7 +1148,7 @@ mod tests {
         // expected return codes of its own.
         let mut manifest = InstallerManifest {
             return_codes: ReturnCodes::try_new([success], []).unwrap(),
-            installers: vec![
+            installers: [
                 Installer {
                     architecture: Architecture::X86,
                     ..Installer::default()
@@ -1148,7 +1158,8 @@ mod tests {
                     return_codes: ReturnCodes::try_new([], [expected.clone()]).unwrap(),
                     ..Installer::default()
                 },
-            ],
+            ]
+            .into(),
             ..new_manifest()
         };
 
@@ -1163,7 +1174,7 @@ mod tests {
                 .installers
                 .iter()
                 .map(|installer| installer.return_codes.clone())
-                .collect::<vec::Vec<_>>(),
+                .collect::<Vec<_>>(),
             [
                 ReturnCodes::new(),
                 ReturnCodes::try_new([], [expected]).unwrap()
@@ -1188,10 +1199,11 @@ mod tests {
         .unwrap();
         let mut manifest = InstallerManifest {
             return_codes: ReturnCodes::try_new([code], []).unwrap(),
-            installers: vec![Installer {
+            installers: [Installer {
                 return_codes: own.clone(),
                 ..Installer::default()
-            }],
+            }]
+            .into(),
             ..new_manifest()
         };
 
@@ -1212,10 +1224,11 @@ mod tests {
         let location = PathBuf::from(r"%ProgramFiles%\App");
         let mut manifest = InstallerManifest {
             installation_metadata: InstallationMetadata::new(None::<PathBuf>, installed_files()),
-            installers: vec![Installer {
+            installers: [Installer {
                 installation_metadata: InstallationMetadata::new_install_location(location.clone()),
                 ..Installer::default()
-            }],
+            }]
+            .into(),
             ..new_manifest()
         };
 
@@ -1242,10 +1255,11 @@ mod tests {
             ..Installer::default()
         };
         let mut manifest = InstallerManifest {
-            installers: vec![
+            installers: [
                 installer(Architecture::X86, r"%ProgramFiles(x86)%\App"),
                 installer(Architecture::X64, r"%ProgramFiles%\App"),
-            ],
+            ]
+            .into(),
             ..new_manifest()
         };
 
@@ -1275,7 +1289,7 @@ mod tests {
                 misfiled: RestrictedCapability::UnvirtualizedResources.into(),
                 restricted: RestrictedCapability::PackageManagement.into(),
             },
-            installers: vec![
+            installers: [
                 Installer {
                     architecture: Architecture::X86,
                     capabilities: Capabilities {
@@ -1292,7 +1306,8 @@ mod tests {
                     },
                     ..Installer::default()
                 },
-            ],
+            ]
+            .into(),
             ..new_manifest()
         };
 

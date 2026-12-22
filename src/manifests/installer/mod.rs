@@ -63,7 +63,7 @@ pub use platform::{ParsePlatformError, Platform};
 pub use protocol::{Protocol, ProtocolError};
 pub use release_date::{ReleaseDate, ReleaseDateError};
 pub use repair_behavior::RepairBehavior;
-pub use return_codes::{DuplicateReturnCodeError, ReturnCodes};
+pub use return_codes::{DuplicateReturnCodeError, ReturnCodes, ReturnCodesError};
 pub use return_response::ReturnResponse;
 pub use scope::{ParseScopeError, Scope};
 pub use switches::Switches;

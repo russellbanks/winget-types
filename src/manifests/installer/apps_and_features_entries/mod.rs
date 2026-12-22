@@ -1,17 +1,22 @@
 mod apps_and_features_entry;
 
-use alloc::{vec, vec::Vec};
+use alloc::vec::{self, Vec};
 use core::slice;
 
 pub use apps_and_features_entry::AppsAndFeaturesEntry;
+
+use crate::{BoundedVec, TooManyItemsError};
 
 /// The [`AppsAndFeaturesEntry`] values of an installer.
 #[derive(Clone, Debug, Default, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(transparent))]
-pub struct AppsAndFeaturesEntries(Vec<AppsAndFeaturesEntry>);
+pub struct AppsAndFeaturesEntries(BoundedVec<AppsAndFeaturesEntry, 128>);
 
 impl AppsAndFeaturesEntries {
+    /// The maximum number of entries, including empty ones.
+    pub const MAX_ITEMS: usize = BoundedVec::<AppsAndFeaturesEntry, 128>::MAX_ITEMS;
+
     /// Constructs a new, empty `AppsAndFeaturesEntries`.
     ///
     /// The collection will not allocate until elements are pushed onto it.
@@ -25,20 +30,36 @@ impl AppsAndFeaturesEntries {
     #[must_use]
     #[inline]
     pub const fn new() -> Self {
-        Self(Vec::new())
+        Self(BoundedVec::new())
     }
 
     /// Consumes `self`, returning the inner `Vec<AppsAndFeaturesEntry>`.
     #[must_use]
     #[inline]
     pub fn into_inner(self) -> Vec<AppsAndFeaturesEntry> {
-        self.0
+        self.0.into_inner()
+    }
+
+    /// Creates a new `AppsAndFeaturesEntries` from an iterator of [`AppsAndFeaturesEntry`].
+    ///
+    /// # Errors
+    ///
+    /// Returns an `Err` if there are more than 128 entries.
+    pub fn try_from_iter<I>(entries: I) -> Result<Self, TooManyItemsError>
+    where
+        I: IntoIterator<Item = AppsAndFeaturesEntry>,
+    {
+        BoundedVec::try_from_iter(entries).map(Self)
     }
 
     /// Appends an [`AppsAndFeaturesEntry`] to the back of the apps and features entries.
+    ///
+    /// # Errors
+    ///
+    /// Returns an `Err` and leaves the entries unchanged if there are already 128 entries.
     #[inline]
-    pub fn push(&mut self, entry: AppsAndFeaturesEntry) {
-        self.0.push(entry);
+    pub fn push(&mut self, entry: AppsAndFeaturesEntry) -> Result<(), TooManyItemsError> {
+        self.0.push(entry)
     }
 
     /// Clears the apps and features entries, removing all values.
@@ -66,17 +87,19 @@ impl AppsAndFeaturesEntries {
     ///
     /// ```
     /// # use winget_types::installer::{AppsAndFeaturesEntries, AppsAndFeaturesEntry};
+    /// # use winget_types::TooManyItemsError;
     /// let mut apps_and_features_entries = AppsAndFeaturesEntries::new();
     /// assert!(apps_and_features_entries.is_empty());
     ///
-    /// apps_and_features_entries.push(AppsAndFeaturesEntry::default());
+    /// apps_and_features_entries.push(AppsAndFeaturesEntry::default())?;
     /// assert!(apps_and_features_entries.is_empty());
     ///
     /// apps_and_features_entries.push(AppsAndFeaturesEntry {
     ///     publisher: Some("Microsoft".into()),
     ///     ..AppsAndFeaturesEntry::default()
-    /// });
+    /// })?;
     /// assert!(!apps_and_features_entries.is_empty());
+    /// # Ok::<(), TooManyItemsError>(())
     /// ```
     #[must_use]
     pub fn is_empty(&self) -> bool {
@@ -100,29 +123,29 @@ impl AppsAndFeaturesEntries {
     }
 }
 
-impl<T> From<T> for AppsAndFeaturesEntries
-where
-    T: Into<Vec<AppsAndFeaturesEntry>>,
-{
-    /// Creates a new `AppsAndFeaturesEntries` from any type that implements
-    /// `Into<Vec<AppsAndFeaturesEntry>>`.
+impl<const N: usize> From<[AppsAndFeaturesEntry; N]> for AppsAndFeaturesEntries {
+    /// Creates a new `AppsAndFeaturesEntries` from an array, which fails to compile if the array
+    /// has more than 128 entries.
     #[inline]
-    fn from(apps_and_features_entries: T) -> Self {
-        Self(apps_and_features_entries.into())
+    fn from(entries: [AppsAndFeaturesEntry; N]) -> Self {
+        Self(entries.into())
+    }
+}
+
+impl TryFrom<Vec<AppsAndFeaturesEntry>> for AppsAndFeaturesEntries {
+    type Error = TooManyItemsError;
+
+    #[inline]
+    fn try_from(entries: Vec<AppsAndFeaturesEntry>) -> Result<Self, Self::Error> {
+        entries.try_into().map(Self)
     }
 }
 
 impl From<AppsAndFeaturesEntry> for AppsAndFeaturesEntries {
     /// Creates a new `AppsAndFeaturesEntries` from a single `AppsAndFeaturesEntry`.
     #[inline]
-    fn from(apps_and_features_entries: AppsAndFeaturesEntry) -> Self {
-        Self(vec![apps_and_features_entries])
-    }
-}
-
-impl FromIterator<AppsAndFeaturesEntry> for AppsAndFeaturesEntries {
-    fn from_iter<I: IntoIterator<Item = AppsAndFeaturesEntry>>(iter: I) -> Self {
-        Self(iter.into_iter().collect())
+    fn from(entry: AppsAndFeaturesEntry) -> Self {
+        Self([entry].into())
     }
 }
 

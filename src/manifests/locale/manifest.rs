@@ -1,11 +1,10 @@
-use alloc::collections::BTreeSet;
-
 use super::{
     Agreement, Author, Copyright, Description, Documentation, Icon, InstallationNotes, License,
     Moniker, PackageName, Publisher, ReleaseNotes, ShortDescription, Tag,
 };
 use crate::{
-    LanguageTag, Manifest, ManifestType, ManifestVersion, PackageIdentifier, PackageVersion,
+    BoundedSet, LanguageTag, Manifest, ManifestType, ManifestVersion, PackageIdentifier,
+    PackageVersion,
     url::{
         CopyrightUrl, HttpUrl, LicenseUrl, PackageUrl, PublisherSupportUrl, PublisherUrl,
         ReleaseNotesUrl,
@@ -245,12 +244,12 @@ pub struct DefaultLocaleManifest {
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "BTreeSet::is_empty",
+            skip_serializing_if = "BoundedSet::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub tags: BTreeSet<Tag>,
+    pub tags: BoundedSet<Tag, 16>,
 
     /// Any agreements a user must accept prior to download and subsequent install or upgrade.
     ///
@@ -259,12 +258,12 @@ pub struct DefaultLocaleManifest {
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "BTreeSet::is_empty",
+            skip_serializing_if = "BoundedSet::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub agreements: BTreeSet<Agreement>,
+    pub agreements: BoundedSet<Agreement, 128>,
 
     /// The release notes for a package.
     #[cfg_attr(
@@ -314,23 +313,23 @@ pub struct DefaultLocaleManifest {
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "BTreeSet::is_empty",
+            skip_serializing_if = "BoundedSet::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub documentations: BTreeSet<Documentation>,
+    pub documentations: BoundedSet<Documentation, 256>,
 
     /// Icons for the package.
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "BTreeSet::is_empty",
+            skip_serializing_if = "BoundedSet::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub icons: BTreeSet<Icon>,
+    pub icons: BoundedSet<Icon, 1024>,
 
     /// The manifest type.
     ///
@@ -404,14 +403,14 @@ impl DefaultLocaleManifest {
             short_description,
             description: None,
             moniker: None,
-            tags: BTreeSet::default(),
-            agreements: BTreeSet::default(),
+            tags: BoundedSet::default(),
+            agreements: BoundedSet::default(),
             release_notes: None,
             release_notes_url: None,
             purchase_url: None,
             installation_notes: None,
-            documentations: BTreeSet::default(),
-            icons: BTreeSet::default(),
+            documentations: BoundedSet::default(),
+            icons: BoundedSet::default(),
             manifest_type: ManifestType::DefaultLocale,
             manifest_version: ManifestVersion::default(),
         }
@@ -682,12 +681,12 @@ pub struct LocaleManifest {
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "BTreeSet::is_empty",
+            skip_serializing_if = "BoundedSet::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub tags: BTreeSet<Tag>,
+    pub tags: BoundedSet<Tag, 16>,
 
     /// Any agreements a user must accept prior to download and subsequent install or upgrade.
     ///
@@ -696,12 +695,12 @@ pub struct LocaleManifest {
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "BTreeSet::is_empty",
+            skip_serializing_if = "BoundedSet::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub agreements: BTreeSet<Agreement>,
+    pub agreements: BoundedSet<Agreement, 128>,
 
     /// The release notes for a package.
     #[cfg_attr(
@@ -751,23 +750,23 @@ pub struct LocaleManifest {
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "BTreeSet::is_empty",
+            skip_serializing_if = "BoundedSet::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub documentations: BTreeSet<Documentation>,
+    pub documentations: BoundedSet<Documentation, 256>,
 
     /// Icons for the package.
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "BTreeSet::is_empty",
+            skip_serializing_if = "BoundedSet::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub icons: BTreeSet<Icon>,
+    pub icons: BoundedSet<Icon, 1024>,
 
     /// The manifest type.
     ///
@@ -829,14 +828,14 @@ impl LocaleManifest {
             copyright_url: None,
             short_description: None,
             description: None,
-            tags: BTreeSet::default(),
-            agreements: BTreeSet::default(),
+            tags: BoundedSet::default(),
+            agreements: BoundedSet::default(),
             release_notes: None,
             release_notes_url: None,
             purchase_url: None,
             installation_notes: None,
-            documentations: BTreeSet::default(),
-            icons: BTreeSet::default(),
+            documentations: BoundedSet::default(),
+            icons: BoundedSet::default(),
             manifest_type: ManifestType::Locale,
             manifest_version: ManifestVersion::default(),
         }
