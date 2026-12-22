@@ -102,6 +102,11 @@ Entries marked **Breaking** may need changes in code that uses this crate.
   build and revision. `patch` is renamed to `build`, and what was `build` is now `revision`. Code
   that calls `build` still compiles but gets a different part: for `10.0.17763.1` it returns
   `17763`, where it returned `1` before.
+- **Breaking:** the `sha_256` and `signature_sha_256` fields of `Installer` are renamed to `sha256`
+  and `signature_sha256`, as `InstalledFile` and `Icon` already name theirs. The manifest keys
+  `InstallerSha256` and `SignatureSha256` are unchanged.
+- **Breaking:** the `utils::sha_256` module is renamed to `utils::sha256`. `Sha256String` is still
+  exported from the crate root too.
 - Error messages follow the standard library's style: they're lowercase sentences without trailing
   punctuation, such as `package identifier must not be empty`, and say what a valid value is,
   such as ``platform must be `Windows.Desktop` or `Windows.Universal` ``. A part of a

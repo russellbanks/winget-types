@@ -9,7 +9,7 @@ mod relative_dirs;
 #[cfg(feature = "serde")]
 mod serde_from_str;
 /// The [`Sha256String`](crate::Sha256String) type.
-pub mod sha_256;
+pub mod sha256;
 mod version_part;
 
 #[cfg(feature = "serde")]

@@ -132,7 +132,7 @@ fn null_channel() {
 }
 
 #[test]
-fn null_signature_sha_256() {
+fn null_signature_sha256() {
     assert_eq!(
         installer_manifest("", "  SignatureSha256: ~\n"),
         installer_manifest("", "")

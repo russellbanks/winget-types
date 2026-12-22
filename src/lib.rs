@@ -118,7 +118,7 @@ pub use sha2;
 pub use typed_path;
 pub use utils::{
     language_tag::LanguageTag,
-    sha_256::{Sha256String, Sha256StringError},
+    sha256::{Sha256String, Sha256StringError},
 };
 pub use version::Version;
 

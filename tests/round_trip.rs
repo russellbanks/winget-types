@@ -107,7 +107,7 @@ fn msix_installer_manifest() {
     assert!(manifest.package_family_name.is_some());
     assert!(manifest.markets.is_some());
     assert!(!manifest.unsupported_arguments.is_empty());
-    assert!(manifest.installers[0].signature_sha_256.is_some());
+    assert!(manifest.installers[0].signature_sha256.is_some());
 }
 
 #[test]

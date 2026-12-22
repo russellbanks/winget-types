@@ -144,7 +144,7 @@ pub struct Installer {
     /// modified. The Windows Package Manager will compare the hash in the manifest with the
     /// calculated hash of the installer after it has been downloaded.
     #[cfg_attr(feature = "serde", serde(rename = "InstallerSha256"))]
-    pub sha_256: Sha256String,
+    pub sha256: Sha256String,
 
     /// The signature file (AppxSignature.p7x) inside an MSIX installer. It is used to provide
     /// streaming install for MSIX packages.
@@ -156,7 +156,7 @@ pub struct Installer {
             skip_serializing_if = "Option::is_none"
         )
     )]
-    pub signature_sha_256: Option<Sha256String>,
+    pub signature_sha256: Option<Sha256String>,
 
     /// The install modes supported by the installer.
     ///
@@ -556,8 +556,8 @@ impl Installer {
             nested_installer_files,
             scope,
             url: _,
-            sha_256: _,
-            signature_sha_256: _,
+            sha256: _,
+            signature_sha256: _,
             install_modes,
             switches,
             return_codes,
@@ -597,8 +597,8 @@ impl Installer {
             nested_installer_files: or(self.nested_installer_files, nested_installer_files),
             scope: or(self.scope, scope),
             url: self.url,
-            sha_256: self.sha_256,
-            signature_sha_256: self.signature_sha_256,
+            sha256: self.sha256,
+            signature_sha256: self.signature_sha256,
             install_modes: or(self.install_modes, install_modes),
             switches: self.switches.or(switches),
             return_codes: self.return_codes.or(return_codes),
