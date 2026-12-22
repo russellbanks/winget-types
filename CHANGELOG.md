@@ -98,6 +98,10 @@ Entries marked **Breaking** may need changes in code that uses this crate.
   renamed to `MinimumOsVersion`, `MinimumOsVersionError` and `UnsupportedOsArchitecture`, as
   Rust names treat an acronym as one word, like `Url` in `PackageUrl`. The manifest keys
   `MinimumOSVersion` and `UnsupportedOSArchitectures` are unchanged.
+- **Breaking:** the parts of a `MinimumOsVersion` are named as Windows names them: major, minor,
+  build and revision. `patch` is renamed to `build`, and what was `build` is now `revision`. Code
+  that calls `build` still compiles but gets a different part: for `10.0.17763.1` it returns
+  `17763`, where it returned `1` before.
 - Error messages follow the standard library's style: they're lowercase sentences without trailing
   punctuation, such as `package identifier must not be empty`, and say what a valid value is,
   such as ``platform must be `Windows.Desktop` or `Windows.Universal` ``. A part of a
