@@ -181,7 +181,8 @@ Entries marked **Breaking** may need changes in code that uses this crate.
 
   ([#34](https://github.com/russellbanks/winget-types/pull/34),
   [#63](https://github.com/russellbanks/winget-types/pull/63),
-  [#70](https://github.com/russellbanks/winget-types/pull/70))
+  [#70](https://github.com/russellbanks/winget-types/pull/70),
+  [#73](https://github.com/russellbanks/winget-types/pull/73))
 - **Breaking:** `Installer::merge_with` replaces a switch of `other` with the same switch of `self`
   rather than adding to it, and always keeps the architecture, URL and hashes of `self`.
   ([#34](https://github.com/russellbanks/winget-types/pull/34))
