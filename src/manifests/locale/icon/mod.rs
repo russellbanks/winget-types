@@ -5,9 +5,8 @@ mod theme;
 pub use file_type::IconFileType;
 pub use resolution::IconResolution;
 pub use theme::IconTheme;
-use url::Url;
 
-use crate::Sha256String;
+use crate::{Sha256String, url::HttpUrl};
 
 /// An icon for the package.
 #[derive(Ord, PartialOrd, Eq, PartialEq)]
@@ -16,7 +15,7 @@ use crate::Sha256String;
 pub struct Icon {
     /// The url of the hosted icon file
     #[cfg_attr(feature = "serde", serde(rename = "IconUrl"))]
-    pub url: Url,
+    pub url: HttpUrl,
     /// The icon file type
     #[cfg_attr(feature = "serde", serde(rename = "IconFileType"))]
     pub file_type: IconFileType,
@@ -56,8 +55,8 @@ pub struct Icon {
 }
 
 impl Icon {
-    /// Creates a new [`Icon`] from a [`Url`] and an [`IconFileType`].
-    pub fn new(url: Url, file_type: IconFileType) -> Self {
+    /// Creates a new [`Icon`] from a [`HttpUrl`] and an [`IconFileType`].
+    pub fn new(url: HttpUrl, file_type: IconFileType) -> Self {
         Self {
             url,
             file_type,

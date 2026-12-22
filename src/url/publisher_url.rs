@@ -1,12 +1,12 @@
 use core::{fmt, str::FromStr};
 
-use super::DecodedUrl;
+use super::{HttpUrl, HttpUrlError};
 
 /// The URL of the home page of a package's publisher.
 #[derive(Clone, Debug, Default, Eq, PartialEq, PartialOrd, Ord, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(transparent))]
-pub struct PublisherUrl(DecodedUrl);
+pub struct PublisherUrl(HttpUrl);
 
 impl PublisherUrl {
     /// Returns the serialization of this URL.
@@ -29,9 +29,9 @@ impl fmt::Display for PublisherUrl {
 }
 
 impl FromStr for PublisherUrl {
-    type Err = <DecodedUrl as FromStr>::Err;
+    type Err = HttpUrlError;
 
-    fn from_str(src: &str) -> Result<Self, <DecodedUrl as FromStr>::Err> {
-        DecodedUrl::from_str(src).map(Self)
+    fn from_str(src: &str) -> Result<Self, HttpUrlError> {
+        HttpUrl::from_str(src).map(Self)
     }
 }

@@ -37,6 +37,8 @@ Entries marked **Breaking** may need changes in code that uses this crate.
   ([#21](https://github.com/russellbanks/winget-types/pull/21))
 - `Sha256String::from_bytes`, `Sha256String::as_bytes` and conversions to and from `[u8; 32]`.
   ([#40](https://github.com/russellbanks/winget-types/pull/40))
+- `HttpUrl` and `HttpUrlError`, for a URL that the manifest schema accepts.
+  ([#68](https://github.com/russellbanks/winget-types/pull/68))
 - `as_str` and `AsRef<str>` for `Platform`, `UnsupportedArgument` and
   `UnsupportedOsArchitecture`.
   ([#44](https://github.com/russellbanks/winget-types/pull/44))
@@ -67,6 +69,20 @@ Entries marked **Breaking** may need changes in code that uses this crate.
 
 ### Changed
 
+- **Breaking:** every URL field is an `HttpUrl` or one of the URL types that wrap it, in place of
+  `DecodedUrl` or `url::Url`. `HttpUrl` keeps percent-escapes as they're written, where
+  `DecodedUrl` decoded escapes in the path, such as `%2B` to `+`. A server can treat an escaped
+  character differently from the character itself: of the 663 URLs in winget-pkgs whose path
+  `DecodedUrl` changed, the installer on one server downloaded with `%2B` but returned 403 for
+  `+`. `HttpUrl` has `Deref` to `Url` but not `DerefMut`, since changing the URL in place could
+  break its rules.
+  ([#68](https://github.com/russellbanks/winget-types/pull/68))
+- **Breaking:** a URL must start with `http://` or `https://` and have at most 2048 characters, as
+  the manifest schema requires, or it fails to parse or deserialize with `HttpUrlError`. Any URL
+  was accepted before, such as `ftp://` or `file:///C:/setup.exe`. `FromStr` for `CopyrightUrl`,
+  `LicenseUrl`, `PackageUrl`, `PublisherSupportUrl`, `PublisherUrl` and `ReleaseNotesUrl`
+  returns `HttpUrlError` in place of `url::ParseError`, and `Icon::new` takes an `HttpUrl`.
+  ([#68](https://github.com/russellbanks/winget-types/pull/68))
 - **Breaking:** the enums and error types are `#[non_exhaustive]`, so a later release can add a
   value, such as a capability or an installer type, or an error variant without breaking code
   that uses this crate. A `match` on one of them needs a `_` arm, and the error structs, such as
@@ -80,7 +96,7 @@ Entries marked **Breaking** may need changes in code that uses this crate.
   `ParseUpgradeBehaviorError`, and `CapabilityError` to `ParseCapabilityError`.
 - **Breaking:** `MinimumOSVersion`, `MinimumOSVersionError` and `UnsupportedOSArchitecture` are
   renamed to `MinimumOsVersion`, `MinimumOsVersionError` and `UnsupportedOsArchitecture`, as
-  Rust names treat an acronym as one word, like `Url` in `DecodedUrl`. The manifest keys
+  Rust names treat an acronym as one word, like `Url` in `PackageUrl`. The manifest keys
   `MinimumOSVersion` and `UnsupportedOSArchitectures` are unchanged.
 - Error messages follow the standard library's style: they're lowercase sentences without trailing
   punctuation, such as `package identifier must not be empty`, and say what a valid value is,
@@ -159,7 +175,7 @@ Entries marked **Breaking** may need changes in code that uses this crate.
   ([#43](https://github.com/russellbanks/winget-types/pull/43))
 - `Market` is stored inline as two bytes and is `Copy`.
   ([#39](https://github.com/russellbanks/winget-types/pull/39))
-- `ManifestVersion`, `MinimumOsVersion`, `DecodedUrl`, `Sha256String` and `Market` deserialize
+- `ManifestVersion`, `MinimumOsVersion`, `Sha256String` and `Market` deserialize
   without allocating an intermediate string.
   ([#24](https://github.com/russellbanks/winget-types/pull/24))
 - An `InstallerReturnCode` out of range reports the valid range when deserializing, rather than
@@ -182,9 +198,11 @@ Entries marked **Breaking** may need changes in code that uses this crate.
 - **Breaking:** the builders of `Switches`, `InstalledFile`, `Dependencies` and
   `AppsAndFeaturesEntry`. Set the public fields instead, starting from `Default::default()` or
   `InstalledFile::new`, such as `Switches { silent: Some(switch), ..Switches::default() }`.
-- **Breaking:** `TryFrom<CompactString>` for `ManifestVersion`, `MinimumOsVersion`, `DecodedUrl`,
+- **Breaking:** `TryFrom<CompactString>` for `ManifestVersion`, `MinimumOsVersion`,
   `Sha256String` and `Market`. `FromStr` accepts the same input.
   ([#24](https://github.com/russellbanks/winget-types/pull/24))
+- **Breaking:** `DecodedUrl`, in favor of `HttpUrl`.
+  ([#68](https://github.com/russellbanks/winget-types/pull/68))
 - The `base16ct`, `bitflags`, `bon`, `camino`, `percent-encoding` and `smallvec` dependencies.
 
 ### Fixed
@@ -227,10 +245,6 @@ Entries marked **Breaking** may need changes in code that uses this crate.
   ([#22](https://github.com/russellbanks/winget-types/pull/22))
 - `Sha256String` requires exactly 64 hexadecimal characters when parsed or deserialized, and
   writes them in uppercase. Any string of up to 64 characters was accepted before.
-  ([#21](https://github.com/russellbanks/winget-types/pull/21))
-- `DecodedUrl` keeps escapes such as `%23`, `%3F`, `%2F`, `%25` and `%20`, so decoding can no
-  longer move part of the path into the query or fragment. Deserializing now decodes the same way
-  as `FromStr`.
   ([#21](https://github.com/russellbanks/winget-types/pull/21))
 - `InstallerManifest::optimize` keeps inherited root values when the installers differ, and leaves
   a manifest without installers unchanged.

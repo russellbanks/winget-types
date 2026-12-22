@@ -12,7 +12,7 @@ use super::{
     NestedInstallerFiles, NestedInstallerType, Platform, Protocol, ReleaseDate, RepairBehavior,
     ReturnCodes, Scope, Switches, UnsupportedArgument, UnsupportedOsArchitecture, UpgradeBehavior,
 };
-use crate::{LanguageTag, Sha256String, url::DecodedUrl};
+use crate::{LanguageTag, Sha256String, url::HttpUrl};
 
 /// One installer of a package version, such as the one for a particular architecture.
 ///
@@ -138,7 +138,7 @@ pub struct Installer {
 
     /// The URL to download the installer.
     #[cfg_attr(feature = "serde", serde(rename = "InstallerUrl"))]
-    pub url: DecodedUrl,
+    pub url: HttpUrl,
 
     /// The SHA 256 hash for the installer. It is used to confirm the installer has not been
     /// modified. The Windows Package Manager will compare the hash in the manifest with the

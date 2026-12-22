@@ -1,6 +1,6 @@
 use alloc::string::String;
 
-use url::Url;
+use crate::url::HttpUrl;
 
 /// An agreement that a user accepts by installing the package, such as a license agreement.
 #[derive(Clone, Debug, Default, Eq, PartialEq, Ord, PartialOrd, Hash)]
@@ -41,7 +41,7 @@ pub struct Agreement {
             skip_serializing_if = "Option::is_none"
         )
     )]
-    pub url: Option<Url>,
+    pub url: Option<HttpUrl>,
 }
 
 impl Agreement {

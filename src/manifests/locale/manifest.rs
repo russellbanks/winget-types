@@ -1,7 +1,5 @@
 use alloc::collections::BTreeSet;
 
-use url::Url;
-
 use super::{
     Agreement, Author, Copyright, Description, Documentation, Icon, InstallationNotes, License,
     Moniker, PackageName, Publisher, ReleaseNotes, ShortDescription, Tag,
@@ -9,7 +7,8 @@ use super::{
 use crate::{
     LanguageTag, Manifest, ManifestType, ManifestVersion, PackageIdentifier, PackageVersion,
     url::{
-        CopyrightUrl, LicenseUrl, PackageUrl, PublisherSupportUrl, PublisherUrl, ReleaseNotesUrl,
+        CopyrightUrl, HttpUrl, LicenseUrl, PackageUrl, PublisherSupportUrl, PublisherUrl,
+        ReleaseNotesUrl,
     },
 };
 
@@ -102,7 +101,7 @@ pub struct DefaultLocaleManifest {
             skip_serializing_if = "Option::is_none"
         )
     )]
-    pub privacy_url: Option<Url>,
+    pub privacy_url: Option<HttpUrl>,
 
     /// The author of a package.
     ///
@@ -298,7 +297,7 @@ pub struct DefaultLocaleManifest {
             skip_serializing_if = "Option::is_none"
         )
     )]
-    pub purchase_url: Option<Url>,
+    pub purchase_url: Option<HttpUrl>,
 
     /// The notes displayed to the user upon completion of a package installation.
     #[cfg_attr(
@@ -537,7 +536,7 @@ pub struct LocaleManifest {
             skip_serializing_if = "Option::is_none"
         )
     )]
-    pub privacy_url: Option<Url>,
+    pub privacy_url: Option<HttpUrl>,
 
     /// The author of a package.
     ///
@@ -735,7 +734,7 @@ pub struct LocaleManifest {
             skip_serializing_if = "Option::is_none"
         )
     )]
-    pub purchase_url: Option<Url>,
+    pub purchase_url: Option<HttpUrl>,
 
     /// The notes displayed to the user upon completion of a package installation.
     #[cfg_attr(

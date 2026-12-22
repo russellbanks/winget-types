@@ -46,7 +46,7 @@ mod tests {
     use crate::{
         ManifestVersion, Sha256String,
         installer::{Market, MinimumOsVersion},
-        url::DecodedUrl,
+        url::HttpUrl,
     };
 
     const SHA256: &str = "0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF0123456789ABCDEF";
@@ -78,10 +78,8 @@ mod tests {
             ManifestVersion::new(1, 10, 0)
         );
         assert_eq!(
-            serde_yaml::from_str::<DecodedUrl>(r#""https://example.com/my\x61pp.exe""#).unwrap(),
-            "https://example.com/myapp.exe"
-                .parse::<DecodedUrl>()
-                .unwrap()
+            serde_yaml::from_str::<HttpUrl>(r#""https://example.com/my\x61pp.exe""#).unwrap(),
+            "https://example.com/myapp.exe".parse::<HttpUrl>().unwrap()
         );
     }
 
@@ -98,6 +96,6 @@ mod tests {
     fn invalid_values_error() {
         assert!(serde_yaml::from_str::<ManifestVersion>("1.10").is_err());
         assert!(serde_yaml::from_str::<Market>("USA").is_err());
-        assert!(serde_yaml::from_str::<DecodedUrl>("not a url").is_err());
+        assert!(serde_yaml::from_str::<HttpUrl>("not a url").is_err());
     }
 }
