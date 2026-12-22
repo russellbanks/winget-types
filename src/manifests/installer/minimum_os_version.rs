@@ -26,11 +26,12 @@ impl MinimumOsVersion {
     const MAX_PARTS: usize = 4;
     const SEPARATOR: char = '.';
 
-    /// Creates a new `MinimumOsVersion` from a `major`, `minor`, `patch`, and `build` part.
+    /// Creates a new `MinimumOsVersion` from a `major`, `minor`, `build`, and `revision`
+    /// part.
     #[must_use]
     #[inline]
-    pub const fn new(major: u16, minor: u16, patch: u16, build: u16) -> Self {
-        Self(major, minor, patch, build)
+    pub const fn new(major: u16, minor: u16, build: u16, revision: u16) -> Self {
+        Self(major, minor, build, revision)
     }
 
     /// Returns the major version.
@@ -63,33 +64,33 @@ impl MinimumOsVersion {
         self.1
     }
 
-    /// Returns the patch version.
+    /// Returns the build number, such as `17763` for Windows 10, version 1809.
     ///
     /// # Examples
     ///
     /// ```
     /// # use winget_types::installer::MinimumOsVersion;
-    /// let minimum_os_version = MinimumOsVersion::new(1, 2, 3, 4);
-    /// assert_eq!(minimum_os_version.patch(), 3);
-    /// ```
-    #[must_use]
-    #[inline]
-    pub const fn patch(&self) -> u16 {
-        self.2
-    }
-
-    /// Returns the build version.
-    ///
-    /// # Examples
-    ///
-    /// ```
-    /// # use winget_types::installer::MinimumOsVersion;
-    /// let minimum_os_version = MinimumOsVersion::new(1, 2, 3, 4);
-    /// assert_eq!(minimum_os_version.build(), 4);
+    /// let minimum_os_version = MinimumOsVersion::new(10, 0, 17763, 0);
+    /// assert_eq!(minimum_os_version.build(), 17763);
     /// ```
     #[must_use]
     #[inline]
     pub const fn build(&self) -> u16 {
+        self.2
+    }
+
+    /// Returns the revision number.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// # use winget_types::installer::MinimumOsVersion;
+    /// let minimum_os_version = MinimumOsVersion::new(1, 2, 3, 4);
+    /// assert_eq!(minimum_os_version.revision(), 4);
+    /// ```
+    #[must_use]
+    #[inline]
+    pub const fn revision(&self) -> u16 {
         self.3
     }
 }
@@ -116,17 +117,17 @@ impl FromStr for MinimumOsVersion {
 
         let major = parse_part(parts.next().ok_or(MinimumOsVersionError::NoVersionParts)?)?;
         let minor = parts.next().map_or(Ok(0), parse_part)?;
-        let patch = parts.next().map_or(Ok(0), parse_part)?;
         let build = parts.next().map_or(Ok(0), parse_part)?;
+        let revision = parts.next().map_or(Ok(0), parse_part)?;
 
-        Ok(Self(major, minor, patch, build))
+        Ok(Self(major, minor, build, revision))
     }
 }
 
 impl From<(u16, u16, u16, u16)> for MinimumOsVersion {
     #[inline]
-    fn from((major, minor, patch, build): (u16, u16, u16, u16)) -> Self {
-        Self::new(major, minor, patch, build)
+    fn from((major, minor, build, revision): (u16, u16, u16, u16)) -> Self {
+        Self::new(major, minor, build, revision)
     }
 }
 
@@ -209,6 +210,16 @@ mod tests {
 
         assert!(matches!(error, MinimumOsVersionError::InvalidPart(_)));
         assert_eq!(error.to_string(), expected);
+    }
+
+    #[test]
+    fn parts_are_named_as_windows_names_them() {
+        let version = "10.0.17763.1".parse::<MinimumOsVersion>().unwrap();
+
+        assert_eq!(version.major(), 10);
+        assert_eq!(version.minor(), 0);
+        assert_eq!(version.build(), 17763);
+        assert_eq!(version.revision(), 1);
     }
 
     #[test]
