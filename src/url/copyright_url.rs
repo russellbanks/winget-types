@@ -1,12 +1,12 @@
 use core::{fmt, str::FromStr};
 
-use super::DecodedUrl;
+use super::{HttpUrl, HttpUrlError};
 
 /// The URL of the copyright notice of a package.
 #[derive(Clone, Debug, Default, Eq, PartialEq, PartialOrd, Ord, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(transparent))]
-pub struct CopyrightUrl(DecodedUrl);
+pub struct CopyrightUrl(HttpUrl);
 
 impl CopyrightUrl {
     /// Returns the serialization of this URL.
@@ -28,10 +28,10 @@ impl fmt::Display for CopyrightUrl {
 }
 
 impl FromStr for CopyrightUrl {
-    type Err = <DecodedUrl as FromStr>::Err;
+    type Err = HttpUrlError;
 
     #[inline]
     fn from_str(src: &str) -> Result<Self, Self::Err> {
-        DecodedUrl::from_str(src).map(Self)
+        HttpUrl::from_str(src).map(Self)
     }
 }

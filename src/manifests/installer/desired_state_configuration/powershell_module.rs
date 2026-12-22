@@ -1,7 +1,7 @@
 use alloc::{string::String, vec::Vec};
 
 use super::PowerShellResource;
-use crate::url::DecodedUrl;
+use crate::url::HttpUrl;
 
 /// A PowerShell module containing DSC resources.
 #[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
@@ -9,7 +9,7 @@ use crate::url::DecodedUrl;
 #[cfg_attr(feature = "serde", serde(rename_all = "PascalCase"))]
 pub struct PowerShellModule {
     /// The URL of the PowerShell repository that has the module.
-    pub repository_url: DecodedUrl,
+    pub repository_url: HttpUrl,
     /// The name of the module.
     pub module_name: String,
     /// The DSC resources in the module.
@@ -21,7 +21,7 @@ impl PowerShellModule {
     /// and an iterator of [PowerShellResource].
     #[must_use]
     pub fn new<T: Into<String>, I: IntoIterator<Item = PowerShellResource>>(
-        repository_url: DecodedUrl,
+        repository_url: HttpUrl,
         module_name: T,
         resources: I,
     ) -> Self {
@@ -35,7 +35,7 @@ impl PowerShellModule {
     /// Returns the repository URL.
     #[must_use]
     #[inline]
-    pub const fn repository_url(&self) -> &DecodedUrl {
+    pub const fn repository_url(&self) -> &HttpUrl {
         &self.repository_url
     }
 

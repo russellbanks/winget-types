@@ -1,14 +1,12 @@
 use core::{fmt, str::FromStr};
 
-use url::ParseError;
-
-use super::DecodedUrl;
+use super::{HttpUrl, HttpUrlError};
 
 /// The URL of the home page of a package.
 #[derive(Clone, Debug, Default, Eq, PartialEq, PartialOrd, Ord, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(transparent))]
-pub struct PackageUrl(DecodedUrl);
+pub struct PackageUrl(HttpUrl);
 
 impl PackageUrl {
     /// Returns the serialization of this URL.
@@ -31,10 +29,10 @@ impl fmt::Display for PackageUrl {
 }
 
 impl FromStr for PackageUrl {
-    type Err = ParseError;
+    type Err = HttpUrlError;
 
     #[inline]
     fn from_str(src: &str) -> Result<Self, Self::Err> {
-        DecodedUrl::from_str(src).map(Self)
+        HttpUrl::from_str(src).map(Self)
     }
 }

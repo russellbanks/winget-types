@@ -1,7 +1,8 @@
 mod label;
 
 pub use label::{DocumentLabel, DocumentLabelError};
-use url::Url;
+
+use crate::url::HttpUrl;
 
 /// A link to documentation for the package, such as a user guide.
 #[derive(Clone, Debug, Default, Eq, PartialEq, Ord, PartialOrd, Hash)]
@@ -29,7 +30,7 @@ pub struct Documentation {
             skip_serializing_if = "Option::is_none"
         )
     )]
-    pub document_url: Option<Url>,
+    pub document_url: Option<HttpUrl>,
 }
 
 impl Documentation {

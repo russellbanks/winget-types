@@ -1,6 +1,6 @@
 use crate::{
     installer::{installer_return_code::InstallerReturnCode, return_response::ReturnResponse},
-    url::DecodedUrl,
+    url::HttpUrl,
 };
 
 /// An expected return code.
@@ -30,7 +30,7 @@ pub struct ExpectedReturnCode {
             skip_serializing_if = "Option::is_none"
         )
     )]
-    return_response_url: Option<DecodedUrl>,
+    return_response_url: Option<HttpUrl>,
 }
 
 impl ExpectedReturnCode {
@@ -67,15 +67,15 @@ impl ExpectedReturnCode {
     }
 
     /// Creates a new [`ExpectedReturnCode`] from an [`InstallerReturnCode`], a
-    /// [`ReturnResponse`], and a [`DecodedUrl`].
+    /// [`ReturnResponse`], and a [`HttpUrl`].
     ///
     /// # Examples
     ///
     /// ```
     /// use winget_types::installer::{ExpectedReturnCode, InstallerReturnCode, ReturnResponse};
-    /// use winget_types::url::DecodedUrl;
+    /// use winget_types::url::HttpUrl;
     ///
-    ///# fn main() -> Result<(), url::ParseError> {
+    ///# fn main() -> Result<(), winget_types::url::HttpUrlError> {
     /// let expected_return_code = ExpectedReturnCode::new_with_response_url(
     ///     InstallerReturnCode::new(-1).unwrap(),
     ///     ReturnResponse::CancelledByUser,
@@ -85,7 +85,7 @@ impl ExpectedReturnCode {
     /// assert_eq!(expected_return_code.installer_return_code().get(), -1);
     /// assert_eq!(expected_return_code.return_response(), ReturnResponse::CancelledByUser);
     /// assert_eq!(
-    ///     expected_return_code.return_response_url().map(DecodedUrl::as_str),
+    ///     expected_return_code.return_response_url().map(HttpUrl::as_str),
     ///     Some("https://example.com/")
     /// );
     /// # Ok(())
@@ -96,7 +96,7 @@ impl ExpectedReturnCode {
     pub const fn new_with_response_url(
         installer_return_code: InstallerReturnCode,
         return_response: ReturnResponse,
-        return_response_url: DecodedUrl,
+        return_response_url: HttpUrl,
     ) -> Self {
         Self {
             installer_return_code,
@@ -122,7 +122,7 @@ impl ExpectedReturnCode {
     /// Returns the return response URL or `None` if one is not defined.
     #[must_use]
     #[inline]
-    pub const fn return_response_url(&self) -> Option<&DecodedUrl> {
+    pub const fn return_response_url(&self) -> Option<&HttpUrl> {
         self.return_response_url.as_ref()
     }
 }
