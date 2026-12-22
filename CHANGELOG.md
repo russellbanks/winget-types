@@ -152,6 +152,7 @@ Entries marked **Breaking** may need changes in code that uses this crate.
   `VersionManifest` are public, as they are on the other manifests, so the default locale can be
   changed in place. The `default_locale` getter is removed, and `manifest_version` is now only a
   method of the `Manifest` trait.
+  ([#70](https://github.com/russellbanks/winget-types/pull/70))
 - **Breaking:** the `AppsAndFeaturesEntry` fields are public in place of their getters.
   ([#34](https://github.com/russellbanks/winget-types/pull/34))
 - **Breaking:** `Installer::merge_with` replaces a switch of `other` with the same switch of `self`
