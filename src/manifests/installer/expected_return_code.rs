@@ -14,11 +14,11 @@ use crate::{
 pub struct ExpectedReturnCode {
     /// Any status code returned by the installer representing a condition other
     /// than zero.
-    installer_return_code: InstallerReturnCode,
+    pub installer_return_code: InstallerReturnCode,
 
     /// A return response to display when an installer returns an expected
     /// return code.
-    return_response: ReturnResponse,
+    pub return_response: ReturnResponse,
 
     /// A return response URL to display when an installer returns an expected
     /// return code.
@@ -30,7 +30,7 @@ pub struct ExpectedReturnCode {
             skip_serializing_if = "Option::is_none"
         )
     )]
-    return_response_url: Option<HttpUrl>,
+    pub return_response_url: Option<HttpUrl>,
 }
 
 impl ExpectedReturnCode {
@@ -48,8 +48,8 @@ impl ExpectedReturnCode {
     ///     ReturnResponse::RebootRequiredToFinish,
     /// );
     ///
-    /// assert_eq!(expected_return_code.installer_return_code().get(), 3010);
-    /// assert_eq!(expected_return_code.return_response(), ReturnResponse::RebootRequiredToFinish);
+    /// assert_eq!(expected_return_code.installer_return_code.get(), 3010);
+    /// assert_eq!(expected_return_code.return_response, ReturnResponse::RebootRequiredToFinish);
     /// # Some(())
     /// # }
     /// ```
@@ -82,10 +82,10 @@ impl ExpectedReturnCode {
     ///     "https://example.com/".parse()?,
     /// );
     ///
-    /// assert_eq!(expected_return_code.installer_return_code().get(), -1);
-    /// assert_eq!(expected_return_code.return_response(), ReturnResponse::CancelledByUser);
+    /// assert_eq!(expected_return_code.installer_return_code.get(), -1);
+    /// assert_eq!(expected_return_code.return_response, ReturnResponse::CancelledByUser);
     /// assert_eq!(
-    ///     expected_return_code.return_response_url().map(HttpUrl::as_str),
+    ///     expected_return_code.return_response_url.as_ref().map(HttpUrl::as_str),
     ///     Some("https://example.com/")
     /// );
     /// # Ok(())
@@ -103,27 +103,6 @@ impl ExpectedReturnCode {
             return_response,
             return_response_url: Some(return_response_url),
         }
-    }
-
-    /// Returns the [`InstallerReturnCode`].
-    #[must_use]
-    #[inline]
-    pub const fn installer_return_code(&self) -> InstallerReturnCode {
-        self.installer_return_code
-    }
-
-    /// Returns the [`ReturnResponse`].
-    #[must_use]
-    #[inline]
-    pub const fn return_response(&self) -> ReturnResponse {
-        self.return_response
-    }
-
-    /// Returns the return response URL or `None` if one is not defined.
-    #[must_use]
-    #[inline]
-    pub const fn return_response_url(&self) -> Option<&HttpUrl> {
-        self.return_response_url.as_ref()
     }
 }
 

@@ -31,25 +31,4 @@ impl PowerShellModule {
             resources: resources.into(),
         }
     }
-
-    /// Returns the repository URL.
-    #[must_use]
-    #[inline]
-    pub const fn repository_url(&self) -> &HttpUrl {
-        &self.repository_url
-    }
-
-    /// Returns the module name as a string slice.
-    #[must_use]
-    #[inline]
-    pub const fn module_name(&self) -> &str {
-        self.module_name.as_str()
-    }
-
-    /// Returns the resources as a slice.
-    #[must_use]
-    #[inline]
-    pub const fn resources(&self) -> &[PowerShellResource] {
-        self.resources.as_slice()
-    }
 }

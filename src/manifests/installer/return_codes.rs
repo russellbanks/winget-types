@@ -181,7 +181,7 @@ impl ReturnCodes {
     pub fn expected_return_code(&self, code: InstallerReturnCode) -> Option<&ExpectedReturnCode> {
         self.expected
             .iter()
-            .find(|expected| expected.installer_return_code().to_bits() == code.to_bits())
+            .find(|expected| expected.installer_return_code.to_bits() == code.to_bits())
     }
 
     /// Adds a success code. Returns whether it was newly added, like [`BTreeSet::insert`].
@@ -213,7 +213,7 @@ impl ReturnCodes {
         &mut self,
         expected_return_code: ExpectedReturnCode,
     ) -> Result<(), ReturnCodesError> {
-        let code = expected_return_code.installer_return_code();
+        let code = expected_return_code.installer_return_code;
         let bits = code.to_bits();
 
         if self.expected_return_code(code).is_some()
@@ -553,7 +553,7 @@ mod tests {
             return_codes
                 .expected_return_codes()
                 .iter()
-                .map(ExpectedReturnCode::installer_return_code)
+                .map(|expected| expected.installer_return_code)
                 .collect::<alloc::vec::Vec<_>>(),
             [code(1618), code(3010)]
         );
