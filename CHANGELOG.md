@@ -38,6 +38,7 @@ Entries marked **Breaking** may need changes in code that uses this crate.
 - `Sha256String::from_bytes`, `Sha256String::as_bytes` and conversions to and from `[u8; 32]`.
   ([#40](https://github.com/russellbanks/winget-types/pull/40))
 - `HttpUrl` and `HttpUrlError`, for a URL that the manifest schema accepts.
+  ([#68](https://github.com/russellbanks/winget-types/pull/68))
 - `as_str` and `AsRef<str>` for `Platform`, `UnsupportedArgument` and
   `UnsupportedOsArchitecture`.
   ([#44](https://github.com/russellbanks/winget-types/pull/44))
@@ -75,11 +76,13 @@ Entries marked **Breaking** may need changes in code that uses this crate.
   `DecodedUrl` changed, the installer on one server downloaded with `%2B` but returned 403 for
   `+`. `HttpUrl` has `Deref` to `Url` but not `DerefMut`, since changing the URL in place could
   break its rules.
+  ([#68](https://github.com/russellbanks/winget-types/pull/68))
 - **Breaking:** a URL must start with `http://` or `https://` and have at most 2048 characters, as
   the manifest schema requires, or it fails to parse or deserialize with `HttpUrlError`. Any URL
   was accepted before, such as `ftp://` or `file:///C:/setup.exe`. `FromStr` for `CopyrightUrl`,
   `LicenseUrl`, `PackageUrl`, `PublisherSupportUrl`, `PublisherUrl` and `ReleaseNotesUrl`
   returns `HttpUrlError` in place of `url::ParseError`, and `Icon::new` takes an `HttpUrl`.
+  ([#68](https://github.com/russellbanks/winget-types/pull/68))
 - **Breaking:** the enums and error types are `#[non_exhaustive]`, so a later release can add a
   value, such as a capability or an installer type, or an error variant without breaking code
   that uses this crate. A `match` on one of them needs a `_` arm, and the error structs, such as
@@ -199,6 +202,7 @@ Entries marked **Breaking** may need changes in code that uses this crate.
   `Sha256String` and `Market`. `FromStr` accepts the same input.
   ([#24](https://github.com/russellbanks/winget-types/pull/24))
 - **Breaking:** `DecodedUrl`, in favor of `HttpUrl`.
+  ([#68](https://github.com/russellbanks/winget-types/pull/68))
 - The `base16ct`, `bitflags`, `bon`, `camino`, `percent-encoding` and `smallvec` dependencies.
 
 ### Fixed
