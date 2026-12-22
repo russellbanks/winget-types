@@ -1,6 +1,8 @@
-use alloc::{collections::BTreeSet, string::String};
+use alloc::string::String;
 
 pub use package::PackageDependency;
+
+use crate::BoundedSet;
 
 mod package;
 
@@ -28,47 +30,47 @@ pub struct Dependencies {
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "BTreeSet::is_empty",
+            skip_serializing_if = "BoundedSet::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub windows_features: BTreeSet<String>,
+    pub windows_features: BoundedSet<String, 16>,
 
     /// List of Windows library dependencies.
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "BTreeSet::is_empty",
+            skip_serializing_if = "BoundedSet::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub windows_libraries: BTreeSet<String>,
+    pub windows_libraries: BoundedSet<String, 16>,
 
     /// List of package dependencies from current source.
     #[cfg_attr(
         feature = "serde",
         serde(
             rename = "PackageDependencies",
-            skip_serializing_if = "BTreeSet::is_empty",
+            skip_serializing_if = "BoundedSet::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub packages: BTreeSet<PackageDependency>,
+    pub packages: BoundedSet<PackageDependency, 16>,
 
     /// List of external package dependencies.
     #[cfg_attr(
         feature = "serde",
         serde(
             rename = "ExternalDependencies",
-            skip_serializing_if = "BTreeSet::is_empty",
+            skip_serializing_if = "BoundedSet::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub external: BTreeSet<String>,
+    pub external: BoundedSet<String, 16>,
 }
 
 impl Dependencies {
@@ -76,7 +78,6 @@ impl Dependencies {
     ///
     /// # Examples
     /// ```
-    /// # use std::collections::BTreeSet;
     /// # use winget_types::installer::{Dependencies, PackageDependency};
     /// # use winget_types::{PackageIdentifier, PackageIdentifierError};
     /// # fn main() -> Result<(), PackageIdentifierError> {
@@ -85,7 +86,7 @@ impl Dependencies {
     /// assert!(dependencies.is_empty());
     ///
     /// let git = PackageIdentifier::new("Git.Git")?;
-    /// dependencies.packages.insert(PackageDependency::new(git));
+    /// dependencies.packages.insert(PackageDependency::new(git)).unwrap();
     ///
     /// assert!(!dependencies.is_empty());
     /// # Ok(())

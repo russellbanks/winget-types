@@ -3,12 +3,12 @@ mod dsc_v3_resource;
 mod powershell_module;
 mod powershell_resource;
 
-use alloc::collections::BTreeSet;
-
 pub use dsc_v3::DscV3;
 pub use dsc_v3_resource::DscV3Resource;
 pub use powershell_module::PowerShellModule;
 pub use powershell_resource::PowerShellResource;
+
+use crate::BoundedSet;
 
 /// References to desired state configuration (DSC) resources related to a package.
 #[derive(Clone, Debug, Default, Eq, PartialEq, Ord, PartialOrd, Hash)]
@@ -19,11 +19,11 @@ pub struct DesiredStateConfiguration {
         feature = "serde",
         serde(
             rename = "PowerShell",
-            skip_serializing_if = "BTreeSet::is_empty",
+            skip_serializing_if = "BoundedSet::is_empty",
             default
         )
     )]
-    pub powershell_modules: BTreeSet<PowerShellModule>,
+    pub powershell_modules: BoundedSet<PowerShellModule, 16>,
 
     /// DSC resources contained in the package using the DSC v3 specification.
     #[cfg_attr(
@@ -35,8 +35,6 @@ pub struct DesiredStateConfiguration {
 
 #[cfg(all(test, feature = "serde"))]
 mod tests {
-    use alloc::vec;
-
     use indoc::indoc;
     use rstest::rstest;
 
@@ -70,11 +68,12 @@ mod tests {
             package_identifier: "Example.Package".parse().unwrap(),
             package_version: "1.0.0".parse().unwrap(),
             desired_state_configuration: Some(dsc.clone()),
-            installers: vec![Installer {
+            installers: [Installer {
                 url: "https://example.com/installer.exe".parse().unwrap(),
                 desired_state_configuration: Some(dsc),
                 ..Installer::default()
-            }],
+            }]
+            .into(),
             ..InstallerManifest::new("Contoso.App".parse().unwrap(), "1.0.0".parse().unwrap())
         };
         let yaml = serde_yaml::to_string(&manifest).unwrap();

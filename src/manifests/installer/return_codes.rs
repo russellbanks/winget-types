@@ -3,6 +3,7 @@ use alloc::collections::BTreeSet;
 use thiserror::Error;
 
 use super::{ExpectedReturnCode, InstallerReturnCode, InstallerSuccessCode};
+use crate::BoundedSet;
 
 /// A return code was declared more than once.
 ///
@@ -23,6 +24,26 @@ impl DuplicateReturnCodeError {
     pub const fn code(&self) -> InstallerReturnCode {
         self.code
     }
+}
+
+/// The error returned when a value can't be added to a [`ReturnCodes`].
+#[derive(Error, Clone, Copy, Debug, Eq, PartialEq)]
+#[non_exhaustive]
+pub enum ReturnCodesError {
+    #[error(transparent)]
+    Duplicate(#[from] DuplicateReturnCodeError),
+
+    #[error(
+        "installer must not have more than {} success codes",
+        ReturnCodes::MAX_SUCCESS_CODES
+    )]
+    TooManySuccessCodes,
+
+    #[error(
+        "installer must not have more than {} expected return codes",
+        ReturnCodes::MAX_EXPECTED_RETURN_CODES
+    )]
+    TooManyExpectedReturnCodes,
 }
 
 /// The success codes and expected return codes of an installer.
@@ -62,18 +83,24 @@ impl DuplicateReturnCodeError {
 pub struct ReturnCodes {
     // These are visible to the parent module so that `flatten` and `optimize` can move each list
     // on its own, as WinGet inherits each list on its own.
-    pub(super) success: BTreeSet<InstallerSuccessCode>,
-    pub(super) expected: BTreeSet<ExpectedReturnCode>,
+    pub(super) success: BoundedSet<InstallerSuccessCode, 16>,
+    pub(super) expected: BoundedSet<ExpectedReturnCode, 128>,
 }
 
 impl ReturnCodes {
+    /// The maximum number of success codes.
+    pub const MAX_SUCCESS_CODES: usize = 16;
+
+    /// The maximum number of expected return codes.
+    pub const MAX_EXPECTED_RETURN_CODES: usize = 128;
+
     /// Creates an empty `ReturnCodes`.
     #[must_use]
     #[inline]
     pub const fn new() -> Self {
         Self {
-            success: BTreeSet::new(),
-            expected: BTreeSet::new(),
+            success: BoundedSet::new(),
+            expected: BoundedSet::new(),
         }
     }
 
@@ -81,8 +108,9 @@ impl ReturnCodes {
     ///
     /// # Errors
     ///
-    /// Returns a [`DuplicateReturnCodeError`] if an expected return code repeats another expected
-    /// return code or a success code.
+    /// Returns an `Err` if:
+    /// 1. An expected return code repeats another expected return code or a success code
+    /// 2. There are more than 16 success codes or 128 expected return codes
     ///
     /// # Examples
     ///
@@ -116,14 +144,15 @@ impl ReturnCodes {
     pub fn try_new<S, E>(
         success_codes: S,
         expected_return_codes: E,
-    ) -> Result<Self, DuplicateReturnCodeError>
+    ) -> Result<Self, ReturnCodesError>
     where
         S: IntoIterator<Item = InstallerSuccessCode>,
         E: IntoIterator<Item = ExpectedReturnCode>,
     {
         let mut return_codes = Self {
-            success: success_codes.into_iter().collect(),
-            expected: BTreeSet::new(),
+            success: BoundedSet::try_from_iter(success_codes)
+                .map_err(|_| ReturnCodesError::TooManySuccessCodes)?,
+            expected: BoundedSet::new(),
         };
 
         for expected_return_code in expected_return_codes {
@@ -137,14 +166,14 @@ impl ReturnCodes {
     #[must_use]
     #[inline]
     pub const fn success_codes(&self) -> &BTreeSet<InstallerSuccessCode> {
-        &self.success
+        self.success.as_inner()
     }
 
     /// Returns the expected return codes.
     #[must_use]
     #[inline]
     pub const fn expected_return_codes(&self) -> &BTreeSet<ExpectedReturnCode> {
-        &self.expected
+        self.expected.as_inner()
     }
 
     /// Returns the expected return code for `code`, compared by 32-bit value, if there is one.
@@ -159,39 +188,44 @@ impl ReturnCodes {
     ///
     /// # Errors
     ///
-    /// Returns a [`DuplicateReturnCodeError`] if `code` is already an expected return code.
+    /// Returns an `Err` if `code` is already an expected return code, or if there are already 16
+    /// other success codes.
     pub fn insert_success_code(
         &mut self,
         code: InstallerSuccessCode,
-    ) -> Result<bool, DuplicateReturnCodeError> {
+    ) -> Result<bool, ReturnCodesError> {
         if self.expected_return_code(code).is_some() {
-            return Err(DuplicateReturnCodeError { code });
+            return Err(DuplicateReturnCodeError { code }.into());
         }
 
-        Ok(self.success.insert(code))
+        self.success
+            .insert(code)
+            .map_err(|_| ReturnCodesError::TooManySuccessCodes)
     }
 
     /// Adds an expected return code.
     ///
     /// # Errors
     ///
-    /// Returns a [`DuplicateReturnCodeError`] if its code is already an expected return code or a
-    /// success code.
+    /// Returns an `Err` if its code is already an expected return code or a success code, or if
+    /// there are already 128 expected return codes.
     pub fn insert_expected_return_code(
         &mut self,
         expected_return_code: ExpectedReturnCode,
-    ) -> Result<(), DuplicateReturnCodeError> {
+    ) -> Result<(), ReturnCodesError> {
         let code = expected_return_code.installer_return_code();
         let bits = code.to_bits();
 
         if self.expected_return_code(code).is_some()
             || self.success.iter().any(|success| success.to_bits() == bits)
         {
-            return Err(DuplicateReturnCodeError { code });
+            return Err(DuplicateReturnCodeError { code }.into());
         }
 
-        self.expected.insert(expected_return_code);
-        Ok(())
+        self.expected
+            .insert(expected_return_code)
+            .map(drop)
+            .map_err(|_| ReturnCodesError::TooManyExpectedReturnCodes)
     }
 
     /// Removes a success code exactly as written. Returns whether it was present.
@@ -205,14 +239,10 @@ impl ReturnCodes {
         &mut self,
         code: InstallerReturnCode,
     ) -> Option<ExpectedReturnCode> {
-        let bits = code.to_bits();
-
-        // Codes are unique by 32-bit value, so at most one is removed
-        self.expected
-            .extract_if(.., |expected| {
-                expected.installer_return_code().to_bits() == bits
-            })
-            .next()
+        // Codes are unique by 32-bit value, so there's at most one to remove
+        let expected = self.expected_return_code(code)?.clone();
+        self.expected.remove(&expected);
+        Some(expected)
     }
 
     /// Returns these return codes, with each list that is empty taken from `fallback`.
@@ -249,7 +279,8 @@ impl ReturnCodes {
     /// ```
     #[must_use]
     pub fn or(mut self, fallback: Self) -> Self {
-        // A code that's already present is rejected, which keeps the code from `self`
+        // A code that's already present is rejected, which keeps the code from `self`. Each list is
+        // only filled from empty, so it can't go over its limit.
         if self.success.is_empty() {
             for code in fallback.success {
                 let _ = self.insert_success_code(code);
@@ -305,8 +336,8 @@ impl serde::Serialize for ReturnCodes {
         }
 
         Repr {
-            success: &self.success,
-            expected_return_codes: &self.expected,
+            success: self.success_codes(),
+            expected_return_codes: self.expected_return_codes(),
         }
         .serialize(serializer)
     }
@@ -356,7 +387,7 @@ mod tests {
     #[cfg(feature = "serde")]
     use rstest::rstest;
 
-    use super::ReturnCodes;
+    use super::{DuplicateReturnCodeError, ReturnCodes, ReturnCodesError};
     use crate::installer::{ExpectedReturnCode, InstallerReturnCode, ReturnResponse};
 
     fn code(n: i64) -> InstallerReturnCode {
@@ -365,6 +396,40 @@ mod tests {
 
     fn expected(n: i64) -> ExpectedReturnCode {
         ExpectedReturnCode::new(code(n), ReturnResponse::InstallInProgress)
+    }
+
+    fn duplicate(code: InstallerReturnCode) -> ReturnCodesError {
+        DuplicateReturnCodeError { code }.into()
+    }
+
+    #[test]
+    fn success_codes_are_limited() {
+        let mut return_codes = ReturnCodes::try_new((1..=16).map(code), []).unwrap();
+
+        assert_eq!(return_codes.insert_success_code(code(16)), Ok(false));
+        assert_eq!(
+            return_codes.insert_success_code(code(17)),
+            Err(ReturnCodesError::TooManySuccessCodes)
+        );
+        assert_eq!(
+            ReturnCodes::try_new((1..=17).map(code), []),
+            Err(ReturnCodesError::TooManySuccessCodes)
+        );
+    }
+
+    #[test]
+    fn expected_return_codes_are_limited() {
+        let mut return_codes = ReturnCodes::try_new([], (1..=128).map(expected)).unwrap();
+
+        assert_eq!(
+            return_codes.insert_expected_return_code(expected(129)),
+            Err(ReturnCodesError::TooManyExpectedReturnCodes)
+        );
+        // A repeated code is reported as that, even when the list is full
+        assert_eq!(
+            return_codes.insert_expected_return_code(expected(1)),
+            Err(duplicate(code(1)))
+        );
     }
 
     #[test]
@@ -409,27 +474,26 @@ mod tests {
     #[test]
     fn try_new_rejects_success_and_expected_overlap() {
         assert_eq!(
-            ReturnCodes::try_new([code(1618)], [expected(1618)]).map_err(|err| err.code()),
-            Err(code(1618))
+            ReturnCodes::try_new([code(1618)], [expected(1618)]),
+            Err(duplicate(code(1618)))
         );
     }
 
     #[test]
     fn try_new_rejects_duplicate_expected_codes() {
-        let duplicate = ExpectedReturnCode::new(code(1618), ReturnResponse::PackageInUse);
+        let repeated = ExpectedReturnCode::new(code(1618), ReturnResponse::PackageInUse);
 
         assert_eq!(
-            ReturnCodes::try_new([], [expected(1618), duplicate]).map_err(|err| err.code()),
-            Err(code(1618))
+            ReturnCodes::try_new([], [expected(1618), repeated]),
+            Err(duplicate(code(1618)))
         );
     }
 
     #[test]
     fn duplicates_are_compared_by_bits() {
         assert_eq!(
-            ReturnCodes::try_new([code(-1)], [expected(i64::from(u32::MAX))])
-                .map_err(|err| err.code()),
-            Err(InstallerReturnCode::MAX)
+            ReturnCodes::try_new([code(-1)], [expected(i64::from(u32::MAX))]),
+            Err(duplicate(InstallerReturnCode::MAX))
         );
         assert!(ReturnCodes::try_new([], [expected(-1), expected(i64::from(u32::MAX))]).is_err());
     }
@@ -451,10 +515,8 @@ mod tests {
         let mut return_codes = ReturnCodes::try_new([], [expected(1618)]).unwrap();
 
         assert_eq!(
-            return_codes
-                .insert_success_code(code(1618))
-                .map_err(|err| err.code()),
-            Err(code(1618))
+            return_codes.insert_success_code(code(1618)),
+            Err(duplicate(code(1618)))
         );
         assert!(return_codes.success_codes().is_empty());
     }

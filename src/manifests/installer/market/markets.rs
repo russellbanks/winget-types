@@ -1,18 +1,18 @@
-use alloc::collections::BTreeSet;
 use core::{borrow::Borrow, fmt::Debug};
 
 use thiserror::Error;
 
 use super::{Market, MarketError};
+use crate::{BoundedSet, TooManyItemsError};
 
 /// The markets that a package may be installed in, or the markets that it may not be.
 #[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
 pub enum Markets {
     /// Any markets a package may be installed in.
-    Allowed(BTreeSet<Market>),
+    Allowed(BoundedSet<Market, 256>),
 
     /// Any markets a package may not be installed in.
-    Excluded(BTreeSet<Market>),
+    Excluded(BoundedSet<Market, 256>),
 }
 
 /// The error returned when a value isn't a valid [`Markets`].
@@ -24,6 +24,13 @@ pub enum MarketsError {
 
     #[error(transparent)]
     Market(#[from] MarketError),
+}
+
+impl From<TooManyItemsError> for MarketsError {
+    #[inline]
+    fn from(_: TooManyItemsError) -> Self {
+        Self::TooManyMarkets
+    }
 }
 
 impl Markets {
@@ -44,7 +51,7 @@ impl Markets {
     /// ```
     #[must_use]
     pub const fn new_allowed() -> Self {
-        Self::Allowed(BTreeSet::new())
+        Self::Allowed(BoundedSet::new())
     }
 
     /// Creates a new allowed `Markets` from an iterator of any type that implements `AsRef<str`.
@@ -69,16 +76,12 @@ impl Markets {
         I: IntoIterator<Item = T>,
         T: AsRef<str>,
     {
-        let markets = markets
-            .into_iter()
-            .map(|market| Market::new(market.as_ref()))
-            .collect::<Result<BTreeSet<_>, MarketError>>()?;
-
-        if markets.len() > Self::MAX_ITEMS {
-            return Err(MarketsError::TooManyMarkets);
+        let mut set = BoundedSet::new();
+        for market in markets {
+            set.insert(Market::new(market)?)?;
         }
 
-        Ok(Self::Allowed(markets))
+        Ok(Self::Allowed(set))
     }
 
     /// Creates a new allowed `Markets` from an iterator of any type that implements `AsRef<str`
@@ -98,9 +101,10 @@ impl Markets {
         let markets = markets
             .into_iter()
             .map(|market| unsafe { Market::new_unchecked(market.as_ref()) })
-            .collect::<BTreeSet<_>>();
+            .collect();
 
-        Self::Allowed(markets)
+        // SAFETY: The caller makes sure that there are at most 256 unique markets
+        Self::Allowed(unsafe { BoundedSet::new_unchecked(markets) })
     }
 
     /// Makes a new, empty excluded `Markets`.
@@ -117,7 +121,7 @@ impl Markets {
     /// ```
     #[must_use]
     pub const fn new_excluded() -> Self {
-        Self::Excluded(BTreeSet::new())
+        Self::Excluded(BoundedSet::new())
     }
 
     /// Creates a new excluded `Markets` from an iterator of any type that implements `AsRef<str`.
@@ -142,16 +146,12 @@ impl Markets {
         I: IntoIterator<Item = T>,
         T: AsRef<str>,
     {
-        let markets = markets
-            .into_iter()
-            .map(|market| Market::new(market.as_ref()))
-            .collect::<Result<BTreeSet<_>, MarketError>>()?;
-
-        if markets.len() > Self::MAX_ITEMS {
-            return Err(MarketsError::TooManyMarkets);
+        let mut set = BoundedSet::new();
+        for market in markets {
+            set.insert(Market::new(market)?)?;
         }
 
-        Ok(Self::Excluded(markets))
+        Ok(Self::Excluded(set))
     }
 
     /// Creates a new excluded `Markets` from an iterator of any type that implements `AsRef<str`
@@ -171,9 +171,10 @@ impl Markets {
         let markets = markets
             .into_iter()
             .map(|market| unsafe { Market::new_unchecked(market.as_ref()) })
-            .collect::<BTreeSet<_>>();
+            .collect();
 
-        Self::Excluded(markets)
+        // SAFETY: The caller makes sure that there are at most 256 unique markets
+        Self::Excluded(unsafe { BoundedSet::new_unchecked(markets) })
     }
 
     /// Adds a market to the set.
@@ -192,11 +193,7 @@ impl Markets {
             Self::Allowed(markets) | Self::Excluded(markets) => markets,
         };
 
-        if markets.len() == Self::MAX_ITEMS {
-            return Err(MarketsError::TooManyMarkets);
-        }
-
-        Ok(markets.insert(Market::new(market)?))
+        Ok(markets.insert(Market::new(market)?)?)
     }
 
     /// Returns `true` if the set contains a market equal to the value.
@@ -390,8 +387,8 @@ impl<'de> serde::Deserialize<'de> for Markets {
             where
                 M: serde::de::MapAccess<'de>,
             {
-                let mut allowed: Option<BTreeSet<Market>> = None;
-                let mut excluded: Option<BTreeSet<Market>> = None;
+                let mut allowed: Option<BoundedSet<Market, 256>> = None;
+                let mut excluded: Option<BoundedSet<Market, 256>> = None;
 
                 while let Some(key) = map.next_key::<Field>()? {
                     match key {
@@ -401,7 +398,7 @@ impl<'de> serde::Deserialize<'de> for Markets {
                             }
                             // The schema allows `null` in place of the list
                             allowed = Some(
-                                map.next_value::<Option<BTreeSet<Market>>>()?
+                                map.next_value::<Option<BoundedSet<Market, 256>>>()?
                                     .unwrap_or_default(),
                             );
                         }
@@ -410,20 +407,10 @@ impl<'de> serde::Deserialize<'de> for Markets {
                                 return Err(serde::de::Error::duplicate_field("ExcludedMarkets"));
                             }
                             excluded = Some(
-                                map.next_value::<Option<BTreeSet<Market>>>()?
+                                map.next_value::<Option<BoundedSet<Market, 256>>>()?
                                     .unwrap_or_default(),
                             );
                         }
-                    }
-
-                    if allowed
-                        .as_ref()
-                        .is_some_and(|markets| markets.len() > Self::Value::MAX_ITEMS)
-                        || excluded
-                            .as_ref()
-                            .is_some_and(|markets| markets.len() > Self::Value::MAX_ITEMS)
-                    {
-                        return Err(serde::de::Error::custom(MarketsError::TooManyMarkets));
                     }
                 }
 

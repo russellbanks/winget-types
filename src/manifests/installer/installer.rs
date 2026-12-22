@@ -1,6 +1,6 @@
 #![expect(clippy::struct_excessive_bools)]
 
-use alloc::{collections::BTreeSet, string::String};
+use alloc::string::String;
 
 use enumset::EnumSet;
 use package_family_name::PackageFamilyName;
@@ -12,7 +12,7 @@ use super::{
     NestedInstallerFiles, NestedInstallerType, Platform, Protocol, ReleaseDate, RepairBehavior,
     ReturnCodes, Scope, Switches, UnsupportedArgument, UnsupportedOsArchitecture, UpgradeBehavior,
 };
-use crate::{LanguageTag, Sha256String, url::HttpUrl};
+use crate::{BoundedSet, LanguageTag, Sha256String, url::HttpUrl};
 
 /// One installer of a package version, such as the one for a particular architecture.
 ///
@@ -111,12 +111,12 @@ pub struct Installer {
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "BTreeSet::is_empty",
+            skip_serializing_if = "BoundedSet::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub nested_installer_files: BTreeSet<NestedInstallerFiles>,
+    pub nested_installer_files: BoundedSet<NestedInstallerFiles, 1024>,
 
     /// The scope the package is installed under.
     ///
@@ -211,12 +211,12 @@ pub struct Installer {
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "BTreeSet::is_empty",
+            skip_serializing_if = "BoundedSet::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub commands: BTreeSet<Command>,
+    pub commands: BoundedSet<Command, 16>,
 
     /// Any protocols (i.e. URI schemes) supported by the package. For example: `["ftp", "ldap"]`.
     /// Entries shouldn't have trailing colons. The Windows Package Manager does not support any
@@ -224,12 +224,12 @@ pub struct Installer {
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "BTreeSet::is_empty",
+            skip_serializing_if = "BoundedSet::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub protocols: BTreeSet<Protocol>,
+    pub protocols: BoundedSet<Protocol, 64>,
 
     /// Any file extensions supported by the package.
     ///
@@ -239,12 +239,12 @@ pub struct Installer {
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "BTreeSet::is_empty",
+            skip_serializing_if = "BoundedSet::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub file_extensions: BTreeSet<FileExtension>,
+    pub file_extensions: BoundedSet<FileExtension, 512>,
 
     /// Any dependencies required to install or run the package.
     #[cfg_attr(
@@ -650,10 +650,8 @@ impl Installer {
 
 #[cfg(test)]
 mod tests {
-    use alloc::collections::BTreeSet;
-
     use crate::{
-        PathBuf,
+        BoundedSet, PathBuf,
         installer::{
             Architecture, Dependencies, ExpectedReturnCode, InstallationMetadata, InstalledFile,
             Installer, InstallerReturnCode, ReturnCodes, ReturnResponse,
@@ -674,7 +672,7 @@ mod tests {
             )
             .unwrap(),
             dependencies: Dependencies {
-                windows_libraries: BTreeSet::from(["own".into()]),
+                windows_libraries: BoundedSet::from(["own".into()]),
                 ..Dependencies::default()
             },
             ..Installer::default()
@@ -683,8 +681,8 @@ mod tests {
             architecture: Architecture::Arm64,
             return_codes: ReturnCodes::try_new([code], []).unwrap(),
             dependencies: Dependencies {
-                windows_features: BTreeSet::from(["NetFx3".into()]),
-                windows_libraries: BTreeSet::from(["other".into()]),
+                windows_features: BoundedSet::from(["NetFx3".into()]),
+                windows_libraries: BoundedSet::from(["other".into()]),
                 ..Dependencies::default()
             },
             ..Installer::default()

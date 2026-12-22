@@ -39,6 +39,10 @@ Entries marked **Breaking** may need changes in code that uses this crate.
   ([#40](https://github.com/russellbanks/winget-types/pull/40))
 - `HttpUrl` and `HttpUrlError`, for a URL that the manifest schema accepts.
   ([#68](https://github.com/russellbanks/winget-types/pull/68))
+- `BoundedSet` and `BoundedVec`, a `BTreeSet` and a `Vec` with a maximum number of items, and
+  `TooManyItemsError`, which is returned when a list would go over it.
+- `ReturnCodesError`, `ReturnCodes::MAX_SUCCESS_CODES` and
+  `ReturnCodes::MAX_EXPECTED_RETURN_CODES`.
 - `as_str` and `AsRef<str>` for `Platform`, `UnsupportedArgument` and
   `UnsupportedOsArchitecture`.
   ([#44](https://github.com/russellbanks/winget-types/pull/44))
@@ -77,6 +81,20 @@ Entries marked **Breaking** may need changes in code that uses this crate.
   `+`. `HttpUrl` has `Deref` to `Url` but not `DerefMut`, since changing the URL in place could
   break its rules.
   ([#68](https://github.com/russellbanks/winget-types/pull/68))
+- **Breaking:** the lists that the manifest schema limits can't hold more items than it allows, and a
+  manifest with more fails to deserialize. Only `Markets` was limited before. The fields that were
+  a `BTreeSet` or a `Vec`, such as `commands`, `tags` and `installers`, are a `BoundedSet` or a
+  `BoundedVec` with the limit in the type, such as `BoundedSet<Command, 16>`. They're read in the
+  same way, but `insert` and `push` return a `Result`. Convert an array with `into`, which checks its
+  length when it's compiled, and a `Vec`, `BTreeSet` or iterator with `try_into` or
+  `try_from_iter`.
+- **Breaking:** `AppsAndFeaturesEntries` holds at most 128 entries. `push` returns a `Result`,
+  `TryFrom<Vec<AppsAndFeaturesEntry>>` replaces the `From` impl, and `try_from_iter` replaces
+  `FromIterator`.
+- **Breaking:** `InstallationMetadata::new` and `PowerShellModule::new` take their list as an array,
+  a `BoundedSet` or a `BoundedVec` in place of any iterator.
+- **Breaking:** the variants of `Markets` hold a `BoundedSet<Market, 256>`, so they can't be built
+  with too many markets.
 - **Breaking:** a URL must start with `http://` or `https://` and have at most 2048 characters, as
   the manifest schema requires, or it fails to parse or deserialize with `HttpUrlError`. Any URL
   was accepted before, such as `ftp://` or `file:///C:/setup.exe`. `FromStr` for `CopyrightUrl`,
@@ -223,6 +241,8 @@ Entries marked **Breaking** may need changes in code that uses this crate.
 
 - The message of `ParseAuthenticationTypeError` names the authentication type. It said "Upgrade
   behavior did not match" before.
+- `Markets::add` returns `Ok(false)` for a market that's already in a full `Markets`. It failed with
+  `TooManyMarkets` before.
 - An optional field written as an empty string, such as `ReleaseNotes: ""` or `Silent: ""` under
   `InstallerSwitches`, deserializes the same as leaving the field out, as WinGet reads every empty
   value as `null`. It failed with an error such as "Switch cannot be empty" before.

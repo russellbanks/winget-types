@@ -1,10 +1,8 @@
 mod installed_file;
 
-use alloc::collections::BTreeSet;
-
 pub use installed_file::{InstalledFile, InstalledFileType};
 
-use crate::PathBuf;
+use crate::{BoundedSet, PathBuf};
 
 /// Details of what an installer installs, which WinGet uses to detect the installation more
 /// reliably.
@@ -29,26 +27,26 @@ pub struct InstallationMetadata {
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "BTreeSet::is_empty",
+            skip_serializing_if = "BoundedSet::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub(super) files: BTreeSet<InstalledFile>,
+    pub(super) files: BoundedSet<InstalledFile, 2048>,
 }
 
 impl InstallationMetadata {
     /// Creates a new [`InstallationMetadata`] from a default install location
-    /// and an iterator of [`InstalledFile`].
+    /// and an array or [`BoundedSet`] of [`InstalledFile`].
     #[must_use]
-    pub fn new<P, I>(default_install_location: P, files: I) -> Self
+    pub fn new<P, F>(default_install_location: P, files: F) -> Self
     where
         P: Into<Option<PathBuf>>,
-        I: IntoIterator<Item = InstalledFile>,
+        F: Into<BoundedSet<InstalledFile, 2048>>,
     {
         Self {
             default_install_location: default_install_location.into(),
-            files: files.into_iter().collect(),
+            files: files.into(),
         }
     }
 
@@ -60,7 +58,7 @@ impl InstallationMetadata {
     {
         Self {
             default_install_location: default_install_location.into(),
-            files: BTreeSet::new(),
+            files: BoundedSet::new(),
         }
     }
 

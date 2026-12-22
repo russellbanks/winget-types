@@ -1,7 +1,7 @@
-use alloc::{string::String, vec::Vec};
+use alloc::string::String;
 
 use super::PowerShellResource;
-use crate::url::HttpUrl;
+use crate::{BoundedVec, url::HttpUrl};
 
 /// A PowerShell module containing DSC resources.
 #[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
@@ -13,22 +13,22 @@ pub struct PowerShellModule {
     /// The name of the module.
     pub module_name: String,
     /// The DSC resources in the module.
-    pub resources: Vec<PowerShellResource>,
+    pub resources: BoundedVec<PowerShellResource, 64>,
 }
 
 impl PowerShellModule {
-    /// Creates a new [PowerShellModule] from a repository URL, a module name,
-    /// and an iterator of [PowerShellResource].
+    /// Creates a new [PowerShellModule] from a repository URL, a module name, and an array or
+    /// [`BoundedVec`] of [PowerShellResource].
     #[must_use]
-    pub fn new<T: Into<String>, I: IntoIterator<Item = PowerShellResource>>(
+    pub fn new<T: Into<String>, R: Into<BoundedVec<PowerShellResource, 64>>>(
         repository_url: HttpUrl,
         module_name: T,
-        resources: I,
+        resources: R,
     ) -> Self {
         Self {
             repository_url,
             module_name: module_name.into(),
-            resources: resources.into_iter().collect(),
+            resources: resources.into(),
         }
     }
 
