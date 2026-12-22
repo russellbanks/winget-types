@@ -39,7 +39,7 @@ pub struct VersionManifest {
     ///
     /// The validation pipelines use this value to ensure the corresponding locale file is present
     /// and conforms with the defaultLocale YAML specification.
-    default_locale: LanguageTag,
+    pub default_locale: LanguageTag,
 
     /// The manifest type.
     ///
@@ -49,7 +49,7 @@ pub struct VersionManifest {
     ///
     /// [`version`]: ManifestType::Version
     #[cfg_attr(feature = "serde", serde(default = "ManifestType::version"))]
-    manifest_type: ManifestType,
+    pub manifest_type: ManifestType,
 
     /// The manifest syntax version.
     ///
@@ -57,7 +57,7 @@ pub struct VersionManifest {
     /// pipelines also use this value to determine appropriate validation rules when evaluating this
     /// file.
     #[cfg_attr(feature = "serde", serde(default))]
-    manifest_version: ManifestVersion,
+    pub manifest_version: ManifestVersion,
 }
 
 impl VersionManifest {
@@ -76,20 +76,6 @@ impl VersionManifest {
             manifest_type: ManifestType::Version,
             manifest_version: ManifestVersion::default(),
         }
-    }
-
-    /// Returns the default locale.
-    #[must_use]
-    #[inline]
-    pub const fn default_locale(&self) -> &LanguageTag {
-        &self.default_locale
-    }
-
-    /// Returns the manifest version.
-    #[must_use]
-    #[inline]
-    pub const fn manifest_version(&self) -> ManifestVersion {
-        self.manifest_version
     }
 
     /// Sets the package version, and sets the manifest type and manifest version to

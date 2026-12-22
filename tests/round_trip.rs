@@ -9,7 +9,7 @@
 use serde::{Serialize, de::DeserializeOwned};
 use winget_types::{
     DefaultLocaleManifest, InstallerManifest, LocaleManifest, Manifest, ManifestType,
-    VersionManifest, installer::Scope,
+    ManifestVersion, VersionManifest, installer::Scope,
 };
 
 const VERSION: &str = include_str!("fixtures/version.yaml");
@@ -50,7 +50,23 @@ fn version_manifest() {
     let manifest = round_trip::<VersionManifest>(VERSION);
 
     assert_eq!(manifest.package_identifier().as_str(), "Contoso.App");
-    assert_eq!(manifest.default_locale().to_string(), "en-US");
+    assert_eq!(manifest.default_locale.to_string(), "en-US");
+    assert_eq!(manifest.manifest_type, ManifestType::Version);
+    assert_eq!(manifest.manifest_version, ManifestVersion::DEFAULT);
+}
+
+#[test]
+fn version_manifest_default_locale_can_be_changed() {
+    let mut manifest = round_trip::<VersionManifest>(VERSION);
+
+    manifest.default_locale = "de-DE".parse().unwrap();
+
+    assert_eq!(
+        serde_yaml::to_string(&manifest).unwrap(),
+        VERSION
+            .replace("\r\n", "\n")
+            .replace("DefaultLocale: en-US", "DefaultLocale: de-DE")
+    );
 }
 
 #[test]
@@ -124,7 +140,7 @@ fn optimize_preserves_already_optimized_manifests() {
 
 #[test]
 fn schema_urls_match_manifest_version() {
-    let version = winget_types::ManifestVersion::DEFAULT.to_string();
+    let version = ManifestVersion::DEFAULT.to_string();
 
     for schema in [
         InstallerManifest::SCHEMA,

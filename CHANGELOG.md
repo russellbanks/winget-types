@@ -148,6 +148,10 @@ Entries marked **Breaking** may need changes in code that uses this crate.
 - **Breaking:** the fields of `Switches` and `InstalledFile` are public in place of their getters,
   so a switch can be changed in place, and the install location switch, which had no getter, can
   be read. The getters of `Dependencies`, whose fields were already public, are removed.
+- **Breaking:** the `default_locale`, `manifest_type` and `manifest_version` fields of
+  `VersionManifest` are public, as they are on the other manifests, so the default locale can be
+  changed in place. The `default_locale` getter is removed, and `manifest_version` is now only a
+  method of the `Manifest` trait.
 - **Breaking:** the `AppsAndFeaturesEntry` fields are public in place of their getters.
   ([#34](https://github.com/russellbanks/winget-types/pull/34))
 - **Breaking:** `Installer::merge_with` replaces a switch of `other` with the same switch of `self`
