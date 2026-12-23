@@ -3,7 +3,7 @@ use core::{fmt, str::FromStr};
 use super::{HttpUrl, HttpUrlError};
 
 /// The URL of the release notes of a package version.
-#[derive(Clone, Debug, Default, Eq, PartialEq, PartialOrd, Ord, Hash)]
+#[derive(Clone, Debug, Eq, PartialEq, PartialOrd, Ord, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(transparent))]
 pub struct ReleaseNotesUrl(HttpUrl);
