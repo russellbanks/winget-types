@@ -160,12 +160,6 @@ impl AsRef<Url> for HttpUrl {
     }
 }
 
-impl Default for HttpUrl {
-    fn default() -> Self {
-        Self(Url::parse("https://example.com").unwrap_or_else(|_| unreachable!()))
-    }
-}
-
 impl Deref for HttpUrl {
     type Target = Url;
 
@@ -323,12 +317,6 @@ mod tests {
             HttpUrl::try_from(Url::parse(&url_of_length(HttpUrl::MAX_CHAR_LENGTH + 1)).unwrap()),
             Err(HttpUrlError::TooLong)
         );
-    }
-
-    #[test]
-    fn default_is_valid() {
-        let url = HttpUrl::default();
-        assert_eq!(url.as_str().parse::<HttpUrl>(), Ok(url));
     }
 
     #[cfg(feature = "serde")]

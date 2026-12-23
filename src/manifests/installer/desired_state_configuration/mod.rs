@@ -41,7 +41,7 @@ mod tests {
     use super::DesiredStateConfiguration;
     use crate::{
         LanguageTag, Manifest, ManifestVersion, PackageIdentifier, PackageVersion, VersionManifest,
-        installer::{Installer, InstallerManifest},
+        installer::{Architecture, Installer, InstallerManifest},
         locale::{
             DefaultLocaleManifest, License, LocaleManifest, PackageName, Publisher,
             ShortDescription,
@@ -69,9 +69,14 @@ mod tests {
             package_version: "1.0.0".parse().unwrap(),
             desired_state_configuration: Some(dsc.clone()),
             installers: [Installer {
-                url: "https://example.com/installer.exe".parse().unwrap(),
                 desired_state_configuration: Some(dsc),
-                ..Installer::default()
+                ..Installer::new(
+                    Architecture::X64,
+                    "https://example.com/installer.exe".parse().unwrap(),
+                    "BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD"
+                        .parse()
+                        .unwrap(),
+                )
             }]
             .into(),
             ..InstallerManifest::new("Contoso.App".parse().unwrap(), "1.0.0".parse().unwrap())

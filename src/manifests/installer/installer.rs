@@ -18,7 +18,7 @@ use crate::{BoundedSet, LanguageTag, Sha256String, url::HttpUrl};
 ///
 /// A value that the installer doesn't set is inherited from the root of its
 /// [`InstallerManifest`].
-#[derive(Clone, Debug, Default, Eq, PartialEq, Hash, Ord, PartialOrd)]
+#[derive(Clone, Debug, Eq, PartialEq, Hash, Ord, PartialOrd)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "PascalCase"))]
 pub struct Installer {
@@ -485,6 +485,70 @@ pub struct Installer {
 }
 
 impl Installer {
+    /// Creates an installer from the values that the manifest schema requires, with no other values
+    /// set.
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use winget_types::installer::{Architecture, Installer, Scope};
+    ///
+    /// let installer = Installer {
+    ///     scope: Some(Scope::Machine),
+    ///     ..Installer::new(
+    ///         Architecture::X64,
+    ///         "https://example.com/app-x64.msi".parse()?,
+    ///         "DC0B8107F389781CE874597D4AD6470BEDD554C7F29A484C776A391591C374BD".parse()?,
+    ///     )
+    /// };
+    ///
+    /// assert_eq!(installer.architecture, Architecture::X64);
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
+    /// ```
+    #[must_use]
+    pub fn new(architecture: Architecture, url: HttpUrl, sha256: Sha256String) -> Self {
+        Self {
+            locale: None,
+            platform: EnumSet::empty(),
+            minimum_os_version: None,
+            architecture,
+            r#type: None,
+            nested_installer_type: None,
+            nested_installer_files: BoundedSet::default(),
+            scope: None,
+            url,
+            sha256,
+            signature_sha256: None,
+            install_modes: EnumSet::empty(),
+            switches: Switches::default(),
+            return_codes: ReturnCodes::new(),
+            upgrade_behavior: None,
+            commands: BoundedSet::default(),
+            protocols: BoundedSet::default(),
+            file_extensions: BoundedSet::default(),
+            dependencies: Dependencies::default(),
+            package_family_name: None,
+            product_code: None,
+            capabilities: Capabilities::default(),
+            markets: None,
+            aborts_terminal: false,
+            release_date: None,
+            install_location_required: false,
+            require_explicit_upgrade: false,
+            display_install_warnings: false,
+            unsupported_os_architectures: EnumSet::empty(),
+            unsupported_arguments: EnumSet::empty(),
+            apps_and_features_entries: AppsAndFeaturesEntries::default(),
+            elevation_requirement: None,
+            installation_metadata: InstallationMetadata::default(),
+            download_command_prohibited: false,
+            repair_behavior: None,
+            archive_binaries_depend_on_path: false,
+            authentication: None,
+            desired_state_configuration: None,
+        }
+    }
+
     /// Returns the nested installer type for a ZIP, or the installer type for any other installer.
     #[must_use]
     pub fn effective_installer_type(&self) -> Option<InstallerType> {
@@ -514,14 +578,18 @@ impl Installer {
     /// # Examples
     ///
     /// ```
-    /// use winget_types::installer::{Installer, Scope, Switches};
+    /// use winget_types::installer::{Architecture, Installer, Scope, Switches};
+    ///
+    /// let url = "https://example.com/app.exe".parse()?;
+    /// let sha256 = "DC0B8107F389781CE874597D4AD6470BEDD554C7F29A484C776A391591C374BD".parse()?;
+    /// let new_installer = Installer::new(Architecture::X64, url, sha256);
     ///
     /// let installer = Installer {
     ///     switches: Switches {
     ///         custom: "/OWN".parse().ok(),
     ///         ..Switches::default()
     ///     },
-    ///     ..Installer::default()
+    ///     ..new_installer.clone()
     /// };
     /// let other = Installer {
     ///     scope: Some(Scope::Machine),
@@ -530,7 +598,7 @@ impl Installer {
     ///         custom: "/OTHER".parse().ok(),
     ///         ..Switches::default()
     ///     },
-    ///     ..Installer::default()
+    ///     ..new_installer
     /// };
     ///
     /// let merged = installer.merge_with(other);
@@ -538,6 +606,7 @@ impl Installer {
     /// assert_eq!(merged.scope, Some(Scope::Machine));
     /// assert_eq!(merged.switches.silent.map(|switch| switch.to_string()).as_deref(), Some("/S"));
     /// assert_eq!(merged.switches.custom.map(|switch| switch.to_string()).as_deref(), Some("/OWN"));
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
     #[must_use]
     pub fn merge_with(self, other: Self) -> Self {
@@ -658,11 +727,20 @@ mod tests {
         },
     };
 
+    fn new_installer(architecture: Architecture) -> Installer {
+        Installer::new(
+            architecture,
+            "https://example.com/app.exe".parse().unwrap(),
+            "BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD"
+                .parse()
+                .unwrap(),
+        )
+    }
+
     #[test]
     fn merge_with_keeps_own_dependencies_and_unique_return_codes() {
         let code = InstallerReturnCode::new(1618).unwrap();
         let installer = Installer {
-            architecture: Architecture::X64,
             return_codes: ReturnCodes::try_new(
                 [],
                 [ExpectedReturnCode::new(
@@ -675,17 +753,16 @@ mod tests {
                 windows_libraries: BoundedSet::from(["own".into()]),
                 ..Dependencies::default()
             },
-            ..Installer::default()
+            ..new_installer(Architecture::X64)
         };
         let other = Installer {
-            architecture: Architecture::Arm64,
             return_codes: ReturnCodes::try_new([code], []).unwrap(),
             dependencies: Dependencies {
                 windows_features: BoundedSet::from(["NetFx3".into()]),
                 windows_libraries: BoundedSet::from(["other".into()]),
                 ..Dependencies::default()
             },
-            ..Installer::default()
+            ..new_installer(Architecture::Arm64)
         };
 
         let merged = installer.clone().merge_with(other);
@@ -703,14 +780,14 @@ mod tests {
         let location = PathBuf::from(r"%ProgramFiles%\App");
         let installer = Installer {
             installation_metadata: InstallationMetadata::new_install_location(location.clone()),
-            ..Installer::default()
+            ..new_installer(Architecture::X64)
         };
         let other = Installer {
             installation_metadata: InstallationMetadata::new(
                 PathBuf::from(r"%LocalAppData%\App"),
                 installed_files(),
             ),
-            ..Installer::default()
+            ..new_installer(Architecture::X64)
         };
 
         let merged = installer.merge_with(other);
@@ -719,5 +796,26 @@ mod tests {
             merged.installation_metadata,
             InstallationMetadata::new(location, installed_files())
         );
+    }
+
+    #[cfg(feature = "serde")]
+    #[test]
+    fn new_sets_only_the_required_values() {
+        const YAML: &str = indoc::indoc! {"
+            Architecture: x64
+            InstallerUrl: https://example.com/app.exe
+            InstallerSha256: BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD
+        "};
+
+        let installer = Installer::new(
+            Architecture::X64,
+            "https://example.com/app.exe".parse().unwrap(),
+            "BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD"
+                .parse()
+                .unwrap(),
+        );
+
+        assert_eq!(serde_yaml::to_string(&installer).unwrap(), YAML);
+        assert_eq!(serde_yaml::from_str::<Installer>(YAML).unwrap(), installer);
     }
 }

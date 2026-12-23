@@ -18,7 +18,7 @@ const SHA256_LEN: usize = DIGEST_LEN * 2;
 /// [`to_hex`]: Self::to_hex
 /// [`Display`]: fmt::Display
 // Uppercase hexadecimal sorts as the bytes it encodes do, so ordering is the same as by the text
-#[derive(Clone, Copy, Default, Eq, PartialEq, Ord, PartialOrd, Hash)]
+#[derive(Clone, Copy, Eq, PartialEq, Ord, PartialOrd, Hash)]
 pub struct Sha256String([u8; DIGEST_LEN]);
 
 /// The error returned when a value isn't a valid [`Sha256String`].
@@ -372,13 +372,6 @@ mod tests {
             input.parse::<Sha256String>(),
             Err(Sha256StringError::InvalidCharacter('é'))
         );
-    }
-
-    #[test]
-    fn default_is_valid() {
-        let default = Sha256String::default();
-        assert_eq!(Sha256String::new(default.to_hex()), Ok(default));
-        assert_eq!(default.as_bytes(), &[0; DIGEST_LEN]);
     }
 
     #[test]

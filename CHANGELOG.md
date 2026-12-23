@@ -23,6 +23,9 @@ Entries marked **Breaking** may need changes in code that uses this crate.
   installer type for any other installer.
 - `InstallerManifest::new`, `DefaultLocaleManifest::new` and `LocaleManifest::new`, which take the
   values the manifest schema requires, as `VersionManifest::new` does.
+- `Installer::new`, which makes an `Installer` from its architecture, URL and SHA-256 hash, the
+  values the manifest schema requires.
+  ([#74](https://github.com/russellbanks/winget-types/pull/74))
 - `NestedInstallerFiles::new`, which makes a `NestedInstallerFiles` from its relative file path.
 - `InstalledFile::new`, which makes an `InstalledFile` from its relative file path.
 - `LanguageTag::language`, `LanguageTag::script` and `LanguageTag::region`.
@@ -234,6 +237,13 @@ Entries marked **Breaking** may need changes in code that uses this crate.
   placeholders such as `Publisher` and `Short description` that a manifest shouldn't be written
   with. `License` keeps its default of `Proprietary`, the value the manifest schema says to use
   when a product's license isn't known.
+- **Breaking:** `Default` for `Installer`, `Sha256String`, `ReleaseNotes`, `CopyrightUrl`,
+  `LicenseUrl`, `PackageUrl`, `PublisherSupportUrl`, `PublisherUrl` and `ReleaseNotesUrl`. A
+  default installer was written with the URL `https://example.com/` and a hash of zeros, the
+  default of each URL type was `https://example.com/` too, and default release notes were empty,
+  which `ReleaseNotes::new` doesn't accept. Use `Installer::new` instead, such as
+  `..Installer::new(architecture, url, sha256)` in place of `..Installer::default()`.
+  ([#74](https://github.com/russellbanks/winget-types/pull/74))
 - **Breaking:** the builders of `Switches`, `InstalledFile`, `Dependencies` and
   `AppsAndFeaturesEntry`. Set the public fields instead, starting from `Default::default()` or
   `InstalledFile::new`, such as `Switches { silent: Some(switch), ..Switches::default() }`.

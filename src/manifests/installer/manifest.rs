@@ -534,10 +534,11 @@ impl InstallerManifest {
     /// };
     ///
     /// let manifest = InstallerManifest {
-    ///     installers: [Installer {
-    ///         architecture: Architecture::X64,
-    ///         ..Installer::default()
-    ///     }].into(),
+    ///     installers: [Installer::new(
+    ///         Architecture::X64,
+    ///         "https://example.com/app-x64.msi".parse()?,
+    ///         "DC0B8107F389781CE874597D4AD6470BEDD554C7F29A484C776A391591C374BD".parse()?,
+    ///     )].into(),
     ///     ..InstallerManifest::new(
     ///         PackageIdentifier::new("Contoso.App")?,
     ///         PackageVersion::new("1.2.3")?,
@@ -688,19 +689,22 @@ impl InstallerManifest {
     /// ```
     /// use winget_types::installer::{Architecture, Installer, InstallerManifest, Scope};
     ///
+    /// let x64 = Installer::new(
+    ///     Architecture::X64,
+    ///     "https://example.com/app-x64.msi".parse()?,
+    ///     "DC0B8107F389781CE874597D4AD6470BEDD554C7F29A484C776A391591C374BD".parse()?,
+    /// );
+    /// let arm64 = Installer {
+    ///     scope: Some(Scope::User),
+    ///     ..Installer::new(
+    ///         Architecture::Arm64,
+    ///         "https://example.com/app-arm64.msi".parse()?,
+    ///         "BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD".parse()?,
+    ///     )
+    /// };
     /// let mut manifest = InstallerManifest {
     ///     scope: Some(Scope::Machine),
-    ///     installers: [
-    ///         Installer {
-    ///             architecture: Architecture::X64,
-    ///             ..Installer::default()
-    ///         },
-    ///         Installer {
-    ///             architecture: Architecture::Arm64,
-    ///             scope: Some(Scope::User),
-    ///             ..Installer::default()
-    ///         },
-    ///     ].into(),
+    ///     installers: [x64, arm64].into(),
     ///     ..InstallerManifest::new("Contoso.App".parse()?, "1.2.3".parse()?)
     /// };
     ///
@@ -811,19 +815,25 @@ mod tests {
         InstallerManifest::new("Contoso.App".parse().unwrap(), "1.0.0".parse().unwrap())
     }
 
+    fn new_installer(architecture: Architecture) -> Installer {
+        Installer::new(
+            architecture,
+            "https://example.com/app.exe".parse().unwrap(),
+            "BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD"
+                .parse()
+                .unwrap(),
+        )
+    }
+
     #[test]
     fn optimize_pushes_down_root_value_when_installers_diverge() {
         let mut manifest = InstallerManifest {
             scope: Some(Scope::User),
             installers: [
+                new_installer(Architecture::X86),
                 Installer {
-                    architecture: Architecture::X86,
-                    ..Installer::default()
-                },
-                Installer {
-                    architecture: Architecture::X64,
                     scope: Some(Scope::Machine),
-                    ..Installer::default()
+                    ..new_installer(Architecture::X64)
                 },
             ]
             .into(),
@@ -851,14 +861,8 @@ mod tests {
         let mut manifest = InstallerManifest {
             scope: Some(Scope::User),
             installers: [
-                Installer {
-                    architecture: Architecture::X86,
-                    ..Installer::default()
-                },
-                Installer {
-                    architecture: Architecture::X64,
-                    ..Installer::default()
-                },
+                new_installer(Architecture::X86),
+                new_installer(Architecture::X64),
             ]
             .into(),
             ..new_manifest()
@@ -892,14 +896,10 @@ mod tests {
         let mut manifest = InstallerManifest {
             scope: Some(Scope::Machine),
             installers: [
+                new_installer(Architecture::X64),
                 Installer {
-                    architecture: Architecture::X64,
-                    ..Installer::default()
-                },
-                Installer {
-                    architecture: Architecture::Arm64,
                     scope: Some(Scope::User),
-                    ..Installer::default()
+                    ..new_installer(Architecture::Arm64)
                 },
             ]
             .into(),
@@ -934,7 +934,7 @@ mod tests {
                     windows_libraries: BoundedSet::from(["vcredist".into()]),
                     ..Dependencies::default()
                 },
-                ..Installer::default()
+                ..new_installer(Architecture::X64)
             }]
             .into(),
             ..new_manifest()
@@ -972,14 +972,12 @@ mod tests {
         };
         let installers = BoundedVec::from([
             Installer {
-                architecture: Architecture::X64,
                 dependencies: dependencies("Microsoft.VCRedist.2015+.x64"),
-                ..Installer::default()
+                ..new_installer(Architecture::X64)
             },
             Installer {
-                architecture: Architecture::Arm64,
                 dependencies: dependencies("Microsoft.VCRedist.2015+.arm64"),
-                ..Installer::default()
+                ..new_installer(Architecture::Arm64)
             },
         ]);
         let mut manifest = InstallerManifest {
@@ -1015,14 +1013,8 @@ mod tests {
                 ..Switches::default()
             },
             installers: [
-                Installer {
-                    architecture: Architecture::X86,
-                    ..Installer::default()
-                },
-                Installer {
-                    architecture: Architecture::X64,
-                    ..Installer::default()
-                },
+                new_installer(Architecture::X86),
+                new_installer(Architecture::X64),
             ]
             .into(),
             ..new_manifest()
@@ -1042,13 +1034,11 @@ mod tests {
             installers: [
                 Installer {
                     locale: Some("en-US".parse::<LanguageTag>().unwrap()),
-                    architecture: Architecture::X86,
-                    ..Installer::default()
+                    ..new_installer(Architecture::X86)
                 },
                 Installer {
                     locale: Some("en-US".parse::<LanguageTag>().unwrap()),
-                    architecture: Architecture::X64,
-                    ..Installer::default()
+                    ..new_installer(Architecture::X64)
                 },
             ]
             .into(),
@@ -1062,14 +1052,8 @@ mod tests {
             InstallerManifest {
                 locale: Some("en-US".parse::<LanguageTag>().unwrap()),
                 installers: [
-                    Installer {
-                        architecture: Architecture::X86,
-                        ..Installer::default()
-                    },
-                    Installer {
-                        architecture: Architecture::X64,
-                        ..Installer::default()
-                    },
+                    new_installer(Architecture::X86),
+                    new_installer(Architecture::X64),
                 ]
                 .into(),
                 ..new_manifest()
@@ -1082,21 +1066,19 @@ mod tests {
         let mut manifest = InstallerManifest {
             installers: [
                 Installer {
-                    architecture: Architecture::X86,
                     switches: Switches {
                         silent: "--silent".parse().ok(),
                         custom: "--custom".parse().ok(),
                         ..Switches::default()
                     },
-                    ..Installer::default()
+                    ..new_installer(Architecture::X86)
                 },
                 Installer {
-                    architecture: Architecture::X64,
                     switches: Switches {
                         silent: "--silent".parse().ok(),
                         ..Switches::default()
                     },
-                    ..Installer::default()
+                    ..new_installer(Architecture::X64)
                 },
             ]
             .into(),
@@ -1114,17 +1096,13 @@ mod tests {
                 },
                 installers: [
                     Installer {
-                        architecture: Architecture::X86,
                         switches: Switches {
                             custom: "--custom".parse().ok(),
                             ..Switches::default()
                         },
-                        ..Installer::default()
+                        ..new_installer(Architecture::X86)
                     },
-                    Installer {
-                        architecture: Architecture::X64,
-                        ..Installer::default()
-                    },
+                    new_installer(Architecture::X64),
                 ]
                 .into(),
                 ..new_manifest()
@@ -1149,14 +1127,10 @@ mod tests {
         let mut manifest = InstallerManifest {
             return_codes: ReturnCodes::try_new([success], []).unwrap(),
             installers: [
+                new_installer(Architecture::X86),
                 Installer {
-                    architecture: Architecture::X86,
-                    ..Installer::default()
-                },
-                Installer {
-                    architecture: Architecture::X64,
                     return_codes: ReturnCodes::try_new([], [expected.clone()]).unwrap(),
-                    ..Installer::default()
+                    ..new_installer(Architecture::X64)
                 },
             ]
             .into(),
@@ -1201,7 +1175,7 @@ mod tests {
             return_codes: ReturnCodes::try_new([code], []).unwrap(),
             installers: [Installer {
                 return_codes: own.clone(),
-                ..Installer::default()
+                ..new_installer(Architecture::X64)
             }]
             .into(),
             ..new_manifest()
@@ -1226,7 +1200,7 @@ mod tests {
             installation_metadata: InstallationMetadata::new(None::<PathBuf>, installed_files()),
             installers: [Installer {
                 installation_metadata: InstallationMetadata::new_install_location(location.clone()),
-                ..Installer::default()
+                ..new_installer(Architecture::X64)
             }]
             .into(),
             ..new_manifest()
@@ -1247,12 +1221,11 @@ mod tests {
         use crate::{PathBuf, installer::InstallationMetadata};
 
         let installer = |architecture, location: &str| Installer {
-            architecture,
             installation_metadata: InstallationMetadata::new(
                 PathBuf::from(location),
                 installed_files(),
             ),
-            ..Installer::default()
+            ..new_installer(architecture)
         };
         let mut manifest = InstallerManifest {
             installers: [
@@ -1291,20 +1264,18 @@ mod tests {
             },
             installers: [
                 Installer {
-                    architecture: Architecture::X86,
                     capabilities: Capabilities {
                         misfiled: RestrictedCapability::RunFullTrust.into(),
                         ..Capabilities::default()
                     },
-                    ..Installer::default()
+                    ..new_installer(Architecture::X86)
                 },
                 Installer {
-                    architecture: Architecture::X64,
                     capabilities: Capabilities {
                         restricted: RestrictedCapability::AllowElevation.into(),
                         ..Capabilities::default()
                     },
-                    ..Installer::default()
+                    ..new_installer(Architecture::X64)
                 },
             ]
             .into(),
