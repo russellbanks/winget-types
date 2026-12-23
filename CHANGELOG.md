@@ -175,6 +175,8 @@ Entries marked **Breaking** may need changes in code that uses this crate.
   - The fields of `AppsAndFeaturesEntry`, `DscV3Resource`, `ExpectedReturnCode`, `InstalledFile`,
     `PackageDependency`, `Switches` and `VersionManifest` are now public. This includes the install
     location switch, which had no getter.
+  - The fields of `InstallationMetadata`, which had no getters, are now public too, so they can be
+    read.
   - The getters of `Dependencies`, `DscV3`, `PowerShellModule` and `PowerShellResource`, whose
     fields were already public, are removed, along with `PowerShellResource::as_str`.
   - `VersionManifest::manifest_version` is now only a method of the `Manifest` trait.
