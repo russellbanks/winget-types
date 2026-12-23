@@ -120,11 +120,12 @@ Entries marked **Breaking** may need changes in code that uses this crate.
   build and revision. `patch` is renamed to `build`, and what was `build` is now `revision`. Code
   that calls `build` still compiles but gets a different part: for `10.0.17763.1` it returns
   `17763`, where it returned `1` before.
-- **Breaking:** the `sha_256` and `signature_sha_256` fields of `Installer` are renamed to `sha256`
-  and `signature_sha256`, as `InstalledFile` and `Icon` already name theirs. The manifest keys
-  `InstallerSha256` and `SignatureSha256` are unchanged.
-- **Breaking:** the `utils::sha_256` module is renamed to `utils::sha256`. `Sha256String` is still
-  exported from the crate root too.
+- **Breaking:** `sha_256` is spelled `sha256` in every name, as `InstalledFile` and `Icon` already
+  spell it. The `sha_256` and `signature_sha_256` fields of `Installer` are renamed to `sha256` and
+  `signature_sha256`, and the `utils::sha_256` module to `utils::sha256`. The manifest keys
+  `InstallerSha256` and `SignatureSha256` are unchanged, and `Sha256String` is still exported from
+  the crate root too.
+  ([#71](https://github.com/russellbanks/winget-types/pull/71))
 - Error messages follow the standard library's style: they're lowercase sentences without trailing
   punctuation, such as `package identifier must not be empty`, and say what a valid value is,
   such as ``platform must be `Windows.Desktop` or `Windows.Universal` ``. A part of a
@@ -168,16 +169,22 @@ Entries marked **Breaking** may need changes in code that uses this crate.
   switch yield `&str`, the owned `IntoIterator` impls are removed, and `push` takes
   `AsRef<str>`.
   ([#42](https://github.com/russellbanks/winget-types/pull/42))
-- **Breaking:** the fields of `Switches` and `InstalledFile` are public in place of their getters,
-  so a switch can be changed in place, and the install location switch, which had no getter, can
-  be read. The getters of `Dependencies`, whose fields were already public, are removed.
-- **Breaking:** the `default_locale`, `manifest_type` and `manifest_version` fields of
-  `VersionManifest` are public, as they are on the other manifests, so the default locale can be
-  changed in place. The `default_locale` getter is removed, and `manifest_version` is now only a
-  method of the `Manifest` trait.
-  ([#70](https://github.com/russellbanks/winget-types/pull/70))
-- **Breaking:** the `AppsAndFeaturesEntry` fields are public in place of their getters.
-  ([#34](https://github.com/russellbanks/winget-types/pull/34))
+- **Breaking:** structs have public fields in place of getters, so a value can be read or changed
+  in place, such as `switches.silent` rather than `switches.silent()`. An optional field is an
+  `Option<T>`, where most getters returned an `Option<&T>` or `Option<&str>`.
+  - The fields of `AppsAndFeaturesEntry`, `DscV3Resource`, `ExpectedReturnCode`, `InstalledFile`,
+    `PackageDependency`, `Switches` and `VersionManifest` are now public. This includes the install
+    location switch, which had no getter.
+  - The fields of `InstallationMetadata`, which had no getters, are now public too, so they can be
+    read.
+  - The getters of `Dependencies`, `DscV3`, `PowerShellModule` and `PowerShellResource`, whose
+    fields were already public, are removed, along with `PowerShellResource::as_str`.
+  - `VersionManifest::manifest_version` is now only a method of the `Manifest` trait.
+
+  ([#34](https://github.com/russellbanks/winget-types/pull/34),
+  [#63](https://github.com/russellbanks/winget-types/pull/63),
+  [#70](https://github.com/russellbanks/winget-types/pull/70),
+  [#73](https://github.com/russellbanks/winget-types/pull/73))
 - **Breaking:** `Installer::merge_with` replaces a switch of `other` with the same switch of `self`
   rather than adding to it, and always keeps the architecture, URL and hashes of `self`.
   ([#34](https://github.com/russellbanks/winget-types/pull/34))

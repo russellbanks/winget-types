@@ -21,11 +21,4 @@ impl DscV3 {
     pub const fn is_empty(&self) -> bool {
         self.resources.is_empty()
     }
-
-    /// Returns the resources as a slice.
-    #[must_use]
-    #[inline]
-    pub const fn resources(&self) -> &[DscV3Resource] {
-        self.resources.as_slice()
-    }
 }

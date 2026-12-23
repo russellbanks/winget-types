@@ -15,18 +15,4 @@ impl PowerShellResource {
     pub fn new<T: Into<String>>(name: T) -> Self {
         Self { name: name.into() }
     }
-
-    /// Returns the name.
-    #[must_use]
-    #[inline]
-    pub const fn name(&self) -> &str {
-        self.name.as_str()
-    }
-
-    /// Returns the name as a string slice.
-    #[must_use]
-    #[inline]
-    pub fn as_str(&self) -> &str {
-        self.name()
-    }
 }

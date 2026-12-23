@@ -6,7 +6,10 @@ use crate::{PackageIdentifier, PackageVersion};
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "PascalCase"))]
 pub struct PackageDependency {
-    package_identifier: PackageIdentifier,
+    /// The identifier of the package that must be installed.
+    pub package_identifier: PackageIdentifier,
+
+    /// The lowest version of the package that will do, if there is one.
     #[cfg_attr(
         feature = "serde",
         serde(
@@ -15,11 +18,26 @@ pub struct PackageDependency {
             skip_serializing_if = "Option::is_none"
         )
     )]
-    minimum_version: Option<PackageVersion>,
+    pub minimum_version: Option<PackageVersion>,
 }
 
 impl PackageDependency {
     /// Creates a new [`PackageDependency`] from a [`PackageIdentifier`].
+    ///
+    /// # Examples
+    ///
+    /// ```
+    /// use winget_types::installer::PackageDependency;
+    /// # use winget_types::{PackageIdentifier, PackageIdentifierError};
+    ///
+    /// # fn main() -> Result<(), PackageIdentifierError> {
+    /// let vc_redist_2015 = PackageIdentifier::new("Microsoft.VCRedist.2015+.x64")?;
+    /// let package_dependency = PackageDependency::new(vc_redist_2015.clone());
+    ///
+    /// assert_eq!(package_dependency.package_identifier, vc_redist_2015);
+    /// # Ok(())
+    /// # }
+    /// ```
     #[must_use]
     #[inline]
     pub const fn new(package_identifier: PackageIdentifier) -> Self {
@@ -41,33 +59,6 @@ impl PackageDependency {
             package_identifier,
             minimum_version: Some(minimum_version),
         }
-    }
-
-    /// Returns the package dependency's package identifier.
-    ///
-    /// # Examples
-    ///
-    /// ```
-    /// use winget_types::installer::PackageDependency;
-    /// # use winget_types::{PackageIdentifier, PackageIdentifierError};
-    ///
-    /// # fn main() -> Result<(), PackageIdentifierError> {
-    /// let vc_redist_2015 = PackageIdentifier::new("Microsoft.VCRedist.2015+.x64")?;
-    /// let package_dependency = PackageDependency::new(vc_redist_2015.clone());
-    ///
-    /// assert_eq!(package_dependency.package_identifier(), &vc_redist_2015);
-    /// # Ok(())
-    /// # }
-    /// ```
-    pub const fn package_identifier(&self) -> &PackageIdentifier {
-        &self.package_identifier
-    }
-
-    /// Returns the package dependency's minimum version.
-    #[must_use]
-    #[inline]
-    pub const fn minimum_version(&self) -> Option<&PackageVersion> {
-        self.minimum_version.as_ref()
     }
 }
 

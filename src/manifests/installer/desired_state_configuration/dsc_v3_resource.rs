@@ -7,7 +7,8 @@ use alloc::string::String;
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "PascalCase"))]
 pub struct DscV3Resource {
-    r#type: String,
+    /// The type of the resource, which is its full name.
+    pub r#type: String,
 }
 
 impl DscV3Resource {
@@ -17,12 +18,5 @@ impl DscV3Resource {
         Self {
             r#type: r#type.into(),
         }
-    }
-
-    /// Returns the type.
-    #[must_use]
-    #[inline]
-    pub const fn r#type(&self) -> &str {
-        self.r#type.as_str()
     }
 }

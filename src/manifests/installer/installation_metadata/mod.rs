@@ -6,12 +6,26 @@ use crate::{BoundedSet, PathBuf};
 
 /// Details of what an installer installs, which WinGet uses to detect the installation more
 /// reliably.
+///
+/// # Examples
+///
+/// ```
+/// use winget_types::{PathBuf, installer::InstallationMetadata};
+///
+/// let mut metadata =
+///     InstallationMetadata::new_install_location(PathBuf::from(r"%ProgramFiles%\App"));
+/// assert!(metadata.files.is_empty());
+///
+/// metadata.default_install_location = Some(PathBuf::from(r"%LocalAppData%\App"));
+/// assert_eq!(
+///     metadata.default_install_location.as_deref().map(|path| path.as_str()),
+///     Some(r"%LocalAppData%\App")
+/// );
+/// ```
 #[derive(Clone, Debug, Default, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "PascalCase"))]
 pub struct InstallationMetadata {
-    // These are visible to the parent module so that `flatten` and `optimize` can move each value
-    // on its own, as WinGet inherits each value on its own.
     /// The default install location for the package.
     #[cfg_attr(
         feature = "serde",
@@ -21,7 +35,7 @@ pub struct InstallationMetadata {
             skip_serializing_if = "Option::is_none"
         )
     )]
-    pub(super) default_install_location: Option<PathBuf>,
+    pub default_install_location: Option<PathBuf>,
 
     /// The files installed for the package.
     #[cfg_attr(
@@ -32,7 +46,7 @@ pub struct InstallationMetadata {
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub(super) files: BoundedSet<InstalledFile, 2048>,
+    pub files: BoundedSet<InstalledFile, 2048>,
 }
 
 impl InstallationMetadata {
