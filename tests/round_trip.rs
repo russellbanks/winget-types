@@ -9,9 +9,7 @@
 use serde::{Serialize, de::DeserializeOwned};
 use winget_types::{
     DefaultLocaleManifest, InstallerManifest, LocaleManifest, Manifest, ManifestType,
-    ManifestVersion, VersionManifest,
-    enumset::EnumSet,
-    installer::{Capabilities, Capability, Installer, RestrictedCapability, Scope},
+    ManifestVersion, VersionManifest, installer::Scope,
 };
 
 const VERSION: &str = include_str!("fixtures/version.yaml");
@@ -213,6 +211,11 @@ fn misfiled_unrestricted_capabilities_are_kept_until_optimized() {
 
 #[test]
 fn misfiled_unrestricted_capabilities_are_inherited_with_the_restricted_list() {
+    use winget_types::{
+        enumset::EnumSet,
+        installer::{Capabilities, Capability, Installer, RestrictedCapability},
+    };
+
     let fixture = INSTALLER_MSIX.replace("\r\n", "\n");
     let yaml = fixture.replace(
         "Capabilities:\n- internetClient\nRestrictedCapabilities:\n- runFullTrust\n",
