@@ -133,6 +133,7 @@ Entries marked **Breaking** may need changes in code that uses this crate.
   `require_explicit_upgrade`, `display_install_warnings`, `download_command_prohibited` and
   `archive_binaries_depend_on_path`. `None` is a field that isn't set, which an installer inherits
   from the root. WinGet uses `false` for a field that neither sets, as `unwrap_or_default` does.
+  ([#79](https://github.com/russellbanks/winget-types/pull/79))
 - **Breaking:** the variants of `Markets` hold a `BoundedSet<Market, 256>`, so they can't be built
   with too many markets.
 - **Breaking:** a URL must start with `http://` or `https://` and have at most 2048 characters, as
@@ -303,6 +304,7 @@ Entries marked **Breaking** may need changes in code that uses this crate.
 - An installer's `false`, such as `RequireExplicitUpgrade: false`, is kept, and replaces a `true` at
   the root as it does in WinGet. It was read as if the field was left out, so writing the manifest
   dropped it, and `InstallerManifest::flatten` and `optimize` gave the installer the root's `true`.
+  ([#79](https://github.com/russellbanks/winget-types/pull/79))
 - The message of `ParseAuthenticationTypeError` names the authentication type. It said "Upgrade
   behavior did not match" before.
 - `Markets::add` returns `Ok(false)` for a market that's already in a full `Markets`. It failed with
