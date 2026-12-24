@@ -60,6 +60,7 @@ gix = { version = "0.91", default-features = false, features = [
     "sha1"
 ] }
 indoc = "2"
+postcard = { version = "1", default-features = false, features = ["alloc"] }
 rstest = "0.29"
 rustc-hash = { version = "2", default-features = false }
 serde_yaml = { package = "yaml_serde", version = "0.10" }

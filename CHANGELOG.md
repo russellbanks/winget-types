@@ -50,6 +50,8 @@ Entries marked **Breaking** may need changes in code that uses this crate.
 - `DisplayVersion`, `PowerShellModuleName`, `PowerShellResourceName` and `DscV3ResourceType`, with an
   error type for each.
   ([#75](https://github.com/russellbanks/winget-types/pull/75))
+- `ManifestTypeOf`, the type of one kind of manifest, which can't hold the type of another.
+  ([#77](https://github.com/russellbanks/winget-types/pull/77))
 - `ReturnCodesError`, `ReturnCodes::MAX_SUCCESS_CODES` and
   `ReturnCodes::MAX_EXPECTED_RETURN_CODES`.
 - `as_str` and `AsRef<str>` for `Platform`, `UnsupportedArgument` and
@@ -119,6 +121,13 @@ Entries marked **Breaking** may need changes in code that uses this crate.
   - The names of a `PowerShellModule` and a `PowerShellResource` and the type of a `DscV3Resource`
     are a `PowerShellModuleName`, a `PowerShellResourceName` and a `DscV3ResourceType`, which their
     `new` functions take.
+- **Breaking:** a manifest whose `ManifestType` is the type of another manifest fails to deserialize,
+  as the manifest schema gives each manifest a fixed type. Any type was accepted before, so a default
+  locale manifest could be read as a `LocaleManifest`, which dropped its moniker. The `manifest_type`
+  field of each manifest is a `ManifestTypeOf`, such as `ManifestTypeOf<LocaleManifest>`, in place of
+  a `ManifestType`, so it can't be set to another type. Use `Manifest::TYPE` for the `ManifestType`,
+  such as `LocaleManifest::TYPE`. A manifest without a type is still accepted.
+  ([#77](https://github.com/russellbanks/winget-types/pull/77))
 - **Breaking:** the variants of `Markets` hold a `BoundedSet<Market, 256>`, so they can't be built
   with too many markets.
 - **Breaking:** a URL must start with `http://` or `https://` and have at most 2048 characters, as

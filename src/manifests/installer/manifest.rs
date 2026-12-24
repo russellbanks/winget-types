@@ -12,8 +12,8 @@ use super::{
     ReturnCodes, Scope, Switches, UnsupportedArgument, UnsupportedOsArchitecture, UpgradeBehavior,
 };
 use crate::{
-    BoundedSet, BoundedString, BoundedVec, LanguageTag, Manifest, ManifestType, ManifestVersion,
-    PackageIdentifier, PackageVersion,
+    BoundedSet, BoundedString, BoundedVec, LanguageTag, Manifest, ManifestType, ManifestTypeOf,
+    ManifestVersion, PackageIdentifier, PackageVersion,
 };
 
 /// An installer manifest, which describes how to install a package version.
@@ -502,13 +502,13 @@ pub struct InstallerManifest {
 
     /// The manifest type.
     ///
-    /// Must have the value [`installer`]. The Microsoft community package repository validation
+    /// This is always [`installer`]. The Microsoft community package repository validation
     /// pipelines also use this value to determine appropriate validation rules when evaluating this
     /// file.
     ///
     /// [`installer`]: ManifestType::Installer
-    #[cfg_attr(feature = "serde", serde(default = "ManifestType::installer"))]
-    pub manifest_type: ManifestType,
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub manifest_type: ManifestTypeOf<InstallerManifest>,
 
     /// The manifest syntax version.
     ///
@@ -587,7 +587,7 @@ impl InstallerManifest {
             authentication: None,
             desired_state_configuration: None,
             installers: BoundedVec::default(),
-            manifest_type: ManifestType::Installer,
+            manifest_type: ManifestTypeOf::new(),
             manifest_version: ManifestVersion::default(),
         }
     }

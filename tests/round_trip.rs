@@ -8,8 +8,8 @@
 
 use serde::{Serialize, de::DeserializeOwned};
 use winget_types::{
-    DefaultLocaleManifest, InstallerManifest, LocaleManifest, Manifest, ManifestType,
-    ManifestVersion, VersionManifest, installer::Scope,
+    DefaultLocaleManifest, InstallerManifest, LocaleManifest, Manifest, ManifestVersion,
+    VersionManifest, installer::Scope,
 };
 
 const VERSION: &str = include_str!("fixtures/version.yaml");
@@ -51,7 +51,6 @@ fn version_manifest() {
 
     assert_eq!(manifest.package_identifier().as_str(), "Contoso.App");
     assert_eq!(manifest.default_locale.to_string(), "en-US");
-    assert_eq!(manifest.manifest_type, ManifestType::Version);
     assert_eq!(manifest.manifest_version, ManifestVersion::DEFAULT);
 }
 
@@ -73,7 +72,6 @@ fn version_manifest_default_locale_can_be_changed() {
 fn default_locale_manifest() {
     let manifest = round_trip::<DefaultLocaleManifest>(DEFAULT_LOCALE);
 
-    assert_eq!(manifest.manifest_type, ManifestType::DefaultLocale);
     assert_eq!(manifest.tags.len(), 2);
     assert!(manifest.description.is_some());
 }
@@ -83,7 +81,6 @@ fn locale_manifest() {
     let manifest = round_trip::<LocaleManifest>(LOCALE);
 
     assert_eq!(manifest.package_locale.to_string(), "de-DE");
-    assert_eq!(manifest.manifest_type, ManifestType::Locale);
 }
 
 #[test]

@@ -1,5 +1,6 @@
 use crate::{
-    LanguageTag, Manifest, ManifestType, ManifestVersion, PackageIdentifier, PackageVersion,
+    LanguageTag, Manifest, ManifestType, ManifestTypeOf, ManifestVersion, PackageIdentifier,
+    PackageVersion,
 };
 
 /// A version manifest, which names a package version and its default locale.
@@ -43,13 +44,13 @@ pub struct VersionManifest {
 
     /// The manifest type.
     ///
-    /// Must have the value [`version`]. The Microsoft community package repository validation
+    /// This is always [`version`]. The Microsoft community package repository validation
     /// pipelines also use this value to determine appropriate validation rules when evaluating this
     /// file.
     ///
     /// [`version`]: ManifestType::Version
-    #[cfg_attr(feature = "serde", serde(default = "ManifestType::version"))]
-    pub manifest_type: ManifestType,
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub manifest_type: ManifestTypeOf<VersionManifest>,
 
     /// The manifest syntax version.
     ///
@@ -73,16 +74,15 @@ impl VersionManifest {
             package_identifier,
             package_version,
             default_locale,
-            manifest_type: ManifestType::Version,
+            manifest_type: ManifestTypeOf::new(),
             manifest_version: ManifestVersion::default(),
         }
     }
 
-    /// Sets the package version, and sets the manifest type and manifest version to
-    /// [`ManifestType::Version`] and the [latest](ManifestVersion::DEFAULT).
+    /// Sets the package version, and sets the manifest version to the
+    /// [latest](ManifestVersion::DEFAULT).
     pub fn update(&mut self, package_version: &PackageVersion) {
         self.package_version.clone_from(package_version);
-        self.manifest_type = ManifestType::Version;
         self.update_manifest_version();
     }
 }

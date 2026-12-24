@@ -112,7 +112,7 @@ pub use enumset;
 pub use heapless;
 pub use icu_locale;
 pub use manifest::Manifest;
-pub use manifest_type::{ManifestType, ManifestTypeWithLocale};
+pub use manifest_type::{ManifestType, ManifestTypeOf, ManifestTypeWithLocale};
 pub use manifest_version::{ManifestVersion, ManifestVersionError};
 pub use manifests::*;
 pub use package_family_name;
