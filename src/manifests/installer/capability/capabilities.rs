@@ -300,8 +300,6 @@ impl<'de> serde::Deserialize<'de> for Capabilities {
 
 #[cfg(test)]
 mod tests {
-    use enumset::EnumSet;
-
     use super::Capabilities;
     use crate::installer::{Capability, RestrictedCapability};
 
@@ -521,7 +519,7 @@ mod tests {
             merged.unrestricted(),
             Capability::Microphone | Capability::Webcam
         );
-        assert_eq!(merged.restricted(), EnumSet::empty());
+        assert!(merged.restricted().is_empty());
         assert_eq!(Capabilities::default().or(fallback), fallback);
     }
 
