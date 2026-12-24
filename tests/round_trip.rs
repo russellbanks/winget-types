@@ -104,7 +104,7 @@ fn zip_portable_installer_manifest() {
     let manifest = round_trip::<InstallerManifest>(INSTALLER_ZIP_PORTABLE);
 
     assert_eq!(manifest.dependencies.packages.len(), 1);
-    assert!(manifest.archive_binaries_depend_on_path);
+    assert_eq!(manifest.archive_binaries_depend_on_path, Some(true));
     assert!(
         manifest
             .installers
