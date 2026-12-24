@@ -44,6 +44,12 @@ Entries marked **Breaking** may need changes in code that uses this crate.
   ([#68](https://github.com/russellbanks/winget-types/pull/68))
 - `BoundedSet` and `BoundedVec`, a `BTreeSet` and a `Vec` with a maximum number of items, and
   `TooManyItemsError`, which is returned when a list would go over it.
+- `BoundedString` and `BoundedPath`, a string and a Windows path that aren't empty and have a maximum
+  number of characters, and `LengthError`, which is returned for a value that breaks either rule.
+  ([#75](https://github.com/russellbanks/winget-types/pull/75))
+- `DisplayVersion`, `PowerShellModuleName`, `PowerShellResourceName` and `DscV3ResourceType`, with an
+  error type for each.
+  ([#75](https://github.com/russellbanks/winget-types/pull/75))
 - `ReturnCodesError`, `ReturnCodes::MAX_SUCCESS_CODES` and
   `ReturnCodes::MAX_EXPECTED_RETURN_CODES`.
 - `as_str` and `AsRef<str>` for `Platform`, `UnsupportedArgument` and
@@ -96,6 +102,23 @@ Entries marked **Breaking** may need changes in code that uses this crate.
   `FromIterator`.
 - **Breaking:** `InstallationMetadata::new` and `PowerShellModule::new` take their list as an array,
   a `BoundedSet` or a `BoundedVec` in place of any iterator.
+- **Breaking:** the fields that were a plain string or path are checked against the manifest schema,
+  and a manifest that breaks one fails to deserialize. Any value was accepted before. Parse a value
+  with `parse` or `new` in place of `into`.
+  ([#75](https://github.com/russellbanks/winget-types/pull/75))
+  - The product codes, the upgrade code, the Windows features, Windows libraries and external
+    dependencies, the display name and publisher of an `AppsAndFeaturesEntry`, the display name and
+    invocation parameter of an `InstalledFile`, and the label and text of an `Agreement` are a
+    `BoundedString` with the limit in the type, such as `BoundedString<255>`.
+  - The default install location and the relative file paths of `InstalledFile` and
+    `NestedInstallerFiles` are a `BoundedPath`, which `InstallationMetadata::new`,
+    `InstallationMetadata::new_install_location`, `InstalledFile::new` and
+    `NestedInstallerFiles::new` take.
+  - `AppsAndFeaturesEntry::display_version` is a `DisplayVersion` in place of a `Version`, and is
+    `None` when the manifest's value is only whitespace.
+  - The names of a `PowerShellModule` and a `PowerShellResource` and the type of a `DscV3Resource`
+    are a `PowerShellModuleName`, a `PowerShellResourceName` and a `DscV3ResourceType`, which their
+    `new` functions take.
 - **Breaking:** the variants of `Markets` hold a `BoundedSet<Market, 256>`, so they can't be built
   with too many markets.
 - **Breaking:** a URL must start with `http://` or `https://` and have at most 2048 characters, as
@@ -244,6 +267,9 @@ Entries marked **Breaking** may need changes in code that uses this crate.
   which `ReleaseNotes::new` doesn't accept. Use `Installer::new` instead, such as
   `..Installer::new(architecture, url, sha256)` in place of `..Installer::default()`.
   ([#74](https://github.com/russellbanks/winget-types/pull/74))
+- **Breaking:** `Default` for `PowerShellResource` and `DscV3Resource`, whose default name and type
+  were empty, which the manifest schema doesn't allow.
+  ([#75](https://github.com/russellbanks/winget-types/pull/75))
 - **Breaking:** the builders of `Switches`, `InstalledFile`, `Dependencies` and
   `AppsAndFeaturesEntry`. Set the public fields instead, starting from `Default::default()` or
   `InstalledFile::new`, such as `Switches { silent: Some(switch), ..Switches::default() }`.

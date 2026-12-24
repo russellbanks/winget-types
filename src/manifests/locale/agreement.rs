@@ -1,6 +1,4 @@
-use alloc::string::String;
-
-use crate::url::HttpUrl;
+use crate::{BoundedString, url::HttpUrl};
 
 /// An agreement that a user accepts by installing the package, such as a license agreement.
 #[derive(Clone, Debug, Default, Eq, PartialEq, Ord, PartialOrd, Hash)]
@@ -17,7 +15,7 @@ pub struct Agreement {
             skip_serializing_if = "Option::is_none"
         )
     )]
-    pub label: Option<String>,
+    pub label: Option<BoundedString<100>>,
 
     /// The text or body of a package agreement.
     #[cfg_attr(
@@ -29,7 +27,7 @@ pub struct Agreement {
             skip_serializing_if = "Option::is_none"
         )
     )]
-    pub text: Option<String>,
+    pub text: Option<BoundedString<10_000>>,
 
     /// The URL for a package agreement.
     #[cfg_attr(
@@ -54,8 +52,9 @@ impl Agreement {
     /// let mut agreement = Agreement::default();
     /// assert!(agreement.is_empty());
     ///
-    /// agreement.label = Some("An agreement".into());
+    /// agreement.label = Some("An agreement".parse()?);
     /// assert!(!agreement.is_empty());
+    /// # Ok::<(), winget_types::LengthError>(())
     /// ```
     #[must_use]
     pub const fn is_empty(&self) -> bool {

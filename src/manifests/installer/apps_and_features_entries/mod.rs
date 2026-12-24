@@ -1,9 +1,11 @@
 mod apps_and_features_entry;
+mod display_version;
 
 use alloc::vec::{self, Vec};
 use core::slice;
 
 pub use apps_and_features_entry::AppsAndFeaturesEntry;
+pub use display_version::{DisplayVersion, DisplayVersionError};
 
 use crate::{BoundedVec, TooManyItemsError};
 
@@ -87,7 +89,6 @@ impl AppsAndFeaturesEntries {
     ///
     /// ```
     /// # use winget_types::installer::{AppsAndFeaturesEntries, AppsAndFeaturesEntry};
-    /// # use winget_types::TooManyItemsError;
     /// let mut apps_and_features_entries = AppsAndFeaturesEntries::new();
     /// assert!(apps_and_features_entries.is_empty());
     ///
@@ -95,11 +96,11 @@ impl AppsAndFeaturesEntries {
     /// assert!(apps_and_features_entries.is_empty());
     ///
     /// apps_and_features_entries.push(AppsAndFeaturesEntry {
-    ///     publisher: Some("Microsoft".into()),
+    ///     publisher: Some("Microsoft".parse()?),
     ///     ..AppsAndFeaturesEntry::default()
     /// })?;
     /// assert!(!apps_and_features_entries.is_empty());
-    /// # Ok::<(), TooManyItemsError>(())
+    /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
     #[must_use]
     pub fn is_empty(&self) -> bool {

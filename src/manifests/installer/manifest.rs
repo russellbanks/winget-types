@@ -1,7 +1,5 @@
 #![expect(clippy::struct_excessive_bools)]
 
-use alloc::string::String;
-
 use enumset::EnumSet;
 use itertools::Itertools;
 use package_family_name::PackageFamilyName;
@@ -14,7 +12,7 @@ use super::{
     ReturnCodes, Scope, Switches, UnsupportedArgument, UnsupportedOsArchitecture, UpgradeBehavior,
 };
 use crate::{
-    BoundedSet, BoundedVec, LanguageTag, Manifest, ManifestType, ManifestVersion,
+    BoundedSet, BoundedString, BoundedVec, LanguageTag, Manifest, ManifestType, ManifestVersion,
     PackageIdentifier, PackageVersion,
 };
 
@@ -306,7 +304,7 @@ pub struct InstallerManifest {
             skip_serializing_if = "Option::is_none"
         )
     )]
-    pub product_code: Option<String>,
+    pub product_code: Option<BoundedString<255>>,
 
     /// The capabilities and restricted capabilities provided by an MSIX package.
     ///
@@ -922,7 +920,7 @@ mod tests {
                 ..Switches::default()
             },
             dependencies: Dependencies {
-                windows_features: BoundedSet::from(["NetFx3".into()]),
+                windows_features: BoundedSet::from(["NetFx3".parse().unwrap()]),
                 ..Dependencies::default()
             },
             installers: [Installer {
@@ -931,7 +929,7 @@ mod tests {
                     ..Switches::default()
                 },
                 dependencies: Dependencies {
-                    windows_libraries: BoundedSet::from(["vcredist".into()]),
+                    windows_libraries: BoundedSet::from(["vcredist".parse().unwrap()]),
                     ..Dependencies::default()
                 },
                 ..new_installer(Architecture::X64)
@@ -955,7 +953,7 @@ mod tests {
         assert_eq!(
             installer.dependencies,
             Dependencies {
-                windows_libraries: BoundedSet::from(["vcredist".into()]),
+                windows_libraries: BoundedSet::from(["vcredist".parse().unwrap()]),
                 ..Dependencies::default()
             }
         );
@@ -966,7 +964,7 @@ mod tests {
     #[test]
     fn optimize_keeps_dependencies_that_differ_on_the_installers() {
         let dependencies = |package: &str| Dependencies {
-            windows_features: BoundedSet::from(["NetFx3".into()]),
+            windows_features: BoundedSet::from(["NetFx3".parse().unwrap()]),
             packages: BoundedSet::from([PackageDependency::new(package.parse().unwrap())]),
             ..Dependencies::default()
         };
@@ -1188,16 +1186,21 @@ mod tests {
     }
 
     fn installed_files() -> [crate::installer::InstalledFile; 1] {
-        [crate::installer::InstalledFile::new("app.exe")]
+        [crate::installer::InstalledFile::new(
+            "app.exe".parse().unwrap(),
+        )]
     }
 
     #[test]
     fn flatten_inherits_each_installation_metadata_value() {
-        use crate::{PathBuf, installer::InstallationMetadata};
+        use crate::{BoundedPath, installer::InstallationMetadata};
 
-        let location = PathBuf::from(r"%ProgramFiles%\App");
+        let location = BoundedPath::<2048>::new(r"%ProgramFiles%\App").unwrap();
         let mut manifest = InstallerManifest {
-            installation_metadata: InstallationMetadata::new(None::<PathBuf>, installed_files()),
+            installation_metadata: InstallationMetadata::new(
+                None::<BoundedPath<2048>>,
+                installed_files(),
+            ),
             installers: [Installer {
                 installation_metadata: InstallationMetadata::new_install_location(location.clone()),
                 ..new_installer(Architecture::X64)
@@ -1218,11 +1221,11 @@ mod tests {
 
     #[test]
     fn optimize_moves_shared_installed_files_to_the_root() {
-        use crate::{PathBuf, installer::InstallationMetadata};
+        use crate::{BoundedPath, installer::InstallationMetadata};
 
         let installer = |architecture, location: &str| Installer {
             installation_metadata: InstallationMetadata::new(
-                PathBuf::from(location),
+                BoundedPath::<2048>::new(location).unwrap(),
                 installed_files(),
             ),
             ..new_installer(architecture)
@@ -1240,11 +1243,13 @@ mod tests {
 
         assert_eq!(
             manifest.installation_metadata,
-            InstallationMetadata::new(None::<PathBuf>, installed_files())
+            InstallationMetadata::new(None::<BoundedPath<2048>>, installed_files())
         );
         assert_eq!(
             manifest.installers[0].installation_metadata,
-            InstallationMetadata::new_install_location(PathBuf::from(r"%ProgramFiles(x86)%\App"))
+            InstallationMetadata::new_install_location(
+                BoundedPath::<2048>::new(r"%ProgramFiles(x86)%\App").unwrap()
+            )
         );
     }
 

@@ -1,5 +1,5 @@
 use super::portable_command_alias::PortableCommandAlias;
-use crate::PathBuf;
+use crate::BoundedPath;
 
 /// A file inside an archive that WinGet runs as the installer.
 #[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
@@ -7,7 +7,7 @@ use crate::PathBuf;
 #[cfg_attr(feature = "serde", serde(rename_all = "PascalCase"))]
 pub struct NestedInstallerFiles {
     /// The path to the file, relative to the root of the archive.
-    pub relative_file_path: PathBuf,
+    pub relative_file_path: BoundedPath<512>,
 
     /// The command alias used to run the file, if it's a portable package.
     #[cfg_attr(
@@ -32,15 +32,16 @@ impl NestedInstallerFiles {
     ///
     /// let files = NestedInstallerFiles {
     ///     portable_command_alias: "app".parse().ok(),
-    ///     ..NestedInstallerFiles::new(r"bin\app.exe")
+    ///     ..NestedInstallerFiles::new(r"bin\app.exe".parse()?)
     /// };
     ///
-    /// assert_eq!(files.relative_file_path, r"bin\app.exe");
+    /// assert_eq!(files.relative_file_path.as_str(), r"bin\app.exe");
+    /// # Ok::<(), winget_types::LengthError>(())
     /// ```
     #[must_use]
-    pub fn new<P: Into<PathBuf>>(relative_file_path: P) -> Self {
+    pub const fn new(relative_file_path: BoundedPath<512>) -> Self {
         Self {
-            relative_file_path: relative_file_path.into(),
+            relative_file_path,
             portable_command_alias: None,
         }
     }

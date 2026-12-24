@@ -1,12 +1,18 @@
 mod dsc_v3;
 mod dsc_v3_resource;
+mod dsc_v3_resource_type;
 mod powershell_module;
+mod powershell_module_name;
 mod powershell_resource;
+mod powershell_resource_name;
 
 pub use dsc_v3::DscV3;
 pub use dsc_v3_resource::DscV3Resource;
+pub use dsc_v3_resource_type::{DscV3ResourceType, DscV3ResourceTypeError};
 pub use powershell_module::PowerShellModule;
+pub use powershell_module_name::{PowerShellModuleName, PowerShellModuleNameError};
 pub use powershell_resource::PowerShellResource;
+pub use powershell_resource_name::{PowerShellResourceName, PowerShellResourceNameError};
 
 use crate::BoundedSet;
 
@@ -31,6 +37,14 @@ pub struct DesiredStateConfiguration {
         serde(rename = "DSCv3", skip_serializing_if = "DscV3::is_empty", default)
     )]
     pub dsc_v3: DscV3,
+}
+
+/// Returns whether `part` matches `^\w+$`, where `\w` is only ASCII as in the manifest schema.
+fn is_word(part: &str) -> bool {
+    !part.is_empty()
+        && part
+            .bytes()
+            .all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
 }
 
 #[cfg(all(test, feature = "serde"))]

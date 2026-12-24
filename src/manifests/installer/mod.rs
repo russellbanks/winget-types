@@ -33,7 +33,9 @@ mod unsupported_argument;
 mod unsupported_os_architecture;
 mod upgrade_behavior;
 
-pub use apps_and_features_entries::{AppsAndFeaturesEntries, AppsAndFeaturesEntry};
+pub use apps_and_features_entries::{
+    AppsAndFeaturesEntries, AppsAndFeaturesEntry, DisplayVersion, DisplayVersionError,
+};
 pub use architecture::{Architecture, ParseArchitectureError};
 pub use authentication::Authentication;
 pub use capability::{Capabilities, Capability, ParseCapabilityError, RestrictedCapability};
@@ -41,7 +43,9 @@ pub use channel::{Channel, ChannelError};
 pub use command::{Command, CommandError};
 pub use dependencies::{Dependencies, PackageDependency};
 pub use desired_state_configuration::{
-    DesiredStateConfiguration, DscV3, DscV3Resource, PowerShellModule, PowerShellResource,
+    DesiredStateConfiguration, DscV3, DscV3Resource, DscV3ResourceType, DscV3ResourceTypeError,
+    PowerShellModule, PowerShellModuleName, PowerShellModuleNameError, PowerShellResource,
+    PowerShellResourceName, PowerShellResourceNameError,
 };
 pub use elevation_requirement::ElevationRequirement;
 pub use expected_return_code::ExpectedReturnCode;
