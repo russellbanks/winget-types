@@ -195,6 +195,9 @@ Entries marked **Breaking** may need changes in code that uses this crate.
   switch yield `&str`, the owned `IntoIterator` impls are removed, and `push` takes
   `AsRef<str>`.
   ([#42](https://github.com/russellbanks/winget-types/pull/42))
+- **Breaking:** `InstallerSwitch::push` returns a `Result`, and leaves the switch unchanged if it
+  would go over its maximum length. The length wasn't checked before, so a switch could be written
+  to a manifest that then failed to deserialize.
 - **Breaking:** structs have public fields in place of getters, so a value can be read or changed
   in place, such as `switches.silent` rather than `switches.silent()`. An optional field is an
   `Option<T>`, where most getters returned an `Option<&T>` or `Option<&str>`.

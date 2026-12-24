@@ -42,8 +42,12 @@ impl<const N: usize> InstallerSwitch<N> {
 
     /// Appends `other` to the end of this switch, after a space.
     ///
-    /// `other` is kept as it's written, and nothing is appended if it's empty. The maximum length
-    /// isn't checked.
+    /// `other` is kept as it's written, and nothing is appended if it's empty.
+    ///
+    /// # Errors
+    ///
+    /// Returns an `Err` and leaves the switch unchanged if it would have more than `N` characters,
+    /// including the space.
     ///
     /// # Examples
     ///
@@ -51,17 +55,24 @@ impl<const N: usize> InstallerSwitch<N> {
     /// use winget_types::installer::switches::SilentSwitch;
     ///
     /// let mut switch = "/S".parse::<SilentSwitch>().unwrap();
-    /// switch.push("/NoRestart /NoCancel");
+    /// switch.push("/NoRestart /NoCancel").unwrap();
     ///
     /// assert_eq!(switch.as_str(), "/S /NoRestart /NoCancel");
     /// ```
-    pub fn push<S: AsRef<str>>(&mut self, other: S) {
+    pub fn push<S: AsRef<str>>(&mut self, other: S) -> Result<(), SwitchError<N>> {
         let other = other.as_ref();
 
-        if !other.is_empty() {
-            self.0.push(' ');
-            self.0.push_str(other);
+        if other.is_empty() {
+            return Ok(());
         }
+
+        if self.0.chars().count() + 1 + other.chars().count() > N {
+            return Err(SwitchError::TooLong);
+        }
+
+        self.0.push(' ');
+        self.0.push_str(other);
+        Ok(())
     }
 
     /// Returns `true` if any argument of this switch is `other`, ignoring ASCII case.
@@ -283,7 +294,7 @@ mod tests {
 
         let mut custom_switch = ALL_USERS.parse::<LogSwitch>().unwrap();
 
-        custom_switch.push(NO_RESTART);
+        custom_switch.push(NO_RESTART).unwrap();
 
         assert!(custom_switch.contains(NO_RESTART));
 
@@ -297,10 +308,34 @@ mod tests {
     fn append_keeps_commas() {
         let mut custom_switch = "/S".parse::<LogSwitch>().unwrap();
 
-        custom_switch.push("/TASKS=a,b /NoRestart");
-        custom_switch.push("");
+        custom_switch.push("/TASKS=a,b /NoRestart").unwrap();
+        custom_switch.push("").unwrap();
 
         assert_eq!(custom_switch.as_str(), "/S /TASKS=a,b /NoRestart");
+    }
+
+    #[test]
+    fn append_over_max_length_is_unchanged() {
+        // The space before the appended text takes the last character
+        let full = "🦀".repeat(LogSwitch::MAX_CHAR_LENGTH - 1);
+        let mut switch = full.parse::<LogSwitch>().unwrap();
+
+        assert_eq!(switch.push("a"), Err(SwitchError::TooLong));
+        assert_eq!(switch.as_str(), full);
+    }
+
+    #[test]
+    fn append_up_to_max_length() {
+        let mut switch = "🦀"
+            .repeat(LogSwitch::MAX_CHAR_LENGTH - 2)
+            .parse::<LogSwitch>()
+            .unwrap();
+
+        assert_eq!(switch.push("a"), Ok(()));
+        assert_eq!(switch.as_str().chars().count(), LogSwitch::MAX_CHAR_LENGTH);
+
+        // Nothing is appended, so a full switch accepts it
+        assert_eq!(switch.push(""), Ok(()));
     }
 
     #[test]
