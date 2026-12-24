@@ -3,8 +3,8 @@ use super::{
     Moniker, PackageName, Publisher, ReleaseNotes, ShortDescription, Tag,
 };
 use crate::{
-    BoundedSet, LanguageTag, Manifest, ManifestType, ManifestVersion, PackageIdentifier,
-    PackageVersion,
+    BoundedSet, LanguageTag, Manifest, ManifestType, ManifestTypeOf, ManifestVersion,
+    PackageIdentifier, PackageVersion,
     url::{
         CopyrightUrl, HttpUrl, LicenseUrl, PackageUrl, PublisherSupportUrl, PublisherUrl,
         ReleaseNotesUrl,
@@ -333,13 +333,13 @@ pub struct DefaultLocaleManifest {
 
     /// The manifest type.
     ///
-    /// Must have the value [`defaultLocale`]. The Microsoft community package repository validation
+    /// This is always [`defaultLocale`]. The Microsoft community package repository validation
     /// pipelines also use this value to determine appropriate validation rules when evaluating this
     /// file.
     ///
     /// [`defaultLocale`]: ManifestType::DefaultLocale
-    #[cfg_attr(feature = "serde", serde(default = "ManifestType::default_locale"))]
-    pub manifest_type: ManifestType,
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub manifest_type: ManifestTypeOf<DefaultLocaleManifest>,
 
     /// The manifest syntax version.
     ///
@@ -411,7 +411,7 @@ impl DefaultLocaleManifest {
             installation_notes: None,
             documentations: BoundedSet::default(),
             icons: BoundedSet::default(),
-            manifest_type: ManifestType::DefaultLocale,
+            manifest_type: ManifestTypeOf::new(),
             manifest_version: ManifestVersion::default(),
         }
     }
@@ -770,13 +770,13 @@ pub struct LocaleManifest {
 
     /// The manifest type.
     ///
-    /// Must have the value [`locale`]. The Microsoft community package repository validation
+    /// This is always [`locale`]. The Microsoft community package repository validation
     /// pipelines also use this value to determine appropriate validation rules when evaluating this
     /// file.
     ///
     /// [`locale`]: ManifestType::Locale
-    #[cfg_attr(feature = "serde", serde(default = "ManifestType::locale"))]
-    pub manifest_type: ManifestType,
+    #[cfg_attr(feature = "serde", serde(default))]
+    pub manifest_type: ManifestTypeOf<LocaleManifest>,
 
     /// The manifest syntax version.
     ///
@@ -836,7 +836,7 @@ impl LocaleManifest {
             installation_notes: None,
             documentations: BoundedSet::default(),
             icons: BoundedSet::default(),
-            manifest_type: ManifestType::Locale,
+            manifest_type: ManifestTypeOf::new(),
             manifest_version: ManifestVersion::default(),
         }
     }
