@@ -1,5 +1,3 @@
-#![expect(clippy::struct_excessive_bools)]
-
 use enumset::EnumSet;
 use itertools::Itertools;
 use package_family_name::PackageFamilyName;
@@ -325,12 +323,10 @@ pub struct InstallerManifest {
         feature = "serde",
         serde(
             rename = "InstallerAbortsTerminal",
-            skip_serializing_if = "core::ops::Not::not",
-            default,
-            deserialize_with = "crate::utils::deserialize_null_as_default"
+            skip_serializing_if = "Option::is_none"
         )
     )]
-    pub aborts_terminal: bool,
+    pub aborts_terminal: Option<bool>,
 
     /// The release date for a package, in RFC 3339 / ISO 8601 format, i.e. "YYYY-MM-DD".
     #[cfg_attr(
@@ -346,40 +342,19 @@ pub struct InstallerManifest {
     /// The requirement to have an install location specified.
     ///
     /// These installers are known to deploy files to the location the installer is executed in.
-    #[cfg_attr(
-        feature = "serde",
-        serde(
-            skip_serializing_if = "core::ops::Not::not",
-            default,
-            deserialize_with = "crate::utils::deserialize_null_as_default"
-        )
-    )]
-    pub install_location_required: bool,
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    pub install_location_required: Option<bool>,
 
     /// Identifies packages that upgrade themselves.
     ///
     /// By default, they are excluded from `winget upgrade --all`.
-    #[cfg_attr(
-        feature = "serde",
-        serde(
-            skip_serializing_if = "core::ops::Not::not",
-            default,
-            deserialize_with = "crate::utils::deserialize_null_as_default"
-        )
-    )]
-    pub require_explicit_upgrade: bool,
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    pub require_explicit_upgrade: Option<bool>,
 
     /// Whether a warning message is displayed to the user prior to install or upgrade if the
     /// package is known to interfere with any running applications.
-    #[cfg_attr(
-        feature = "serde",
-        serde(
-            skip_serializing_if = "core::ops::Not::not",
-            default,
-            deserialize_with = "crate::utils::deserialize_null_as_default"
-        )
-    )]
-    pub display_install_warnings: bool,
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    pub display_install_warnings: Option<bool>,
 
     /// Any architectures a package is known not to be compatible with.
     ///
@@ -445,15 +420,8 @@ pub struct InstallerManifest {
 
     /// When true, this flag will prohibit the manifest from being downloaded for offline
     /// installation with the winget download command.
-    #[cfg_attr(
-        feature = "serde",
-        serde(
-            skip_serializing_if = "core::ops::Not::not",
-            default,
-            deserialize_with = "crate::utils::deserialize_null_as_default"
-        )
-    )]
-    pub download_command_prohibited: bool,
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    pub download_command_prohibited: Option<bool>,
 
     /// This field controls what method is used to repair existing installations of packages.
     ///
@@ -479,15 +447,8 @@ pub struct InstallerManifest {
     /// Specifying `false` will use the default behavior of adding a symlink to the `links` folder,
     /// if supported, or adding the install location directly to `PATH` if symlinks are not
     /// supported.
-    #[cfg_attr(
-        feature = "serde",
-        serde(
-            skip_serializing_if = "core::ops::Not::not",
-            default,
-            deserialize_with = "crate::utils::deserialize_null_as_default"
-        )
-    )]
-    pub archive_binaries_depend_on_path: bool,
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    pub archive_binaries_depend_on_path: Option<bool>,
 
     /// The authentication needed to download or install the package from a private source.
     #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
@@ -571,19 +532,19 @@ impl InstallerManifest {
             product_code: None,
             capabilities: Capabilities::default(),
             markets: None,
-            aborts_terminal: false,
+            aborts_terminal: None,
             release_date: None,
-            install_location_required: false,
-            require_explicit_upgrade: false,
-            display_install_warnings: false,
+            install_location_required: None,
+            require_explicit_upgrade: None,
+            display_install_warnings: None,
             unsupported_os_architectures: EnumSet::empty(),
             unsupported_arguments: EnumSet::empty(),
             apps_and_features_entries: AppsAndFeaturesEntries::default(),
             elevation_requirement: None,
             installation_metadata: InstallationMetadata::default(),
-            download_command_prohibited: false,
+            download_command_prohibited: None,
             repair_behavior: None,
-            archive_binaries_depend_on_path: false,
+            archive_binaries_depend_on_path: None,
             authentication: None,
             desired_state_configuration: None,
             installers: BoundedVec::default(),
@@ -771,6 +732,34 @@ impl InstallerManifest {
 
         // Does nothing without installers, so the root values are kept
         self.flatten();
+
+        // With no root value left to inherit, WinGet uses `false` for a flag that an installer leaves
+        // out. If another installer has `false`, both are written the same way, so that the value can
+        // be shared and duplicate installers can be found.
+        macro_rules! fill_flags {
+            ($($flag:ident),* $(,)?) => {
+                $(
+                    if self
+                        .installers
+                        .iter()
+                        .any(|installer| installer.$flag == Some(false))
+                    {
+                        for installer in &mut self.installers {
+                            installer.$flag.get_or_insert(false);
+                        }
+                    }
+                )*
+            };
+        }
+
+        fill_flags!(
+            aborts_terminal,
+            install_location_required,
+            require_explicit_upgrade,
+            display_install_warnings,
+            download_command_prohibited,
+            archive_binaries_depend_on_path,
+        );
 
         macro_rules! hoist_keys {
             ($($($field:ident).+),* $(,)?) => {

@@ -1,5 +1,3 @@
-#![expect(clippy::struct_excessive_bools)]
-
 use enumset::EnumSet;
 use package_family_name::PackageFamilyName;
 
@@ -15,7 +13,8 @@ use crate::{BoundedSet, BoundedString, LanguageTag, Sha256String, url::HttpUrl};
 /// One installer of a package version, such as the one for a particular architecture.
 ///
 /// A value that the installer doesn't set is inherited from the root of its
-/// [`InstallerManifest`].
+/// [`InstallerManifest`]. A field that's `true` or `false` is an `Option<bool>`, as `Some(false)`
+/// replaces a root value of `true` and `None` inherits it.
 #[derive(Clone, Debug, Eq, PartialEq, Hash, Ord, PartialOrd)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "PascalCase"))]
@@ -306,12 +305,10 @@ pub struct Installer {
         feature = "serde",
         serde(
             rename = "InstallerAbortsTerminal",
-            skip_serializing_if = "core::ops::Not::not",
-            default,
-            deserialize_with = "crate::utils::deserialize_null_as_default"
+            skip_serializing_if = "Option::is_none"
         )
     )]
-    pub aborts_terminal: bool,
+    pub aborts_terminal: Option<bool>,
 
     /// The release date for a package, in RFC 3339 / ISO 8601 format, i.e. "YYYY-MM-DD".
     #[cfg_attr(
@@ -327,40 +324,19 @@ pub struct Installer {
     /// The requirement to have an install location specified.
     ///
     /// These installers are known to deploy files to the location the installer is executed in.
-    #[cfg_attr(
-        feature = "serde",
-        serde(
-            skip_serializing_if = "core::ops::Not::not",
-            default,
-            deserialize_with = "crate::utils::deserialize_null_as_default"
-        )
-    )]
-    pub install_location_required: bool,
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    pub install_location_required: Option<bool>,
 
     /// Identifies packages that upgrade themselves.
     ///
     /// By default, they are excluded from `winget upgrade --all`.
-    #[cfg_attr(
-        feature = "serde",
-        serde(
-            skip_serializing_if = "core::ops::Not::not",
-            default,
-            deserialize_with = "crate::utils::deserialize_null_as_default"
-        )
-    )]
-    pub require_explicit_upgrade: bool,
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    pub require_explicit_upgrade: Option<bool>,
 
     /// Whether a warning message is displayed to the user prior to install or upgrade if the
     /// package is known to interfere with any running applications.
-    #[cfg_attr(
-        feature = "serde",
-        serde(
-            skip_serializing_if = "core::ops::Not::not",
-            default,
-            deserialize_with = "crate::utils::deserialize_null_as_default"
-        )
-    )]
-    pub display_install_warnings: bool,
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    pub display_install_warnings: Option<bool>,
 
     /// Any architectures a package is known not to be compatible with.
     ///
@@ -426,15 +402,8 @@ pub struct Installer {
 
     /// When true, this flag will prohibit the manifest from being downloaded for offline
     /// installation with the winget download command.
-    #[cfg_attr(
-        feature = "serde",
-        serde(
-            skip_serializing_if = "core::ops::Not::not",
-            default,
-            deserialize_with = "crate::utils::deserialize_null_as_default"
-        )
-    )]
-    pub download_command_prohibited: bool,
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    pub download_command_prohibited: Option<bool>,
 
     /// This field controls what method is used to repair existing installations of packages.
     ///
@@ -460,15 +429,8 @@ pub struct Installer {
     /// Specifying `false` will use the default behavior of adding a symlink to the `links` folder,
     /// if supported, or adding the install location directly to `PATH` if symlinks are not
     /// supported.
-    #[cfg_attr(
-        feature = "serde",
-        serde(
-            skip_serializing_if = "core::ops::Not::not",
-            default,
-            deserialize_with = "crate::utils::deserialize_null_as_default"
-        )
-    )]
-    pub archive_binaries_depend_on_path: bool,
+    #[cfg_attr(feature = "serde", serde(skip_serializing_if = "Option::is_none"))]
+    pub archive_binaries_depend_on_path: Option<bool>,
 
     /// This field controls the authentication for Entra ID secured private sources.
     ///
@@ -529,19 +491,19 @@ impl Installer {
             product_code: None,
             capabilities: Capabilities::default(),
             markets: None,
-            aborts_terminal: false,
+            aborts_terminal: None,
             release_date: None,
-            install_location_required: false,
-            require_explicit_upgrade: false,
-            display_install_warnings: false,
+            install_location_required: None,
+            require_explicit_upgrade: None,
+            display_install_warnings: None,
             unsupported_os_architectures: EnumSet::empty(),
             unsupported_arguments: EnumSet::empty(),
             apps_and_features_entries: AppsAndFeaturesEntries::default(),
             elevation_requirement: None,
             installation_metadata: InstallationMetadata::default(),
-            download_command_prohibited: false,
+            download_command_prohibited: None,
             repair_behavior: None,
-            archive_binaries_depend_on_path: false,
+            archive_binaries_depend_on_path: None,
             authentication: None,
             desired_state_configuration: None,
         }
