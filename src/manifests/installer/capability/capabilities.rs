@@ -2,6 +2,8 @@
 use core::str::FromStr;
 
 use enumset::EnumSet;
+#[cfg(feature = "serde")]
+use enumset::EnumSetType;
 
 #[cfg(feature = "serde")]
 use super::ParseCapabilityError;
@@ -11,12 +13,13 @@ use super::{Capability, RestrictedCapability};
 ///
 /// In a manifest these are the separate `Capabilities` and `RestrictedCapabilities` lists.
 ///
-/// Some manifests list restricted capabilities such as `runFullTrust` under `Capabilities`, which
-/// the schema allows. [`restricted`](Self::restricted) includes them, but they're written back
-/// where they were, since WinGet inherits them with the `Capabilities` list. Moving them could
-/// change what an installer inherits from the root of its manifest. [`InstallerManifest::flatten`]
-/// and [`InstallerManifest::optimize`] move them to `RestrictedCapabilities` once each installer
-/// has all of its own capabilities.
+/// Some manifests list restricted capabilities such as `runFullTrust` under `Capabilities`, or
+/// others such as `internetClient` under `RestrictedCapabilities`, which the schema allows.
+/// [`restricted`](Self::restricted) and [`unrestricted`](Self::unrestricted) return each capability
+/// by what it is, but it's written back where it was, since WinGet inherits it with the list it's
+/// in. Moving it could change what an installer inherits from the root of its manifest.
+/// [`InstallerManifest::flatten`] and [`InstallerManifest::optimize`] move it to the right list once
+/// each installer has all of its own capabilities.
 ///
 /// # Examples
 ///
@@ -43,10 +46,13 @@ pub struct Capabilities {
     pub(in crate::manifests::installer) unrestricted: EnumSet<Capability>,
 
     /// The restricted capabilities in the `Capabilities` list.
-    pub(in crate::manifests::installer) misfiled: EnumSet<RestrictedCapability>,
+    pub(in crate::manifests::installer) misfiled_restricted: EnumSet<RestrictedCapability>,
 
-    /// The `RestrictedCapabilities` list.
+    /// The `RestrictedCapabilities` list, apart from any capabilities in it that aren't restricted.
     pub(in crate::manifests::installer) restricted: EnumSet<RestrictedCapability>,
+
+    /// The capabilities in the `RestrictedCapabilities` list that aren't restricted.
+    pub(in crate::manifests::installer) misfiled_unrestricted: EnumSet<Capability>,
 }
 
 impl Capabilities {
@@ -59,16 +65,18 @@ impl Capabilities {
     ) -> Self {
         Self {
             unrestricted,
-            misfiled: EnumSet::empty(),
+            misfiled_restricted: EnumSet::empty(),
             restricted,
+            misfiled_unrestricted: EnumSet::empty(),
         }
     }
 
-    /// Returns the capabilities that aren't restricted, such as `internetClient`.
+    /// Returns the capabilities that aren't restricted, such as `internetClient`, including any that
+    /// a manifest listed under `RestrictedCapabilities`.
     #[must_use]
     #[inline]
-    pub const fn unrestricted(&self) -> EnumSet<Capability> {
-        self.unrestricted
+    pub fn unrestricted(&self) -> EnumSet<Capability> {
+        self.unrestricted | self.misfiled_unrestricted
     }
 
     /// Returns the restricted capabilities, such as `runFullTrust`, including any that a manifest
@@ -76,46 +84,46 @@ impl Capabilities {
     #[must_use]
     #[inline]
     pub fn restricted(&self) -> EnumSet<RestrictedCapability> {
-        self.restricted | self.misfiled
+        self.restricted | self.misfiled_restricted
     }
 
     /// Adds a capability. Returns whether it was newly added.
-    #[inline]
     pub fn insert(&mut self, capability: Capability) -> bool {
-        self.unrestricted.insert(capability)
+        // A misfiled capability stays where it is, as adding it to the other list would stop that
+        // list being inherited from the root
+        !self.misfiled_unrestricted.contains(capability) && self.unrestricted.insert(capability)
     }
 
     /// Adds a restricted capability. Returns whether it was newly added.
     pub fn insert_restricted(&mut self, capability: RestrictedCapability) -> bool {
-        // A misfiled capability stays where it is, as adding it to the restricted list would stop
-        // that list being inherited from the root
-        !self.misfiled.contains(capability) && self.restricted.insert(capability)
+        // A misfiled capability stays where it is, as in `insert`
+        !self.misfiled_restricted.contains(capability) && self.restricted.insert(capability)
     }
 
     /// Removes a capability. Returns whether it was present.
-    #[inline]
     pub fn remove(&mut self, capability: Capability) -> bool {
-        self.unrestricted.remove(capability)
+        // Not short-circuiting, as a capability can be in both lists
+        self.misfiled_unrestricted.remove(capability) | self.unrestricted.remove(capability)
     }
 
     /// Removes a restricted capability. Returns whether it was present.
     pub fn remove_restricted(&mut self, capability: RestrictedCapability) -> bool {
         // Not short-circuiting, as a capability can be in both lists
-        self.misfiled.remove(capability) | self.restricted.remove(capability)
+        self.misfiled_restricted.remove(capability) | self.restricted.remove(capability)
     }
 
     /// Returns `true` if there are no capabilities and no restricted capabilities.
     #[must_use]
     #[inline]
     pub fn is_empty(&self) -> bool {
-        self.unrestricted.is_empty() && self.misfiled.is_empty() && self.restricted.is_empty()
+        self.unrestricted().is_empty() && self.restricted().is_empty()
     }
 
     /// Returns these capabilities, with each list that is empty taken from `fallback`.
     ///
     /// This is how an installer's capabilities combine with the capabilities at the root of a
-    /// manifest, as each list is inherited on its own. A restricted capability that a manifest
-    /// listed under `Capabilities` is inherited with that list.
+    /// manifest, as each list is inherited on its own. A capability that a manifest listed under the
+    /// other key is inherited with the list it's in.
     ///
     /// # Examples
     ///
@@ -141,13 +149,14 @@ impl Capabilities {
     /// ```
     #[must_use]
     pub fn or(mut self, fallback: Self) -> Self {
-        if self.unrestricted.is_empty() && self.misfiled.is_empty() {
+        if self.unrestricted.is_empty() && self.misfiled_restricted.is_empty() {
             self.unrestricted = fallback.unrestricted;
-            self.misfiled = fallback.misfiled;
+            self.misfiled_restricted = fallback.misfiled_restricted;
         }
 
-        if self.restricted.is_empty() {
+        if self.restricted.is_empty() && self.misfiled_unrestricted.is_empty() {
             self.restricted = fallback.restricted;
+            self.misfiled_unrestricted = fallback.misfiled_unrestricted;
         }
 
         self
@@ -160,27 +169,34 @@ impl serde::Serialize for Capabilities {
     where
         S: serde::Serializer,
     {
-        /// The `Capabilities` list, which includes the misfiled restricted capabilities.
-        struct List(Capabilities);
+        /// One of the two lists, with its own capabilities followed by the misfiled ones.
+        struct List<T: EnumSetType, M: EnumSetType>(EnumSet<T>, EnumSet<M>);
 
-        impl List {
+        impl<T: EnumSetType, M: EnumSetType> List<T, M> {
             fn is_empty(&self) -> bool {
-                self.0.unrestricted.is_empty() && self.0.misfiled.is_empty()
+                self.0.is_empty() && self.1.is_empty()
             }
         }
 
-        impl serde::Serialize for List {
+        impl<T, M> serde::Serialize for List<T, M>
+        where
+            T: EnumSetType + serde::Serialize,
+            M: EnumSetType + serde::Serialize,
+        {
             fn serialize<S>(&self, serializer: S) -> Result<S::Ok, S::Error>
             where
                 S: serde::Serializer,
             {
-                serializer.collect_seq(
-                    self.0
-                        .unrestricted
-                        .iter()
-                        .map(Capability::as_str)
-                        .chain(self.0.misfiled.iter().map(RestrictedCapability::as_str)),
-                )
+                use serde::ser::SerializeSeq;
+
+                let mut list = serializer.serialize_seq(Some(self.0.len() + self.1.len()))?;
+                for capability in self.0 {
+                    list.serialize_element(&capability)?;
+                }
+                for capability in self.1 {
+                    list.serialize_element(&capability)?;
+                }
+                list.end()
             }
         }
 
@@ -188,15 +204,15 @@ impl serde::Serialize for Capabilities {
         #[serde(rename_all = "PascalCase")]
         struct Repr {
             #[serde(skip_serializing_if = "List::is_empty")]
-            capabilities: List,
+            capabilities: List<Capability, RestrictedCapability>,
 
-            #[serde(skip_serializing_if = "EnumSet::is_empty")]
-            restricted_capabilities: EnumSet<RestrictedCapability>,
+            #[serde(skip_serializing_if = "List::is_empty")]
+            restricted_capabilities: List<RestrictedCapability, Capability>,
         }
 
         Repr {
-            capabilities: List(*self),
-            restricted_capabilities: self.restricted,
+            capabilities: List(self.unrestricted, self.misfiled_restricted),
+            restricted_capabilities: List(self.restricted, self.misfiled_unrestricted),
         }
         .serialize(serializer)
     }
@@ -210,7 +226,7 @@ impl<'de> serde::Deserialize<'de> for Capabilities {
     {
         use alloc::vec::Vec;
 
-        /// A name in the `Capabilities` list, which may be a restricted capability.
+        /// A name in either list, which may belong in the other one.
         enum ListedCapability {
             Unrestricted(Capability),
             Restricted(RestrictedCapability),
@@ -249,16 +265,12 @@ impl<'de> serde::Deserialize<'de> for Capabilities {
                 default,
                 deserialize_with = "crate::utils::deserialize_null_as_default"
             )]
-            restricted_capabilities: EnumSet<RestrictedCapability>,
+            restricted_capabilities: Vec<ListedCapability>,
         }
 
         let repr = Repr::deserialize(deserializer)?;
 
-        let mut capabilities = Self {
-            unrestricted: EnumSet::empty(),
-            misfiled: EnumSet::empty(),
-            restricted: repr.restricted_capabilities,
-        };
+        let mut capabilities = Self::default();
 
         for capability in repr.capabilities {
             match capability {
@@ -266,7 +278,18 @@ impl<'de> serde::Deserialize<'de> for Capabilities {
                     capabilities.unrestricted.insert(capability);
                 }
                 ListedCapability::Restricted(capability) => {
-                    capabilities.misfiled.insert(capability);
+                    capabilities.misfiled_restricted.insert(capability);
+                }
+            }
+        }
+
+        for capability in repr.restricted_capabilities {
+            match capability {
+                ListedCapability::Unrestricted(capability) => {
+                    capabilities.misfiled_unrestricted.insert(capability);
+                }
+                ListedCapability::Restricted(capability) => {
+                    capabilities.restricted.insert(capability);
                 }
             }
         }
@@ -307,21 +330,22 @@ mod tests {
     #[test]
     fn or_treats_misfiled_as_part_of_the_capabilities_list() {
         let own = Capabilities {
-            misfiled: RestrictedCapability::RunFullTrust.into(),
+            misfiled_restricted: RestrictedCapability::RunFullTrust.into(),
             ..Capabilities::default()
         };
         let fallback = Capabilities {
             unrestricted: Capability::InternetClient.into(),
-            misfiled: RestrictedCapability::UnvirtualizedResources.into(),
+            misfiled_restricted: RestrictedCapability::UnvirtualizedResources.into(),
             restricted: RestrictedCapability::PackageManagement.into(),
+            ..Capabilities::default()
         };
 
         assert_eq!(
             own.or(fallback),
             Capabilities {
-                unrestricted: EnumSet::empty(),
-                misfiled: RestrictedCapability::RunFullTrust.into(),
+                misfiled_restricted: RestrictedCapability::RunFullTrust.into(),
                 restricted: RestrictedCapability::PackageManagement.into(),
+                ..Capabilities::default()
             }
         );
         assert_eq!(Capabilities::default().or(fallback), fallback);
@@ -346,7 +370,7 @@ mod tests {
     #[test]
     fn restricted_includes_misfiled() {
         let capabilities = Capabilities {
-            misfiled: RestrictedCapability::RunFullTrust.into(),
+            misfiled_restricted: RestrictedCapability::RunFullTrust.into(),
             restricted: RestrictedCapability::PackageManagement.into(),
             ..Capabilities::default()
         };
@@ -385,7 +409,7 @@ mod tests {
     fn insert_restricted_leaves_a_misfiled_capability_in_place() {
         // Adding it to the restricted list would stop that list being inherited from the root
         let misfiled = Capabilities {
-            misfiled: RestrictedCapability::RunFullTrust.into(),
+            misfiled_restricted: RestrictedCapability::RunFullTrust.into(),
             ..Capabilities::default()
         };
         let mut capabilities = misfiled;
@@ -397,7 +421,7 @@ mod tests {
     #[test]
     fn remove_restricted_removes_a_misfiled_capability() {
         let mut capabilities = Capabilities {
-            misfiled: RestrictedCapability::RunFullTrust.into(),
+            misfiled_restricted: RestrictedCapability::RunFullTrust.into(),
             restricted: RestrictedCapability::RunFullTrust.into(),
             ..Capabilities::default()
         };
@@ -426,13 +450,79 @@ mod tests {
             capabilities,
             Capabilities {
                 unrestricted: Capability::InternetClient.into(),
-                misfiled: RestrictedCapability::PackageManagement
+                misfiled_restricted: RestrictedCapability::PackageManagement
                     | RestrictedCapability::RunFullTrust,
                 restricted: RestrictedCapability::RunFullTrust
                     | RestrictedCapability::UnvirtualizedResources,
+                ..Capabilities::default()
             }
         );
         assert_eq!(serde_yaml::to_string(&capabilities).unwrap(), MISFILED);
+    }
+
+    #[cfg(feature = "serde")]
+    const MISFILED_UNRESTRICTED: &str = indoc::indoc! {"
+        Capabilities:
+        - webcam
+        RestrictedCapabilities:
+        - runFullTrust
+        - internetClient
+        - webcam
+    "};
+
+    #[cfg(feature = "serde")]
+    #[test]
+    fn misfiled_unrestricted_capabilities_stay_in_the_restricted_list() {
+        let capabilities = serde_yaml::from_str::<Capabilities>(MISFILED_UNRESTRICTED).unwrap();
+
+        assert_eq!(
+            capabilities.unrestricted(),
+            Capability::InternetClient | Capability::Webcam
+        );
+        assert_eq!(
+            capabilities.restricted(),
+            RestrictedCapability::RunFullTrust
+        );
+        assert_eq!(
+            serde_yaml::to_string(&capabilities).unwrap(),
+            MISFILED_UNRESTRICTED
+        );
+    }
+
+    #[cfg(feature = "serde")]
+    #[test]
+    fn insert_and_remove_a_misfiled_unrestricted_capability() {
+        let misfiled =
+            serde_yaml::from_str::<Capabilities>("RestrictedCapabilities: [webcam]").unwrap();
+        let mut capabilities = misfiled;
+
+        assert!(!capabilities.is_empty());
+
+        // Adding it to the `Capabilities` list would stop that list being inherited from the root
+        assert!(!capabilities.insert(Capability::Webcam));
+        assert_eq!(capabilities, misfiled);
+
+        assert!(capabilities.remove(Capability::Webcam));
+        assert!(capabilities.is_empty());
+    }
+
+    #[cfg(feature = "serde")]
+    #[test]
+    fn or_treats_misfiled_unrestricted_as_part_of_the_restricted_list() {
+        let own = serde_yaml::from_str::<Capabilities>("RestrictedCapabilities: [webcam]").unwrap();
+        let fallback = serde_yaml::from_str::<Capabilities>(
+            "{Capabilities: [microphone], RestrictedCapabilities: [runFullTrust, internetClient]}",
+        )
+        .unwrap();
+
+        let merged = own.or(fallback);
+
+        assert_eq!(
+            merged.unrestricted(),
+            Capability::Microphone | Capability::Webcam
+        );
+        assert_eq!(merged.restricted(), EnumSet::empty());
+        assert_eq!(Capabilities::default().or(fallback), fallback);
     }
 
     #[cfg(feature = "serde")]
