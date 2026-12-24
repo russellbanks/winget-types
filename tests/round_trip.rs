@@ -192,3 +192,60 @@ fn misfiled_restricted_capabilities_are_kept_until_optimized() {
     manifest.optimize();
     assert_eq!(serde_yaml::to_string(&manifest).unwrap(), fixture);
 }
+
+#[test]
+fn misfiled_unrestricted_capabilities_are_kept_until_optimized() {
+    let fixture = INSTALLER_MSIX.replace("\r\n", "\n");
+    let misfiled = fixture.replace(
+        "Capabilities:\n- internetClient\nRestrictedCapabilities:\n- runFullTrust\n",
+        "RestrictedCapabilities:\n- runFullTrust\n- internetClient\n",
+    );
+    assert_ne!(misfiled, fixture);
+
+    let mut manifest = serde_yaml::from_str::<InstallerManifest>(&misfiled).unwrap();
+    assert_eq!(serde_yaml::to_string(&manifest).unwrap(), misfiled);
+
+    manifest.optimize();
+    assert_eq!(serde_yaml::to_string(&manifest).unwrap(), fixture);
+}
+
+#[test]
+fn misfiled_unrestricted_capabilities_are_inherited_with_the_restricted_list() {
+    use winget_types::{
+        enumset::EnumSet,
+        installer::{Capabilities, Capability, Installer, RestrictedCapability},
+    };
+
+    let fixture = INSTALLER_MSIX.replace("\r\n", "\n");
+    let yaml = fixture.replace(
+        "Capabilities:\n- internetClient\nRestrictedCapabilities:\n- runFullTrust\n",
+        "RestrictedCapabilities:\n- internetClient\n",
+    );
+    assert_ne!(yaml, fixture);
+
+    let mut manifest = serde_yaml::from_str::<InstallerManifest>(&yaml).unwrap();
+    let inherits = manifest.installers[0].clone();
+    let overrides = Installer {
+        capabilities: Capabilities::new(
+            EnumSet::empty(),
+            RestrictedCapability::PackageManagement.into(),
+        ),
+        ..inherits.clone()
+    };
+    manifest.installers = [inherits, overrides].into();
+
+    manifest.flatten();
+
+    assert!(manifest.capabilities.is_empty());
+    assert_eq!(
+        manifest.installers[0].capabilities,
+        Capabilities::new(Capability::InternetClient.into(), EnumSet::empty())
+    );
+    assert_eq!(
+        manifest.installers[1].capabilities,
+        Capabilities::new(
+            EnumSet::empty(),
+            RestrictedCapability::PackageManagement.into()
+        )
+    );
+}

@@ -728,13 +728,14 @@ impl InstallerManifest {
                 core::mem::take(&mut installer.return_codes).or(return_codes.clone());
         }
 
-        // The misfiled restricted capabilities are part of the `Capabilities` list, so they're
-        // inherited with it. Once an installer has all of its capabilities, they can move to its
-        // restricted capabilities. The macro below then finds the root lists empty.
+        // The misfiled capabilities are inherited with the list they're in. Once an installer has all
+        // of its capabilities, they can move to the right list. The macro below then finds the root
+        // lists empty.
         let capabilities = core::mem::take(&mut self.capabilities);
         for installer in &mut self.installers {
             let mut own = installer.capabilities.or(capabilities);
-            own.restricted |= core::mem::take(&mut own.misfiled);
+            own.restricted |= core::mem::take(&mut own.misfiled_restricted);
+            own.unrestricted |= core::mem::take(&mut own.misfiled_unrestricted);
             installer.capabilities = own;
         }
 
@@ -1255,8 +1256,6 @@ mod tests {
 
     #[test]
     fn flatten_moves_misfiled_capabilities_after_inheriting_them() {
-        use enumset::EnumSet;
-
         use crate::installer::{Capabilities, Capability, RestrictedCapability};
 
         // WinGet inherits each list on its own. The first installer's `Capabilities` list replaces
@@ -1264,13 +1263,14 @@ mod tests {
         let mut manifest = InstallerManifest {
             capabilities: Capabilities {
                 unrestricted: Capability::InternetClient.into(),
-                misfiled: RestrictedCapability::UnvirtualizedResources.into(),
+                misfiled_restricted: RestrictedCapability::UnvirtualizedResources.into(),
                 restricted: RestrictedCapability::PackageManagement.into(),
+                ..Capabilities::default()
             },
             installers: [
                 Installer {
                     capabilities: Capabilities {
-                        misfiled: RestrictedCapability::RunFullTrust.into(),
+                        misfiled_restricted: RestrictedCapability::RunFullTrust.into(),
                         ..Capabilities::default()
                     },
                     ..new_installer(Architecture::X86)
@@ -1302,9 +1302,9 @@ mod tests {
             manifest.installers[1].capabilities,
             Capabilities {
                 unrestricted: Capability::InternetClient.into(),
-                misfiled: EnumSet::empty(),
                 restricted: RestrictedCapability::UnvirtualizedResources
                     | RestrictedCapability::AllowElevation,
+                ..Capabilities::default()
             }
         );
     }

@@ -302,6 +302,10 @@ Entries marked **Breaking** may need changes in code that uses this crate.
   deserialize. It's kept in that list, as WinGet inherits it with the other capabilities, and
   `InstallerManifest::flatten` and `optimize` move it to the restricted capabilities.
   ([#53](https://github.com/russellbanks/winget-types/pull/53))
+- A capability that isn't restricted, such as `internetClient`, in the `RestrictedCapabilities` list
+  no longer fails to deserialize. It's kept in that list, as WinGet inherits it with the restricted
+  capabilities, and `InstallerManifest::flatten` and `optimize` move it to the other capabilities.
+  ([#78](https://github.com/russellbanks/winget-types/pull/78))
 - **Breaking:** `InstallerSwitch` keeps its text exactly as it's written. Commas were replaced with
   spaces and repeated spaces were merged, so reading and writing a manifest turned
   `/TASKS="desktopicon,addtopath"` into `/TASKS="desktopicon addtopath"`. Commas no longer separate
