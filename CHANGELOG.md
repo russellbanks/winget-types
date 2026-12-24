@@ -46,8 +46,10 @@ Entries marked **Breaking** may need changes in code that uses this crate.
   `TooManyItemsError`, which is returned when a list would go over it.
 - `BoundedString` and `BoundedPath`, a string and a Windows path that aren't empty and have a maximum
   number of characters, and `LengthError`, which is returned for a value that breaks either rule.
+  ([#75](https://github.com/russellbanks/winget-types/pull/75))
 - `DisplayVersion`, `PowerShellModuleName`, `PowerShellResourceName` and `DscV3ResourceType`, with an
   error type for each.
+  ([#75](https://github.com/russellbanks/winget-types/pull/75))
 - `ReturnCodesError`, `ReturnCodes::MAX_SUCCESS_CODES` and
   `ReturnCodes::MAX_EXPECTED_RETURN_CODES`.
 - `as_str` and `AsRef<str>` for `Platform`, `UnsupportedArgument` and
@@ -103,6 +105,7 @@ Entries marked **Breaking** may need changes in code that uses this crate.
 - **Breaking:** the fields that were a plain string or path are checked against the manifest schema,
   and a manifest that breaks one fails to deserialize. Any value was accepted before. Parse a value
   with `parse` or `new` in place of `into`.
+  ([#75](https://github.com/russellbanks/winget-types/pull/75))
   - The product codes, the upgrade code, the Windows features, Windows libraries and external
     dependencies, the display name and publisher of an `AppsAndFeaturesEntry`, the display name and
     invocation parameter of an `InstalledFile`, and the label and text of an `Agreement` are a
@@ -266,6 +269,7 @@ Entries marked **Breaking** may need changes in code that uses this crate.
   ([#74](https://github.com/russellbanks/winget-types/pull/74))
 - **Breaking:** `Default` for `PowerShellResource` and `DscV3Resource`, whose default name and type
   were empty, which the manifest schema doesn't allow.
+  ([#75](https://github.com/russellbanks/winget-types/pull/75))
 - **Breaking:** the builders of `Switches`, `InstalledFile`, `Dependencies` and
   `AppsAndFeaturesEntry`. Set the public fields instead, starting from `Default::default()` or
   `InstalledFile::new`, such as `Switches { silent: Some(switch), ..Switches::default() }`.
