@@ -1,9 +1,7 @@
-use alloc::string::String;
 use core::fmt;
 
-use compact_str::CompactString;
-
-use crate::{Manifest, Version, installer::InstallerType, locale::DefaultLocaleManifest};
+use super::DisplayVersion;
+use crate::{BoundedString, Manifest, installer::InstallerType, locale::DefaultLocaleManifest};
 
 /// The values that Windows Apps & Features shows for an installed package.
 ///
@@ -21,7 +19,7 @@ pub struct AppsAndFeaturesEntry {
             skip_serializing_if = "Option::is_none"
         )
     )]
-    pub display_name: Option<CompactString>,
+    pub display_name: Option<BoundedString<256>>,
 
     /// The publisher as it appears in Apps and Features.
     #[cfg_attr(
@@ -32,18 +30,18 @@ pub struct AppsAndFeaturesEntry {
             skip_serializing_if = "Option::is_none"
         )
     )]
-    pub publisher: Option<CompactString>,
+    pub publisher: Option<BoundedString<256>>,
 
     /// The version as it appears in Apps and Features.
     #[cfg_attr(
         feature = "serde",
         serde(
             default,
-            deserialize_with = "crate::utils::deserialize_empty_as_none",
+            deserialize_with = "super::display_version::deserialize_blank_as_none",
             skip_serializing_if = "Option::is_none"
         )
     )]
-    pub display_version: Option<Version>,
+    pub display_version: Option<DisplayVersion>,
 
     /// The product code of the installed package.
     #[cfg_attr(
@@ -54,7 +52,7 @@ pub struct AppsAndFeaturesEntry {
             skip_serializing_if = "Option::is_none"
         )
     )]
-    pub product_code: Option<String>,
+    pub product_code: Option<BoundedString<255>>,
 
     /// The upgrade code of the installed package, shared by its versions.
     #[cfg_attr(
@@ -65,7 +63,7 @@ pub struct AppsAndFeaturesEntry {
             skip_serializing_if = "Option::is_none"
         )
     )]
-    pub upgrade_code: Option<String>,
+    pub upgrade_code: Option<BoundedString<255>>,
 
     /// The type of installer the entry was installed with.
     #[cfg_attr(
@@ -123,7 +121,7 @@ impl AppsAndFeaturesEntry {
             .display_version
             .as_ref()
             .is_some_and(|display_version| {
-                display_version == default_locale_manifest.package_version()
+                display_version.inner() == default_locale_manifest.package_version()
             })
         {
             self.display_version = None;

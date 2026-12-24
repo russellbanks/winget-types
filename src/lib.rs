@@ -104,7 +104,9 @@ pub mod utils;
 /// A package version that compares the way WinGet compares versions.
 pub mod version;
 
-pub use bounded::{BoundedSet, BoundedVec, TooManyItemsError};
+pub use bounded::{
+    BoundedPath, BoundedSet, BoundedString, BoundedVec, LengthError, TooManyItemsError,
+};
 pub use compact_str;
 pub use enumset;
 pub use heapless;

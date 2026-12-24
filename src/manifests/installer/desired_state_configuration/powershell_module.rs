@@ -1,6 +1,4 @@
-use alloc::string::String;
-
-use super::PowerShellResource;
+use super::{PowerShellModuleName, PowerShellResource};
 use crate::{BoundedVec, url::HttpUrl};
 
 /// A PowerShell module containing DSC resources.
@@ -11,7 +9,7 @@ pub struct PowerShellModule {
     /// The URL of the PowerShell repository that has the module.
     pub repository_url: HttpUrl,
     /// The name of the module.
-    pub module_name: String,
+    pub module_name: PowerShellModuleName,
     /// The DSC resources in the module.
     pub resources: BoundedVec<PowerShellResource, 64>,
 }
@@ -20,14 +18,14 @@ impl PowerShellModule {
     /// Creates a new [PowerShellModule] from a repository URL, a module name, and an array or
     /// [`BoundedVec`] of [PowerShellResource].
     #[must_use]
-    pub fn new<T: Into<String>, R: Into<BoundedVec<PowerShellResource, 64>>>(
+    pub fn new<R: Into<BoundedVec<PowerShellResource, 64>>>(
         repository_url: HttpUrl,
-        module_name: T,
+        module_name: PowerShellModuleName,
         resources: R,
     ) -> Self {
         Self {
             repository_url,
-            module_name: module_name.into(),
+            module_name,
             resources: resources.into(),
         }
     }

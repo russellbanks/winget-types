@@ -1,8 +1,6 @@
-use alloc::string::String;
-
 pub use package::PackageDependency;
 
-use crate::BoundedSet;
+use crate::{BoundedSet, BoundedString};
 
 mod package;
 
@@ -35,7 +33,7 @@ pub struct Dependencies {
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub windows_features: BoundedSet<String, 16>,
+    pub windows_features: BoundedSet<BoundedString<128>, 16>,
 
     /// List of Windows library dependencies.
     #[cfg_attr(
@@ -46,7 +44,7 @@ pub struct Dependencies {
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub windows_libraries: BoundedSet<String, 16>,
+    pub windows_libraries: BoundedSet<BoundedString<128>, 16>,
 
     /// List of package dependencies from current source.
     #[cfg_attr(
@@ -70,7 +68,7 @@ pub struct Dependencies {
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub external: BoundedSet<String, 16>,
+    pub external: BoundedSet<BoundedString<128>, 16>,
 }
 
 impl Dependencies {

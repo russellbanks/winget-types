@@ -1,7 +1,5 @@
 #![expect(clippy::struct_excessive_bools)]
 
-use alloc::string::String;
-
 use enumset::EnumSet;
 use package_family_name::PackageFamilyName;
 
@@ -12,7 +10,7 @@ use super::{
     NestedInstallerFiles, NestedInstallerType, Platform, Protocol, ReleaseDate, RepairBehavior,
     ReturnCodes, Scope, Switches, UnsupportedArgument, UnsupportedOsArchitecture, UpgradeBehavior,
 };
-use crate::{BoundedSet, LanguageTag, Sha256String, url::HttpUrl};
+use crate::{BoundedSet, BoundedString, LanguageTag, Sha256String, url::HttpUrl};
 
 /// One installer of a package version, such as the one for a particular architecture.
 ///
@@ -287,7 +285,7 @@ pub struct Installer {
             skip_serializing_if = "Option::is_none"
         )
     )]
-    pub product_code: Option<String>,
+    pub product_code: Option<BoundedString<255>>,
 
     /// The capabilities and restricted capabilities provided by an MSIX package.
     ///
@@ -720,7 +718,7 @@ impl Installer {
 #[cfg(test)]
 mod tests {
     use crate::{
-        BoundedSet, PathBuf,
+        BoundedPath, BoundedSet,
         installer::{
             Architecture, Dependencies, ExpectedReturnCode, InstallationMetadata, InstalledFile,
             Installer, InstallerReturnCode, ReturnCodes, ReturnResponse,
@@ -750,7 +748,7 @@ mod tests {
             )
             .unwrap(),
             dependencies: Dependencies {
-                windows_libraries: BoundedSet::from(["own".into()]),
+                windows_libraries: BoundedSet::from(["own".parse().unwrap()]),
                 ..Dependencies::default()
             },
             ..new_installer(Architecture::X64)
@@ -758,8 +756,8 @@ mod tests {
         let other = Installer {
             return_codes: ReturnCodes::try_new([code], []).unwrap(),
             dependencies: Dependencies {
-                windows_features: BoundedSet::from(["NetFx3".into()]),
-                windows_libraries: BoundedSet::from(["other".into()]),
+                windows_features: BoundedSet::from(["NetFx3".parse().unwrap()]),
+                windows_libraries: BoundedSet::from(["other".parse().unwrap()]),
                 ..Dependencies::default()
             },
             ..new_installer(Architecture::Arm64)
@@ -775,16 +773,16 @@ mod tests {
 
     #[test]
     fn merge_with_takes_each_installation_metadata_value() {
-        let installed_files = || [InstalledFile::new("app.exe")];
+        let installed_files = || [InstalledFile::new("app.exe".parse().unwrap())];
 
-        let location = PathBuf::from(r"%ProgramFiles%\App");
+        let location = BoundedPath::<2048>::new(r"%ProgramFiles%\App").unwrap();
         let installer = Installer {
             installation_metadata: InstallationMetadata::new_install_location(location.clone()),
             ..new_installer(Architecture::X64)
         };
         let other = Installer {
             installation_metadata: InstallationMetadata::new(
-                PathBuf::from(r"%LocalAppData%\App"),
+                BoundedPath::<2048>::new(r"%LocalAppData%\App").unwrap(),
                 installed_files(),
             ),
             ..new_installer(Architecture::X64)
