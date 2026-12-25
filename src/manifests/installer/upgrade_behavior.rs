@@ -13,17 +13,25 @@ pub enum UpgradeBehavior {
     Deny,
 }
 
-const INSTALL: &str = "Install";
-const UNINSTALL_PREVIOUS: &str = "UninstallPrevious";
-const DENY: &str = "Deny";
+const INSTALL: &str = "install";
+const UNINSTALL_PREVIOUS: &str = "uninstallPrevious";
+const DENY: &str = "deny";
+
+impl UpgradeBehavior {
+    /// Returns the upgrade behavior as it's written in a manifest, such as `uninstallPrevious`.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Install => INSTALL,
+            Self::UninstallPrevious => UNINSTALL_PREVIOUS,
+            Self::Deny => DENY,
+        }
+    }
+}
 
 impl fmt::Display for UpgradeBehavior {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Install => f.write_str(INSTALL),
-            Self::UninstallPrevious => f.write_str(UNINSTALL_PREVIOUS),
-            Self::Deny => f.write_str(DENY),
-        }
+        f.write_str(self.as_str())
     }
 }
 

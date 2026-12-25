@@ -22,14 +22,22 @@ pub enum ManifestType {
     Version,
 }
 
+impl ManifestType {
+    /// Returns the manifest type as it's written in a manifest, such as `defaultLocale`.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Installer => "installer",
+            Self::DefaultLocale => "defaultLocale",
+            Self::Locale => "locale",
+            Self::Version => "version",
+        }
+    }
+}
+
 impl fmt::Display for ManifestType {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Installer => f.write_str("Installer"),
-            Self::DefaultLocale => f.write_str("DefaultLocale"),
-            Self::Locale => f.write_str("Locale"),
-            Self::Version => f.write_str("Version"),
-        }
+        f.write_str(self.as_str())
     }
 }
 

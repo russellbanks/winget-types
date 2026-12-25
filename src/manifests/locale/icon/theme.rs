@@ -14,13 +14,21 @@ pub enum IconTheme {
     HighContrast,
 }
 
+impl IconTheme {
+    /// Returns the icon theme as it's written in a manifest, such as `highContrast`.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Default => "default",
+            Self::Light => "light",
+            Self::Dark => "dark",
+            Self::HighContrast => "highContrast",
+        }
+    }
+}
+
 impl fmt::Display for IconTheme {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Default => f.write_str("Default"),
-            Self::Light => f.write_str("Light"),
-            Self::Dark => f.write_str("Dark"),
-            Self::HighContrast => f.write_str("High contrast"),
-        }
+        f.write_str(self.as_str())
     }
 }

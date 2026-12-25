@@ -20,13 +20,21 @@ pub enum InstallMode {
     SilentWithProgress,
 }
 
+impl InstallMode {
+    /// Returns the install mode as it's written in a manifest, such as `silentWithProgress`.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Interactive => "interactive",
+            Self::Silent => "silent",
+            Self::SilentWithProgress => "silentWithProgress",
+        }
+    }
+}
+
 impl fmt::Display for InstallMode {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Interactive => f.write_str("Interactive"),
-            Self::Silent => f.write_str("Silent"),
-            Self::SilentWithProgress => f.write_str("Silent with progress"),
-        }
+        f.write_str(self.as_str())
     }
 }
 
@@ -182,7 +190,7 @@ mod tests {
 
         assert_eq!(
             (InstallMode::SilentWithProgress | InstallMode::Interactive).to_string(),
-            "Interactive | Silent with progress"
+            "interactive | silentWithProgress"
         );
     }
 

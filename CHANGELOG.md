@@ -57,6 +57,9 @@ Entries marked **Breaking** may need changes in code that uses this crate.
 - `as_str` and `AsRef<str>` for `Platform`, `UnsupportedArgument` and
   `UnsupportedOsArchitecture`.
   ([#44](https://github.com/russellbanks/winget-types/pull/44))
+- `as_str` for `ElevationRequirement`, `IconTheme`, `InstallMode`, `ManifestType`, `RepairBehavior`
+  and `UpgradeBehavior`.
+  ([#80](https://github.com/russellbanks/winget-types/pull/80))
 - `InstallerSwitch::as_str`.
   ([#42](https://github.com/russellbanks/winget-types/pull/42))
 - `ReleaseDate` and `ReleaseDateError`, with conversions to and from the date types of chrono, jiff
@@ -203,6 +206,14 @@ Entries marked **Breaking** may need changes in code that uses this crate.
   unsupported OS architectures writes each value's name, such as
   `Windows.Desktop | Windows.Universal`, rather than the names of the flag constants.
   ([#44](https://github.com/russellbanks/winget-types/pull/44))
+- **Breaking:** the `Display` of `ElevationRequirement`, `IconTheme`, `InstallMode`, `ManifestType`,
+  `RepairBehavior`, `ReturnResponse` and `UpgradeBehavior`, and `ReturnResponse::as_str`, give the
+  value as it's written in a manifest, as the other enums do. They gave a label before, such as
+  `Package in use` for `packageInUse`. Use your own text to show one of these values to people.
+  ([#80](https://github.com/russellbanks/winget-types/pull/80))
+- **Breaking:** `FromStr` for `UpgradeBehavior` parses the value as it's written in a manifest, such
+  as `uninstallPrevious`. It only accepted names such as `UninstallPrevious` before.
+  ([#80](https://github.com/russellbanks/winget-types/pull/80))
 - **Breaking:** `Sha256String` is stored as the 32 bytes it encodes and is `Copy`. `as_str` is
   replaced by `to_hex`, which returns a `heapless::String<64>`.
   ([#40](https://github.com/russellbanks/winget-types/pull/40))
