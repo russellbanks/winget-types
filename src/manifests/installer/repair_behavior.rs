@@ -11,12 +11,20 @@ pub enum RepairBehavior {
     Installer,
 }
 
+impl RepairBehavior {
+    /// Returns the repair behavior as it's written in a manifest, such as `uninstaller`.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::Modify => "modify",
+            Self::Uninstaller => "uninstaller",
+            Self::Installer => "installer",
+        }
+    }
+}
+
 impl fmt::Display for RepairBehavior {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Modify => f.write_str("Modify"),
-            Self::Uninstaller => f.write_str("Uninstaller"),
-            Self::Installer => f.write_str("Installer"),
-        }
+        f.write_str(self.as_str())
     }
 }

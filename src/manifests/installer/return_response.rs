@@ -28,28 +28,29 @@ pub enum ReturnResponse {
 }
 
 impl ReturnResponse {
-    /// Returns the return response type as a static string.
+    /// Returns the return response as it's written in a manifest, such as `packageInUse`.
+    #[must_use]
     pub const fn as_str(self) -> &'static str {
         match self {
-            Self::PackageInUse => "Package in use",
-            Self::PackageInUseByApplication => "Package in use by application",
-            Self::InstallInProgress => "Install in progress",
-            Self::FileInUse => "File in use",
-            Self::MissingDependency => "Missing dependency",
-            Self::DiskFull => "Disk full",
-            Self::InsufficientMemory => "Insufficient memory",
-            Self::InvalidParameter => "Invalid parameter",
-            Self::NoNetwork => "No network",
-            Self::ContactSupport => "Contact support",
-            Self::RebootRequiredToFinish => "Reboot required to finish",
-            Self::RebootRequiredForInstall => "Reboot required to install",
-            Self::RebootInitiated => "Reboot initiated",
-            Self::CancelledByUser => "Cancelled by user",
-            Self::AlreadyInstalled => "Already installed",
-            Self::Downgrade => "Downgrade",
-            Self::BlockedByPolicy => "Blocked by policy",
-            Self::SystemNotSupported => "System not supported",
-            Self::Custom => "Custom",
+            Self::PackageInUse => "packageInUse",
+            Self::PackageInUseByApplication => "packageInUseByApplication",
+            Self::InstallInProgress => "installInProgress",
+            Self::FileInUse => "fileInUse",
+            Self::MissingDependency => "missingDependency",
+            Self::DiskFull => "diskFull",
+            Self::InsufficientMemory => "insufficientMemory",
+            Self::InvalidParameter => "invalidParameter",
+            Self::NoNetwork => "noNetwork",
+            Self::ContactSupport => "contactSupport",
+            Self::RebootRequiredToFinish => "rebootRequiredToFinish",
+            Self::RebootRequiredForInstall => "rebootRequiredForInstall",
+            Self::RebootInitiated => "rebootInitiated",
+            Self::CancelledByUser => "cancelledByUser",
+            Self::AlreadyInstalled => "alreadyInstalled",
+            Self::Downgrade => "downgrade",
+            Self::BlockedByPolicy => "blockedByPolicy",
+            Self::SystemNotSupported => "systemNotSupported",
+            Self::Custom => "custom",
         }
     }
 }

@@ -16,13 +16,21 @@ pub enum ElevationRequirement {
     ElevatesSelf,
 }
 
+impl ElevationRequirement {
+    /// Returns the elevation requirement as it's written in a manifest, such as `elevatesSelf`.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::ElevationRequired => "elevationRequired",
+            Self::ElevationProhibited => "elevationProhibited",
+            Self::ElevatesSelf => "elevatesSelf",
+        }
+    }
+}
+
 impl fmt::Display for ElevationRequirement {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::ElevationRequired => f.write_str("Elevation required"),
-            Self::ElevationProhibited => f.write_str("Elevation prohibited"),
-            Self::ElevatesSelf => f.write_str("Elevate self"),
-        }
+        f.write_str(self.as_str())
     }
 }
 
