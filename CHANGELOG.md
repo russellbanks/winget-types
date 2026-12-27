@@ -179,6 +179,7 @@ Entries marked **Breaking** may need changes in code that uses this crate.
   `MinimumOsVersion` take `self` in place of `&self`, as the types are small and `Copy`. A call such
   as `scope.as_str()` is unchanged, but a path such as `Scope::as_str` takes a `Scope` rather than a
   `&Scope`.
+  ([#84](https://github.com/russellbanks/winget-types/pull/84))
 - Error messages follow the standard library's style: they're lowercase sentences without trailing
   punctuation, such as `package identifier must not be empty`, and say what a valid value is,
   such as ``platform must be `Windows.Desktop` or `Windows.Universal` ``. A part of a
