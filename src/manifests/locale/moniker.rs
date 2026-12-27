@@ -11,6 +11,7 @@ pub struct Moniker(Tag);
 
 impl Moniker {
     /// Extracts a string slice containing the entire `Moniker`.
+    #[must_use]
     #[inline]
     pub fn as_str(&self) -> &str {
         self.0.as_str()

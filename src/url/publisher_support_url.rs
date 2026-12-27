@@ -10,6 +10,7 @@ pub struct PublisherSupportUrl(HttpUrl);
 
 impl PublisherSupportUrl {
     /// Returns the serialization of this URL.
+    #[must_use]
     #[inline]
     pub fn as_str(&self) -> &str {
         self.0.as_str()

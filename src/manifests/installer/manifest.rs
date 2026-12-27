@@ -1046,7 +1046,7 @@ mod tests {
                 .into(),
                 ..new_manifest()
             }
-        )
+        );
     }
 
     #[test]
@@ -1095,7 +1095,7 @@ mod tests {
                 .into(),
                 ..new_manifest()
             }
-        )
+        );
     }
 
     #[test]

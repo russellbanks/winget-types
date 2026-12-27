@@ -1,0 +1,3 @@
+# Lint the public API too, even where a fix would be a breaking change
+avoid-breaking-exported-api = false
+doc-valid-idents = ["WinGet", ".."]

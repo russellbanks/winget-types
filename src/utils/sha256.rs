@@ -185,7 +185,7 @@ impl Sha256String {
     /// ```
     #[must_use]
     // Written as a number so the docs show it
-    pub fn to_hex(&self) -> String<64> {
+    pub fn to_hex(self) -> String<64> {
         let mut hex = String::new();
         // A `String` of `SHA256_LEN` bytes always has room for the hexadecimal characters
         let _ = hex.push_str(self.encode(&mut [0; SHA256_LEN]));

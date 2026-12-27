@@ -21,7 +21,7 @@ const MICROSOFT_ENTRA_ID_FOR_AZURE_BLOB_STORAGE: &str = "microsoftEntraIdForAzur
 impl AuthenticationType {
     /// Returns the authentication type as it's written in a manifest, such as `microsoftEntraId`.
     #[must_use]
-    pub const fn as_str(&self) -> &'static str {
+    pub const fn as_str(self) -> &'static str {
         match self {
             Self::None => NONE,
             Self::MicrosoftEntraId => MICROSOFT_ENTRA_ID,

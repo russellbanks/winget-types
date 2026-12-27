@@ -56,6 +56,7 @@ pub struct Icon {
 
 impl Icon {
     /// Creates a new [`Icon`] from a [`HttpUrl`] and an [`IconFileType`].
+    #[must_use]
     pub fn new(url: HttpUrl, file_type: IconFileType) -> Self {
         Self {
             url,

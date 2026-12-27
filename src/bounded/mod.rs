@@ -21,7 +21,7 @@ impl TooManyItemsError {
     /// Returns the maximum number of items in the list.
     #[must_use]
     #[inline]
-    pub const fn max(&self) -> usize {
+    pub const fn max(self) -> usize {
         self.max
     }
 }

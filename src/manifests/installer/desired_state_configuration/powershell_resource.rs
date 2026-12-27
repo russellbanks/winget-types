@@ -10,7 +10,7 @@ pub struct PowerShellResource {
 }
 
 impl PowerShellResource {
-    /// Creates a new [PowerShellResource] from a name.
+    /// Creates a new [`PowerShellResource`] from a name.
     #[must_use]
     pub const fn new(name: PowerShellResourceName) -> Self {
         Self { name }

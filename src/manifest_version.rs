@@ -50,7 +50,7 @@ impl ManifestVersion {
     /// ```
     #[must_use]
     #[inline]
-    pub const fn major(&self) -> u16 {
+    pub const fn major(self) -> u16 {
         self.0
     }
 
@@ -65,7 +65,7 @@ impl ManifestVersion {
     /// ```
     #[must_use]
     #[inline]
-    pub const fn minor(&self) -> u16 {
+    pub const fn minor(self) -> u16 {
         self.1
     }
 
@@ -80,7 +80,7 @@ impl ManifestVersion {
     /// ```
     #[must_use]
     #[inline]
-    pub const fn patch(&self) -> u16 {
+    pub const fn patch(self) -> u16 {
         self.2
     }
 

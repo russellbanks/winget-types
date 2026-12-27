@@ -98,6 +98,7 @@ impl<const N: usize> InstallerSwitch<N> {
     /// Returns an iterator over the arguments of this switch, which are separated by whitespace.
     ///
     /// Quotes aren't interpreted, so a quoted value with a space in it is split.
+    #[must_use]
     #[inline]
     pub fn iter(&self) -> Iter<'_> {
         Iter(self.0.split_ascii_whitespace())
@@ -284,7 +285,7 @@ mod tests {
         let all_users_switch = ALL_USERS.parse::<LogSwitch>().unwrap();
 
         assert!(all_users_switch.contains(ALL_USERS));
-        assert!(all_users_switch.contains(ALL_USERS.to_ascii_lowercase()))
+        assert!(all_users_switch.contains(ALL_USERS.to_ascii_lowercase()));
     }
 
     #[test]

@@ -15,8 +15,8 @@ pub struct PowerShellModule {
 }
 
 impl PowerShellModule {
-    /// Creates a new [PowerShellModule] from a repository URL, a module name, and an array or
-    /// [`BoundedVec`] of [PowerShellResource].
+    /// Creates a new [`PowerShellModule`] from a repository URL, a module name, and an array or
+    /// [`BoundedVec`] of [`PowerShellResource`].
     #[must_use]
     pub fn new<R: Into<BoundedVec<PowerShellResource, 64>>>(
         repository_url: HttpUrl,

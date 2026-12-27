@@ -21,7 +21,7 @@ impl DuplicateReturnCodeError {
     /// declaration that was rejected.
     #[must_use]
     #[inline]
-    pub const fn code(&self) -> InstallerReturnCode {
+    pub const fn code(self) -> InstallerReturnCode {
         self.code
     }
 }

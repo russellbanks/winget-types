@@ -64,3 +64,8 @@ postcard = { version = "1", default-features = false, features = ["alloc"] }
 rstest = "0.29"
 rustc-hash = { version = "2", default-features = false }
 serde_yaml = { package = "yaml_serde", version = "0.10" }
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+# The types it flags deserialize with `try_from`, which checks their rules
+unsafe_derive_deserialize = "allow"

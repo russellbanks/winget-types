@@ -27,7 +27,7 @@ use std::{
 use gix::{
     ObjectId, Repository, ThreadSafeRepository,
     progress::Discard,
-    remote::{Direction, fetch::Shallow},
+    remote::{Direction, fetch::Shallow, ref_map},
     traverse::tree::Recorder,
 };
 use winget_types::{
@@ -70,12 +70,11 @@ enum Source {
 #[test]
 #[ignore = "downloads winget-pkgs, unless WINGET_PKGS_DIR names a checkout"]
 fn deserializes_every_winget_pkgs_manifest() {
-    let (mut entries, repo) = match env::var_os(DIR_VAR) {
-        Some(dir) => (entries_in_dir(PathBuf::from(dir)), None),
-        None => {
-            let repo = clone_or_fetch();
-            (entries_in_repo(&repo), Some(repo.into_sync()))
-        }
+    let (mut entries, repo) = if let Some(dir) = env::var_os(DIR_VAR) {
+        (entries_in_dir(PathBuf::from(dir)), None)
+    } else {
+        let repo = clone_or_fetch();
+        (entries_in_repo(&repo), Some(repo.into_sync()))
     };
 
     // An entry for a manifest that no longer exists fails the test, so the list doesn't go stale
@@ -182,7 +181,7 @@ fn fetch(repo: &Repository, shallow: Shallow, should_interrupt: &AtomicBool) -> 
 
     remote
         .connect(Direction::Fetch)?
-        .prepare_fetch(Discard, Default::default())?
+        .prepare_fetch(Discard, ref_map::Options::default())?
         .with_shallow(shallow)
         .receive(Discard, should_interrupt)
         .map(drop)

@@ -75,20 +75,20 @@ impl Scope {
     /// Returns `true` if the scope is user.
     #[must_use]
     #[inline]
-    pub const fn is_user(&self) -> bool {
+    pub const fn is_user(self) -> bool {
         matches!(self, Self::User)
     }
 
     /// Returns `true` if the scope is machine.
     #[must_use]
     #[inline]
-    pub const fn is_machine(&self) -> bool {
+    pub const fn is_machine(self) -> bool {
         matches!(self, Self::Machine)
     }
 
     /// Returns the scope as it's written in a manifest, such as `machine`.
     #[must_use]
-    pub const fn as_str(&self) -> &'static str {
+    pub const fn as_str(self) -> &'static str {
         match self {
             Self::User => USER,
             Self::Machine => MACHINE,

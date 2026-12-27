@@ -25,6 +25,7 @@ impl CustomSwitch {
     }
 
     /// Returns an iterator over the arguments of this switch.
+    #[must_use]
     #[inline]
     pub fn iter(&self) -> Iter<'_> {
         self.0.iter()
