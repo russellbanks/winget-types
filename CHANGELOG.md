@@ -325,6 +325,7 @@ Entries marked **Breaking** may need changes in code that uses this crate.
   documentations in. They were sorted before, so reading and writing a manifest could move its
   privacy policy above its terms of service. The fields are a `BoundedVec`, so add an item with
   `push` in place of `insert`. A repeated item is kept, as the manifest schema allows.
+  ([#83](https://github.com/russellbanks/winget-types/pull/83))
 - An installer's `false`, such as `RequireExplicitUpgrade: false`, is kept, and replaces a `true` at
   the root as it does in WinGet. It was read as if the field was left out, so writing the manifest
   dropped it, and `InstallerManifest::flatten` and `optimize` gave the installer the root's `true`.
