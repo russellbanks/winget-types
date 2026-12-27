@@ -6,6 +6,7 @@
 
 #![cfg(feature = "serde")]
 
+use rstest::rstest;
 use serde::{Serialize, de::DeserializeOwned};
 use winget_types::{
     DefaultLocaleManifest, InstallerManifest, LocaleManifest, Manifest, ManifestVersion,
@@ -81,6 +82,31 @@ fn locale_manifest() {
     let manifest = round_trip::<LocaleManifest>(LOCALE);
 
     assert_eq!(manifest.package_locale.to_string(), "de-DE");
+}
+
+/// WinGet shows these lists in the order they're written, so the order must survive being read and
+/// written again. No list here is in alphabetical order.
+#[rstest]
+#[case::agreements(
+    "Agreements:\n- AgreementLabel: Terms of Service\n- AgreementLabel: Privacy Policy\n"
+)]
+#[case::documentations(
+    "Documentations:\n- DocumentLabel: Quick Start\n- DocumentLabel: Advanced Guide\n"
+)]
+#[case::icons(
+    "Icons:\n- IconUrl: https://example.com/light.png\n  IconFileType: png\n- IconUrl: https://example.com/dark.png\n  IconFileType: png\n"
+)]
+fn locale_lists_keep_their_order(#[case] list: &str) {
+    let yaml = |manifest_type| {
+        format!(
+            "PackageIdentifier: Contoso.App\nPackageVersion: 1.2.3\nPackageLocale: en-US\nPublisher: \
+             Contoso\nPackageName: Contoso App\nLicense: MIT\nShortDescription: An app by \
+             Contoso\n{list}ManifestType: {manifest_type}\nManifestVersion: 1.28.0\n"
+        )
+    };
+
+    round_trip::<DefaultLocaleManifest>(&yaml("defaultLocale"));
+    round_trip::<LocaleManifest>(&yaml("locale"));
 }
 
 #[test]
