@@ -68,7 +68,7 @@ pub use market::{Market, MarketError, MarketSet, Markets, MarketsError};
 pub use minimum_os_version::{MinimumOsVersion, MinimumOsVersionError};
 pub use nested::{
     PortableCommandAlias, PortableCommandAliasError,
-    installer_files::{NestedInstallerFilePath, NestedInstallerFiles, NestedInstallerFilesSet},
+    installer_file::{NestedInstallerFile, NestedInstallerFilePath, NestedInstallerFiles},
     installer_type::NestedInstallerType,
 };
 pub use package_family_name::PackageFamilyName;

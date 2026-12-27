@@ -5,7 +5,7 @@ use super::{
     AppsAndFeaturesEntries, Architecture, Authentication, Capabilities, Commands, Dependencies,
     DesiredStateConfiguration, ElevationRequirement, FileExtensions, InstallMode,
     InstallationMetadata, InstallerManifest, InstallerType, Markets, MinimumOsVersion,
-    NestedInstallerFilesSet, NestedInstallerType, Platform, ProductCode, Protocols, ReleaseDate,
+    NestedInstallerFiles, NestedInstallerType, Platform, ProductCode, Protocols, ReleaseDate,
     RepairBehavior, ReturnCodes, Scope, Switches, UnsupportedArgument, UnsupportedOsArchitecture,
     UpgradeBehavior,
 };
@@ -112,12 +112,12 @@ pub struct Installer {
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "NestedInstallerFilesSet::is_empty",
+            skip_serializing_if = "NestedInstallerFiles::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub nested_installer_files: NestedInstallerFilesSet,
+    pub nested_installer_files: NestedInstallerFiles,
 
     /// The scope the package is installed under.
     ///
@@ -478,7 +478,7 @@ impl Installer {
             architecture,
             r#type: None,
             nested_installer_type: None,
-            nested_installer_files: NestedInstallerFilesSet::default(),
+            nested_installer_files: NestedInstallerFiles::default(),
             scope: None,
             url,
             sha256,

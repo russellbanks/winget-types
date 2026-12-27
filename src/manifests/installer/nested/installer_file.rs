@@ -4,14 +4,14 @@ use crate::{BoundedPath, BoundedSet};
 /// The path to a file inside an archive, with up to 512 characters.
 pub type NestedInstallerFilePath = BoundedPath<512>;
 
-/// A set of up to 1024 [`NestedInstallerFiles`], the most that a manifest can have.
-pub type NestedInstallerFilesSet = BoundedSet<NestedInstallerFiles, 1024>;
+/// A set of up to 1024 [`NestedInstallerFile`]s, the most that a manifest can have.
+pub type NestedInstallerFiles = BoundedSet<NestedInstallerFile, 1024>;
 
 /// A file inside an archive that WinGet runs as the installer.
 #[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "PascalCase"))]
-pub struct NestedInstallerFiles {
+pub struct NestedInstallerFile {
     /// The path to the file, relative to the root of the archive.
     pub relative_file_path: NestedInstallerFilePath,
 
@@ -27,21 +27,21 @@ pub struct NestedInstallerFiles {
     pub portable_command_alias: Option<PortableCommandAlias>,
 }
 
-impl NestedInstallerFiles {
-    /// Creates a `NestedInstallerFiles` for the file at `relative_file_path`, without a portable
+impl NestedInstallerFile {
+    /// Creates a `NestedInstallerFile` for the file at `relative_file_path`, without a portable
     /// command alias.
     ///
     /// # Examples
     ///
     /// ```
-    /// use winget_types::installer::NestedInstallerFiles;
+    /// use winget_types::installer::NestedInstallerFile;
     ///
-    /// let files = NestedInstallerFiles {
+    /// let file = NestedInstallerFile {
     ///     portable_command_alias: "app".parse().ok(),
-    ///     ..NestedInstallerFiles::new(r"bin\app.exe".parse()?)
+    ///     ..NestedInstallerFile::new(r"bin\app.exe".parse()?)
     /// };
     ///
-    /// assert_eq!(files.relative_file_path.as_str(), r"bin\app.exe");
+    /// assert_eq!(file.relative_file_path.as_str(), r"bin\app.exe");
     /// # Ok::<(), winget_types::LengthError>(())
     /// ```
     #[must_use]
