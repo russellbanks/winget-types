@@ -14,23 +14,25 @@ pub struct Documentation {
     #[cfg_attr(
         feature = "serde",
         serde(
+            rename = "DocumentLabel",
             default,
             deserialize_with = "crate::utils::deserialize_empty_as_none",
             skip_serializing_if = "Option::is_none"
         )
     )]
-    pub document_label: Option<DocumentLabel>,
+    pub label: Option<DocumentLabel>,
 
     /// The URL for a documentation.
     #[cfg_attr(
         feature = "serde",
         serde(
+            rename = "DocumentUrl",
             default,
             deserialize_with = "crate::utils::deserialize_empty_as_none",
             skip_serializing_if = "Option::is_none"
         )
     )]
-    pub document_url: Option<HttpUrl>,
+    pub url: Option<HttpUrl>,
 }
 
 impl Documentation {
@@ -44,10 +46,11 @@ impl Documentation {
     /// let mut documentation = Documentation::default();
     /// assert!(documentation.is_empty());
     ///
-    /// documentation.document_label = Some(DocumentLabel::new("Label").unwrap());
+    /// documentation.label = Some(DocumentLabel::new("Label").unwrap());
     /// assert!(!documentation.is_empty());
+    /// ```
     #[must_use]
     pub const fn is_empty(&self) -> bool {
-        self.document_label.is_none() && self.document_url.is_none()
+        self.label.is_none() && self.url.is_none()
     }
 }

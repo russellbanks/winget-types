@@ -174,6 +174,10 @@ Entries marked **Breaking** may need changes in code that uses this crate.
   `InstallerSha256` and `SignatureSha256` are unchanged, and `Sha256String` is still exported from
   the crate root too.
   ([#71](https://github.com/russellbanks/winget-types/pull/71))
+- **Breaking:** the `document_label` and `document_url` fields of `Documentation` are renamed to
+  `label` and `url`, as `Agreement` and `Icon` name theirs. The manifest keys `DocumentLabel` and
+  `DocumentUrl` are unchanged.
+  ([#85](https://github.com/russellbanks/winget-types/pull/85))
 - **Breaking:** `as_str` of `Architecture`, `AuthenticationType` and `Scope`, `is_user` and
   `is_machine` of `Scope`, and the methods that return a part of a `ManifestVersion` or a
   `MinimumOsVersion` take `self` in place of `&self`, as the types are small and `Copy`. A call such
