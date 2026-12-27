@@ -1,8 +1,4 @@
-mod label;
-
-pub use label::{DocumentLabel, DocumentLabelError};
-
-use crate::url::HttpUrl;
+use crate::{BoundedString, url::HttpUrl};
 
 /// A link to documentation for the package, such as a user guide.
 #[derive(Clone, Debug, Default, Eq, PartialEq, Ord, PartialOrd, Hash)]
@@ -20,7 +16,7 @@ pub struct Documentation {
             skip_serializing_if = "Option::is_none"
         )
     )]
-    pub label: Option<DocumentLabel>,
+    pub label: Option<BoundedString<100>>,
 
     /// The URL for a documentation.
     #[cfg_attr(
@@ -41,13 +37,14 @@ impl Documentation {
     /// # Examples
     ///
     /// ```
-    /// use winget_types::locale::{Documentation, DocumentLabel};
+    /// use winget_types::locale::Documentation;
     ///
     /// let mut documentation = Documentation::default();
     /// assert!(documentation.is_empty());
     ///
-    /// documentation.label = Some(DocumentLabel::new("Label").unwrap());
+    /// documentation.label = Some("User Guide".parse()?);
     /// assert!(!documentation.is_empty());
+    /// # Ok::<(), winget_types::LengthError>(())
     /// ```
     #[must_use]
     pub const fn is_empty(&self) -> bool {

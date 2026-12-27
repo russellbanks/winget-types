@@ -87,14 +87,15 @@ Entries marked **Breaking** may need changes in code that uses this crate.
 
 ### Changed
 
-- **Breaking:** every URL field is an `HttpUrl` or one of the URL types that wrap it, in place of
-  `DecodedUrl` or `url::Url`. `HttpUrl` keeps percent-escapes as they're written, where
+- **Breaking:** every URL field is an `HttpUrl`, in place of `DecodedUrl`, `url::Url` or a type for
+  one field, such as `LicenseUrl`. `HttpUrl` keeps percent-escapes as they're written, where
   `DecodedUrl` decoded escapes in the path, such as `%2B` to `+`. A server can treat an escaped
   character differently from the character itself: of the 663 URLs in winget-pkgs whose path
   `DecodedUrl` changed, the installer on one server downloaded with `%2B` but returned 403 for
   `+`. `HttpUrl` has `Deref` to `Url` but not `DerefMut`, since changing the URL in place could
   break its rules.
-  ([#68](https://github.com/russellbanks/winget-types/pull/68))
+  ([#68](https://github.com/russellbanks/winget-types/pull/68),
+  [#86](https://github.com/russellbanks/winget-types/pull/86))
 - **Breaking:** the lists that the manifest schema limits can't hold more items than it allows, and a
   manifest with more fails to deserialize. Only `Markets` was limited before. The fields that were
   a `BTreeSet` or a `Vec`, such as `commands`, `tags` and `installers`, are a `BoundedSet` or a
@@ -141,9 +142,7 @@ Entries marked **Breaking** may need changes in code that uses this crate.
   with too many markets.
 - **Breaking:** a URL must start with `http://` or `https://` and have at most 2048 characters, as
   the manifest schema requires, or it fails to parse or deserialize with `HttpUrlError`. Any URL
-  was accepted before, such as `ftp://` or `file:///C:/setup.exe`. `FromStr` for `CopyrightUrl`,
-  `LicenseUrl`, `PackageUrl`, `PublisherSupportUrl`, `PublisherUrl` and `ReleaseNotesUrl`
-  returns `HttpUrlError` in place of `url::ParseError`, and `Icon::new` takes an `HttpUrl`.
+  was accepted before, such as `ftp://` or `file:///C:/setup.exe`. `Icon::new` takes an `HttpUrl`.
   ([#68](https://github.com/russellbanks/winget-types/pull/68))
 - **Breaking:** the enums and error types are `#[non_exhaustive]`, so a later release can add a
   value, such as a capability or an installer type, or an error variant without breaking code
@@ -239,6 +238,9 @@ Entries marked **Breaking** may need changes in code that uses this crate.
   would go over its maximum length. The length wasn't checked before, so a switch could be written
   to a manifest that then failed to deserialize.
   ([#76](https://github.com/russellbanks/winget-types/pull/76))
+- **Breaking:** `SilentSwitch` and `SilentWithProgressSwitch` are aliases of `InstallerSwitch<512>`,
+  as `LogSwitch` and the others with that limit already were, in place of types that wrap it.
+  ([#86](https://github.com/russellbanks/winget-types/pull/86))
 - **Breaking:** structs have public fields in place of getters, so a value can be read or changed
   in place, such as `switches.silent` rather than `switches.silent()`. An optional field is an
   `Option<T>`, where most getters returned an `Option<&T>` or `Option<&str>`.
@@ -304,11 +306,9 @@ Entries marked **Breaking** may need changes in code that uses this crate.
   placeholders such as `Publisher` and `Short description` that a manifest shouldn't be written
   with. `License` keeps its default of `Proprietary`, the value the manifest schema says to use
   when a product's license isn't known.
-- **Breaking:** `Default` for `Installer`, `Sha256String`, `ReleaseNotes`, `CopyrightUrl`,
-  `LicenseUrl`, `PackageUrl`, `PublisherSupportUrl`, `PublisherUrl` and `ReleaseNotesUrl`. A
-  default installer was written with the URL `https://example.com/` and a hash of zeros, the
-  default of each URL type was `https://example.com/` too, and default release notes were empty,
-  which `ReleaseNotes::new` doesn't accept. Use `Installer::new` instead, such as
+- **Breaking:** `Default` for `Installer`, `Sha256String` and `ReleaseNotes`. A default installer was
+  written with the URL `https://example.com/` and a hash of zeros, and default release notes were
+  empty, which `ReleaseNotes::new` doesn't accept. Use `Installer::new` instead, such as
   `..Installer::new(architecture, url, sha256)` in place of `..Installer::default()`.
   ([#74](https://github.com/russellbanks/winget-types/pull/74))
 - **Breaking:** `Default` for `PowerShellResource` and `DscV3Resource`, whose default name and type
@@ -326,6 +326,12 @@ Entries marked **Breaking** may need changes in code that uses this crate.
   ([#24](https://github.com/russellbanks/winget-types/pull/24))
 - **Breaking:** `DecodedUrl`, in favor of `HttpUrl`.
   ([#68](https://github.com/russellbanks/winget-types/pull/68))
+- **Breaking:** `CopyrightUrl`, `LicenseUrl`, `PackageUrl`, `PublisherSupportUrl`, `PublisherUrl` and
+  `ReleaseNotesUrl`, in favor of `HttpUrl`.
+  ([#86](https://github.com/russellbanks/winget-types/pull/86))
+- **Breaking:** `DocumentLabel`, in favor of `BoundedString<100>`, as the label of an `Agreement`
+  is.
+  ([#86](https://github.com/russellbanks/winget-types/pull/86))
 - The `base16ct`, `bitflags`, `bon`, `camino`, `percent-encoding` and `smallvec` dependencies.
 
 ### Fixed
