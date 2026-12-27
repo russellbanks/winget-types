@@ -300,6 +300,10 @@ Entries marked **Breaking** may need changes in code that uses this crate.
 - **Breaking:** `Default` for `PowerShellResource` and `DscV3Resource`, whose default name and type
   were empty, which the manifest schema doesn't allow.
   ([#75](https://github.com/russellbanks/winget-types/pull/75))
+- **Breaking:** `Default` for `ManifestType`, which was `Installer`, a placeholder that's wrong for
+  the other kinds of manifest. Name the type instead, such as `ManifestType::Installer`, or use
+  `Manifest::TYPE`.
+  ([#81](https://github.com/russellbanks/winget-types/pull/81))
 - **Breaking:** the builders of `Switches`, `InstalledFile`, `Dependencies` and
   `AppsAndFeaturesEntry`. Set the public fields instead, starting from `Default::default()` or
   `InstalledFile::new`, such as `Switches { silent: Some(switch), ..Switches::default() }`.
