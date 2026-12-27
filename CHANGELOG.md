@@ -320,6 +320,11 @@ Entries marked **Breaking** may need changes in code that uses this crate.
 
 ### Fixed
 
+- **Breaking:** the agreements, documentations and icons of a `DefaultLocaleManifest` and a
+  `LocaleManifest` keep the order they're written in, which is the order WinGet shows agreements and
+  documentations in. They were sorted before, so reading and writing a manifest could move its
+  privacy policy above its terms of service. The fields are a `BoundedVec`, so add an item with
+  `push` in place of `insert`. A repeated item is kept, as the manifest schema allows.
 - An installer's `false`, such as `RequireExplicitUpgrade: false`, is kept, and replaces a `true` at
   the root as it does in WinGet. It was read as if the field was left out, so writing the manifest
   dropped it, and `InstallerManifest::flatten` and `optimize` gave the installer the root's `true`.

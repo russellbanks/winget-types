@@ -3,7 +3,7 @@ use super::{
     Moniker, PackageName, Publisher, ReleaseNotes, ShortDescription, Tag,
 };
 use crate::{
-    BoundedSet, LanguageTag, Manifest, ManifestType, ManifestTypeOf, ManifestVersion,
+    BoundedSet, BoundedVec, LanguageTag, Manifest, ManifestType, ManifestTypeOf, ManifestVersion,
     PackageIdentifier, PackageVersion,
     url::{
         CopyrightUrl, HttpUrl, LicenseUrl, PackageUrl, PublisherSupportUrl, PublisherUrl,
@@ -258,12 +258,12 @@ pub struct DefaultLocaleManifest {
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "BoundedSet::is_empty",
+            skip_serializing_if = "BoundedVec::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub agreements: BoundedSet<Agreement, 128>,
+    pub agreements: BoundedVec<Agreement, 128>,
 
     /// The release notes for a package.
     #[cfg_attr(
@@ -313,23 +313,23 @@ pub struct DefaultLocaleManifest {
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "BoundedSet::is_empty",
+            skip_serializing_if = "BoundedVec::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub documentations: BoundedSet<Documentation, 256>,
+    pub documentations: BoundedVec<Documentation, 256>,
 
     /// Icons for the package.
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "BoundedSet::is_empty",
+            skip_serializing_if = "BoundedVec::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub icons: BoundedSet<Icon, 1024>,
+    pub icons: BoundedVec<Icon, 1024>,
 
     /// The manifest type.
     ///
@@ -404,13 +404,13 @@ impl DefaultLocaleManifest {
             description: None,
             moniker: None,
             tags: BoundedSet::default(),
-            agreements: BoundedSet::default(),
+            agreements: BoundedVec::default(),
             release_notes: None,
             release_notes_url: None,
             purchase_url: None,
             installation_notes: None,
-            documentations: BoundedSet::default(),
-            icons: BoundedSet::default(),
+            documentations: BoundedVec::default(),
+            icons: BoundedVec::default(),
             manifest_type: ManifestTypeOf::new(),
             manifest_version: ManifestVersion::default(),
         }
@@ -695,12 +695,12 @@ pub struct LocaleManifest {
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "BoundedSet::is_empty",
+            skip_serializing_if = "BoundedVec::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub agreements: BoundedSet<Agreement, 128>,
+    pub agreements: BoundedVec<Agreement, 128>,
 
     /// The release notes for a package.
     #[cfg_attr(
@@ -750,23 +750,23 @@ pub struct LocaleManifest {
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "BoundedSet::is_empty",
+            skip_serializing_if = "BoundedVec::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub documentations: BoundedSet<Documentation, 256>,
+    pub documentations: BoundedVec<Documentation, 256>,
 
     /// Icons for the package.
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "BoundedSet::is_empty",
+            skip_serializing_if = "BoundedVec::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub icons: BoundedSet<Icon, 1024>,
+    pub icons: BoundedVec<Icon, 1024>,
 
     /// The manifest type.
     ///
@@ -829,13 +829,13 @@ impl LocaleManifest {
             short_description: None,
             description: None,
             tags: BoundedSet::default(),
-            agreements: BoundedSet::default(),
+            agreements: BoundedVec::default(),
             release_notes: None,
             release_notes_url: None,
             purchase_url: None,
             installation_notes: None,
-            documentations: BoundedSet::default(),
-            icons: BoundedSet::default(),
+            documentations: BoundedVec::default(),
+            icons: BoundedVec::default(),
             manifest_type: ManifestTypeOf::new(),
             manifest_version: ManifestVersion::default(),
         }
