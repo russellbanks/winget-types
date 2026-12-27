@@ -3,12 +3,17 @@ use core::{fmt, str::FromStr};
 use compact_str::CompactString;
 use thiserror::Error;
 
+use crate::BoundedSet;
+
 /// A command or alias that runs the package after it's installed.
 #[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(try_from = "CompactString"))]
 #[repr(transparent)]
 pub struct Command(CompactString);
+
+/// A set of up to 16 [`Command`]s, the most that a manifest can have.
+pub type Commands = BoundedSet<Command, 16>;
 
 /// The error returned when a value isn't a valid [`Command`].
 #[derive(Debug, Error, Eq, PartialEq)]

@@ -8,6 +8,8 @@ use core::{
 pub use markets::{Markets, MarketsError};
 use thiserror::Error;
 
+use crate::BoundedSet;
+
 mod markets;
 
 /// A market, as 2 ASCII uppercase characters such as `US`.
@@ -17,6 +19,9 @@ mod markets;
 #[derive(Clone, Copy, Eq, PartialEq, Ord, PartialOrd)]
 #[repr(transparent)]
 pub struct Market([u8; Market::LEN]);
+
+/// A set of up to 256 [`Market`]s, the most that a [`Markets`] can have.
+pub type MarketSet = BoundedSet<Market, 256>;
 
 /// The error returned when a value isn't a valid [`Market`].
 #[derive(Error, Debug, Eq, PartialEq)]

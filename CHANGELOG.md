@@ -47,6 +47,10 @@ Entries marked **Breaking** may need changes in code that uses this crate.
 - `BoundedString` and `BoundedPath`, a string and a Windows path that aren't empty and have a maximum
   number of characters, and `LengthError`, which is returned for a value that breaks either rule.
   ([#75](https://github.com/russellbanks/winget-types/pull/75))
+- Type aliases for every list, string and path that the manifest schema limits, such as `Commands`
+  for `BoundedSet<Command, 16>`, `ProductCode` for `BoundedString<255>` and
+  `NestedInstallerFilePath` for `BoundedPath<512>`.
+  ([#87](https://github.com/russellbanks/winget-types/pull/87))
 - `DisplayVersion`, `PowerShellModuleName`, `PowerShellResourceName` and `DscV3ResourceType`, with an
   error type for each.
   ([#75](https://github.com/russellbanks/winget-types/pull/75))
@@ -138,6 +142,10 @@ Entries marked **Breaking** may need changes in code that uses this crate.
   `archive_binaries_depend_on_path`. `None` is a field that isn't set, which an installer inherits
   from the root. WinGet uses `false` for a field that neither sets, as `unwrap_or_default` does.
   ([#79](https://github.com/russellbanks/winget-types/pull/79))
+- **Breaking:** `DocumentLabel` is an alias of `BoundedString<100>`, as the label of an `Agreement`
+  is, so a label that isn't valid is a `LengthError`.
+  ([#86](https://github.com/russellbanks/winget-types/pull/86),
+  [#87](https://github.com/russellbanks/winget-types/pull/87))
 - **Breaking:** the variants of `Markets` hold a `BoundedSet<Market, 256>`, so they can't be built
   with too many markets.
 - **Breaking:** a URL must start with `http://` or `https://` and have at most 2048 characters, as
@@ -328,9 +336,6 @@ Entries marked **Breaking** may need changes in code that uses this crate.
   ([#68](https://github.com/russellbanks/winget-types/pull/68))
 - **Breaking:** `CopyrightUrl`, `LicenseUrl`, `PackageUrl`, `PublisherSupportUrl`, `PublisherUrl` and
   `ReleaseNotesUrl`, in favor of `HttpUrl`.
-  ([#86](https://github.com/russellbanks/winget-types/pull/86))
-- **Breaking:** `DocumentLabel`, in favor of `BoundedString<100>`, as the label of an `Agreement`
-  is.
   ([#86](https://github.com/russellbanks/winget-types/pull/86))
 - The `base16ct`, `bitflags`, `bon`, `camino`, `percent-encoding` and `smallvec` dependencies.
 

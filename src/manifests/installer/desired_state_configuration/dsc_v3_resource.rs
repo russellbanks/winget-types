@@ -1,4 +1,8 @@
 use super::DscV3ResourceType;
+use crate::BoundedVec;
+
+/// A list of up to 128 [`DscV3Resource`]s, the most that a manifest can have.
+pub type DscV3Resources = BoundedVec<DscV3Resource, 128>;
 
 /// A DSC v3 resource.
 #[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]

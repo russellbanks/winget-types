@@ -1,5 +1,11 @@
 use super::portable_command_alias::PortableCommandAlias;
-use crate::BoundedPath;
+use crate::{BoundedPath, BoundedSet};
+
+/// The path to a file inside an archive, with up to 512 characters.
+pub type NestedInstallerFilePath = BoundedPath<512>;
+
+/// A set of up to 1024 [`NestedInstallerFiles`], the most that a manifest can have.
+pub type NestedInstallerFilesSet = BoundedSet<NestedInstallerFiles, 1024>;
 
 /// A file inside an archive that WinGet runs as the installer.
 #[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
@@ -7,7 +13,7 @@ use crate::BoundedPath;
 #[cfg_attr(feature = "serde", serde(rename_all = "PascalCase"))]
 pub struct NestedInstallerFiles {
     /// The path to the file, relative to the root of the archive.
-    pub relative_file_path: BoundedPath<512>,
+    pub relative_file_path: NestedInstallerFilePath,
 
     /// The command alias used to run the file, if it's a portable package.
     #[cfg_attr(
@@ -39,7 +45,7 @@ impl NestedInstallerFiles {
     /// # Ok::<(), winget_types::LengthError>(())
     /// ```
     #[must_use]
-    pub const fn new(relative_file_path: BoundedPath<512>) -> Self {
+    pub const fn new(relative_file_path: NestedInstallerFilePath) -> Self {
         Self {
             relative_file_path,
             portable_command_alias: None,

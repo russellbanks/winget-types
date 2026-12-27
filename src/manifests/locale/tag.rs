@@ -3,12 +3,17 @@ use core::{fmt, str::FromStr};
 use compact_str::CompactString;
 use thiserror::Error;
 
+use crate::BoundedSet;
+
 /// A keyword that helps users find a package, such as `zip`.
 #[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(try_from = "CompactString"))]
 #[repr(transparent)]
 pub struct Tag(CompactString);
+
+/// A set of up to 16 [`Tag`]s, the most that a manifest can have.
+pub type Tags = BoundedSet<Tag, 16>;
 
 /// The error returned when a value isn't a valid [`Tag`].
 #[derive(Debug, Error, Eq, PartialEq)]

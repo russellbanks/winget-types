@@ -1,5 +1,8 @@
-use super::{PowerShellModuleName, PowerShellResource};
-use crate::{BoundedVec, url::HttpUrl};
+use super::{PowerShellModuleName, PowerShellResources};
+use crate::{BoundedSet, url::HttpUrl};
+
+/// A set of up to 16 [`PowerShellModule`]s, the most that a manifest can have.
+pub type PowerShellModules = BoundedSet<PowerShellModule, 16>;
 
 /// A PowerShell module containing DSC resources.
 #[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
@@ -11,14 +14,14 @@ pub struct PowerShellModule {
     /// The name of the module.
     pub module_name: PowerShellModuleName,
     /// The DSC resources in the module.
-    pub resources: BoundedVec<PowerShellResource, 64>,
+    pub resources: PowerShellResources,
 }
 
 impl PowerShellModule {
-    /// Creates a new [`PowerShellModule`] from a repository URL, a module name, and an array or
-    /// [`BoundedVec`] of [`PowerShellResource`].
+    /// Creates a new [`PowerShellModule`] from a repository URL, a module name, and an array of
+    /// [`PowerShellResource`](super::PowerShellResource) or a [`PowerShellResources`].
     #[must_use]
-    pub fn new<R: Into<BoundedVec<PowerShellResource, 64>>>(
+    pub fn new<R: Into<PowerShellResources>>(
         repository_url: HttpUrl,
         module_name: PowerShellModuleName,
         resources: R,

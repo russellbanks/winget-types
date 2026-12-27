@@ -2,7 +2,20 @@ mod r#type;
 
 pub use r#type::InstalledFileType;
 
-use crate::{BoundedPath, BoundedString, Sha256String};
+use crate::{BoundedPath, BoundedSet, BoundedString, Sha256String};
+
+/// The path to an installed file, relative to the default install location, with up to 2048
+/// characters.
+pub type InstalledFilePath = BoundedPath<2048>;
+
+/// The parameter to run an installed file with, with up to 2048 characters.
+pub type InvocationParameter = BoundedString<2048>;
+
+/// The name to show for an installed file, with up to 256 characters.
+pub type InstalledFileDisplayName = BoundedString<256>;
+
+/// A set of up to 2048 [`InstalledFile`]s, the most that a manifest can have.
+pub type InstalledFiles = BoundedSet<InstalledFile, 2048>;
 
 /// A file that an installer installs, which WinGet can use to detect the installation.
 #[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
@@ -10,7 +23,7 @@ use crate::{BoundedPath, BoundedString, Sha256String};
 #[cfg_attr(feature = "serde", serde(rename_all = "PascalCase"))]
 pub struct InstalledFile {
     /// The path to the installed file relative to the default install location.
-    pub relative_file_path: BoundedPath<2048>,
+    pub relative_file_path: InstalledFilePath,
 
     /// The Sha256 hash of the installed file.
     #[cfg_attr(
@@ -50,7 +63,7 @@ pub struct InstalledFile {
             skip_serializing_if = "Option::is_none"
         )
     )]
-    pub invocation_parameter: Option<BoundedString<2048>>,
+    pub invocation_parameter: Option<InvocationParameter>,
 
     /// The display name to use for invocable files.
     #[cfg_attr(
@@ -61,7 +74,7 @@ pub struct InstalledFile {
             skip_serializing_if = "Option::is_none"
         )
     )]
-    pub display_name: Option<BoundedString<256>>,
+    pub display_name: Option<InstalledFileDisplayName>,
 }
 
 impl InstalledFile {
@@ -81,7 +94,7 @@ impl InstalledFile {
     /// # Ok::<(), winget_types::LengthError>(())
     /// ```
     #[must_use]
-    pub const fn new(relative_file_path: BoundedPath<2048>) -> Self {
+    pub const fn new(relative_file_path: InstalledFilePath) -> Self {
         Self {
             relative_file_path,
             sha256: None,

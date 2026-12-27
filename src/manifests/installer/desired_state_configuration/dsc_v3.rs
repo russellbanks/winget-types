@@ -1,5 +1,4 @@
-use super::DscV3Resource;
-use crate::BoundedVec;
+use super::DscV3Resources;
 
 /// DSC v3 resources contained in a package.
 #[derive(Clone, Debug, Default, Eq, PartialEq, Ord, PartialOrd, Hash)]
@@ -9,9 +8,9 @@ pub struct DscV3 {
     /// The DSC v3 resources in the package.
     #[cfg_attr(
         feature = "serde",
-        serde(skip_serializing_if = "BoundedVec::is_empty", default)
+        serde(skip_serializing_if = "DscV3Resources::is_empty", default)
     )]
-    pub resources: BoundedVec<DscV3Resource, 128>,
+    pub resources: DscV3Resources,
 }
 
 impl DscV3 {

@@ -1,4 +1,13 @@
-use crate::{BoundedString, url::HttpUrl};
+use crate::{BoundedString, BoundedVec, url::HttpUrl};
+
+/// The label of an [`Agreement`], with up to 100 characters.
+pub type AgreementLabel = BoundedString<100>;
+
+/// The text of an [`Agreement`], with up to 10,000 characters.
+pub type AgreementText = BoundedString<10_000>;
+
+/// A list of up to 128 [`Agreement`]s, the most that a manifest can have.
+pub type Agreements = BoundedVec<Agreement, 128>;
 
 /// An agreement that a user accepts by installing the package, such as a license agreement.
 #[derive(Clone, Debug, Default, Eq, PartialEq, Ord, PartialOrd, Hash)]
@@ -15,7 +24,7 @@ pub struct Agreement {
             skip_serializing_if = "Option::is_none"
         )
     )]
-    pub label: Option<BoundedString<100>>,
+    pub label: Option<AgreementLabel>,
 
     /// The text or body of a package agreement.
     #[cfg_attr(
@@ -27,7 +36,7 @@ pub struct Agreement {
             skip_serializing_if = "Option::is_none"
         )
     )]
-    pub text: Option<BoundedString<10_000>>,
+    pub text: Option<AgreementText>,
 
     /// The URL for a package agreement.
     #[cfg_attr(

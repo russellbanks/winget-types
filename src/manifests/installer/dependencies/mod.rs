@@ -4,6 +4,27 @@ use crate::{BoundedSet, BoundedString};
 
 mod package;
 
+/// The name of a Windows feature, such as `NetFx3`, with up to 128 characters.
+pub type WindowsFeature = BoundedString<128>;
+
+/// A set of up to 16 [`WindowsFeature`]s, the most that a manifest can have.
+pub type WindowsFeatures = BoundedSet<WindowsFeature, 16>;
+
+/// The name of a Windows library, with up to 128 characters.
+pub type WindowsLibrary = BoundedString<128>;
+
+/// A set of up to 16 [`WindowsLibrary`]s, the most that a manifest can have.
+pub type WindowsLibraries = BoundedSet<WindowsLibrary, 16>;
+
+/// A set of up to 16 [`PackageDependency`]s, the most that a manifest can have.
+pub type PackageDependencies = BoundedSet<PackageDependency, 16>;
+
+/// The name of a dependency from outside the package's source, with up to 128 characters.
+pub type ExternalDependency = BoundedString<128>;
+
+/// A set of up to 16 [`ExternalDependency`]s, the most that a manifest can have.
+pub type ExternalDependencies = BoundedSet<ExternalDependency, 16>;
+
 /// Any dependencies required to install or run a package.
 ///
 /// # Examples
@@ -28,47 +49,47 @@ pub struct Dependencies {
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "BoundedSet::is_empty",
+            skip_serializing_if = "WindowsFeatures::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub windows_features: BoundedSet<BoundedString<128>, 16>,
+    pub windows_features: WindowsFeatures,
 
     /// List of Windows library dependencies.
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "BoundedSet::is_empty",
+            skip_serializing_if = "WindowsLibraries::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub windows_libraries: BoundedSet<BoundedString<128>, 16>,
+    pub windows_libraries: WindowsLibraries,
 
     /// List of package dependencies from current source.
     #[cfg_attr(
         feature = "serde",
         serde(
             rename = "PackageDependencies",
-            skip_serializing_if = "BoundedSet::is_empty",
+            skip_serializing_if = "PackageDependencies::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub packages: BoundedSet<PackageDependency, 16>,
+    pub packages: PackageDependencies,
 
     /// List of external package dependencies.
     #[cfg_attr(
         feature = "serde",
         serde(
             rename = "ExternalDependencies",
-            skip_serializing_if = "BoundedSet::is_empty",
+            skip_serializing_if = "ExternalDependencies::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub external: BoundedSet<BoundedString<128>, 16>,
+    pub external: ExternalDependencies,
 }
 
 impl Dependencies {

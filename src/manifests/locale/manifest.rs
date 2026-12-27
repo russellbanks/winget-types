@@ -1,10 +1,10 @@
 use super::{
-    Agreement, Author, Copyright, Description, Documentation, Icon, InstallationNotes, License,
-    Moniker, PackageName, Publisher, ReleaseNotes, ShortDescription, Tag,
+    Agreements, Author, Copyright, Description, Documentations, Icons, InstallationNotes, License,
+    Moniker, PackageName, Publisher, ReleaseNotes, ShortDescription, Tags,
 };
 use crate::{
-    BoundedSet, BoundedVec, LanguageTag, Manifest, ManifestType, ManifestTypeOf, ManifestVersion,
-    PackageIdentifier, PackageVersion, url::HttpUrl,
+    LanguageTag, Manifest, ManifestType, ManifestTypeOf, ManifestVersion, PackageIdentifier,
+    PackageVersion, url::HttpUrl,
 };
 
 /// The manifest for the default locale of a package version.
@@ -240,12 +240,12 @@ pub struct DefaultLocaleManifest {
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "BoundedSet::is_empty",
+            skip_serializing_if = "Tags::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub tags: BoundedSet<Tag, 16>,
+    pub tags: Tags,
 
     /// Any agreements a user must accept prior to download and subsequent install or upgrade.
     ///
@@ -254,12 +254,12 @@ pub struct DefaultLocaleManifest {
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "BoundedVec::is_empty",
+            skip_serializing_if = "Agreements::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub agreements: BoundedVec<Agreement, 128>,
+    pub agreements: Agreements,
 
     /// The release notes for a package.
     #[cfg_attr(
@@ -309,23 +309,23 @@ pub struct DefaultLocaleManifest {
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "BoundedVec::is_empty",
+            skip_serializing_if = "Documentations::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub documentations: BoundedVec<Documentation, 256>,
+    pub documentations: Documentations,
 
     /// Icons for the package.
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "BoundedVec::is_empty",
+            skip_serializing_if = "Icons::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub icons: BoundedVec<Icon, 1024>,
+    pub icons: Icons,
 
     /// The manifest type.
     ///
@@ -399,14 +399,14 @@ impl DefaultLocaleManifest {
             short_description,
             description: None,
             moniker: None,
-            tags: BoundedSet::default(),
-            agreements: BoundedVec::default(),
+            tags: Tags::default(),
+            agreements: Agreements::default(),
             release_notes: None,
             release_notes_url: None,
             purchase_url: None,
             installation_notes: None,
-            documentations: BoundedVec::default(),
-            icons: BoundedVec::default(),
+            documentations: Documentations::default(),
+            icons: Icons::default(),
             manifest_type: ManifestTypeOf::new(),
             manifest_version: ManifestVersion::default(),
         }
@@ -677,12 +677,12 @@ pub struct LocaleManifest {
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "BoundedSet::is_empty",
+            skip_serializing_if = "Tags::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub tags: BoundedSet<Tag, 16>,
+    pub tags: Tags,
 
     /// Any agreements a user must accept prior to download and subsequent install or upgrade.
     ///
@@ -691,12 +691,12 @@ pub struct LocaleManifest {
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "BoundedVec::is_empty",
+            skip_serializing_if = "Agreements::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub agreements: BoundedVec<Agreement, 128>,
+    pub agreements: Agreements,
 
     /// The release notes for a package.
     #[cfg_attr(
@@ -746,23 +746,23 @@ pub struct LocaleManifest {
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "BoundedVec::is_empty",
+            skip_serializing_if = "Documentations::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub documentations: BoundedVec<Documentation, 256>,
+    pub documentations: Documentations,
 
     /// Icons for the package.
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "BoundedVec::is_empty",
+            skip_serializing_if = "Icons::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub icons: BoundedVec<Icon, 1024>,
+    pub icons: Icons,
 
     /// The manifest type.
     ///
@@ -824,14 +824,14 @@ impl LocaleManifest {
             copyright_url: None,
             short_description: None,
             description: None,
-            tags: BoundedSet::default(),
-            agreements: BoundedVec::default(),
+            tags: Tags::default(),
+            agreements: Agreements::default(),
             release_notes: None,
             release_notes_url: None,
             purchase_url: None,
             installation_notes: None,
-            documentations: BoundedVec::default(),
-            icons: BoundedVec::default(),
+            documentations: Documentations::default(),
+            icons: Icons::default(),
             manifest_type: ManifestTypeOf::new(),
             manifest_version: ManifestVersion::default(),
         }

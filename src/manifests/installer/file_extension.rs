@@ -3,7 +3,7 @@ use core::{fmt, str::FromStr};
 use compact_str::CompactString;
 use thiserror::Error;
 
-use crate::DISALLOWED_CHARACTERS;
+use crate::{BoundedSet, DISALLOWED_CHARACTERS};
 
 /// A file extension that the package handles, such as `html`, without the leading dot.
 #[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
@@ -11,6 +11,9 @@ use crate::DISALLOWED_CHARACTERS;
 #[cfg_attr(feature = "serde", serde(try_from = "CompactString"))]
 #[repr(transparent)]
 pub struct FileExtension(CompactString);
+
+/// A set of up to 512 [`FileExtension`]s, the most that a manifest can have.
+pub type FileExtensions = BoundedSet<FileExtension, 512>;
 
 /// The error returned when a value isn't a valid [`FileExtension`].
 #[derive(Debug, Error, Eq, PartialEq)]
