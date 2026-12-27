@@ -18,7 +18,7 @@ pub use agreement::Agreement;
 pub use author::{Author, AuthorError};
 pub use copyright::{Copyright, CopyrightError};
 pub use description::{Description, DescriptionError};
-pub use documentation::{DocumentLabel, DocumentLabelError, Documentation};
+pub use documentation::Documentation;
 pub use icon::{Icon, IconFileType, IconResolution, IconTheme};
 pub use installation_notes::{InstallationNotes, InstallationNotesError};
 pub use license::{License, LicenseError};

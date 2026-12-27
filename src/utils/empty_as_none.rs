@@ -113,7 +113,7 @@ impl<'de> Str<'_, 'de> {
 /// A deserializer for a non-empty string.
 ///
 /// This differs from serde's string deserializers in passing itself to newtype structs, such as
-/// `SilentSwitch`, rather than failing because a string isn't a newtype struct.
+/// `CustomSwitch`, rather than failing because a string isn't a newtype struct.
 struct NonEmptyStr<'a, 'de, E> {
     value: Str<'a, 'de>,
     error: PhantomData<E>,
@@ -172,7 +172,7 @@ mod tests {
     use compact_str::CompactString;
     use rstest::rstest;
 
-    use crate::installer::switches::SilentSwitch;
+    use crate::installer::switches::CustomSwitch;
 
     #[derive(Debug, Default, PartialEq, serde::Deserialize)]
     #[serde(rename_all = "PascalCase")]
@@ -180,7 +180,7 @@ mod tests {
         #[serde(default, deserialize_with = "super::deserialize_empty_as_none")]
         text: Option<CompactString>,
         #[serde(default, deserialize_with = "super::deserialize_empty_as_none")]
-        switch: Option<SilentSwitch>,
+        switch: Option<CustomSwitch>,
     }
 
     #[rstest]
@@ -225,8 +225,8 @@ mod tests {
 
     #[test]
     fn invalid_value_errors() {
-        // A switch can't be longer than 512 characters
-        let yaml = alloc::format!("Switch: {}", "a".repeat(513));
+        // A switch can't be longer than 2048 characters
+        let yaml = alloc::format!("Switch: {}", "a".repeat(2049));
         assert!(serde_yaml::from_str::<Fields>(&yaml).is_err());
     }
 }

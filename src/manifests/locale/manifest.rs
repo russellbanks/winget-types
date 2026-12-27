@@ -4,11 +4,7 @@ use super::{
 };
 use crate::{
     BoundedSet, BoundedVec, LanguageTag, Manifest, ManifestType, ManifestTypeOf, ManifestVersion,
-    PackageIdentifier, PackageVersion,
-    url::{
-        CopyrightUrl, HttpUrl, LicenseUrl, PackageUrl, PublisherSupportUrl, PublisherUrl,
-        ReleaseNotesUrl,
-    },
+    PackageIdentifier, PackageVersion, url::HttpUrl,
 };
 
 /// The manifest for the default locale of a package version.
@@ -75,7 +71,7 @@ pub struct DefaultLocaleManifest {
             skip_serializing_if = "Option::is_none"
         )
     )]
-    pub publisher_url: Option<PublisherUrl>,
+    pub publisher_url: Option<HttpUrl>,
 
     /// The website for the publisher or ISV.
     #[cfg_attr(
@@ -86,7 +82,7 @@ pub struct DefaultLocaleManifest {
             skip_serializing_if = "Option::is_none"
         )
     )]
-    pub publisher_support_url: Option<PublisherSupportUrl>,
+    pub publisher_support_url: Option<HttpUrl>,
 
     /// The privacy website or specific web page provided the publisher or ISV.
     ///
@@ -139,7 +135,7 @@ pub struct DefaultLocaleManifest {
             skip_serializing_if = "Option::is_none"
         )
     )]
-    pub package_url: Option<PackageUrl>,
+    pub package_url: Option<HttpUrl>,
 
     /// The license governing the use and or distribution for the product.
     ///
@@ -165,7 +161,7 @@ pub struct DefaultLocaleManifest {
             skip_serializing_if = "Option::is_none"
         )
     )]
-    pub license_url: Option<LicenseUrl>,
+    pub license_url: Option<HttpUrl>,
 
     /// The copyright for the package.
     #[cfg_attr(
@@ -193,7 +189,7 @@ pub struct DefaultLocaleManifest {
             skip_serializing_if = "Option::is_none"
         )
     )]
-    pub copyright_url: Option<CopyrightUrl>,
+    pub copyright_url: Option<HttpUrl>,
 
     /// The description for a package.
     ///
@@ -285,7 +281,7 @@ pub struct DefaultLocaleManifest {
             skip_serializing_if = "Option::is_none"
         )
     )]
-    pub release_notes_url: Option<ReleaseNotesUrl>,
+    pub release_notes_url: Option<HttpUrl>,
 
     /// The purchase url for acquiring entitlement for a package.
     #[cfg_attr(
@@ -510,7 +506,7 @@ pub struct LocaleManifest {
             skip_serializing_if = "Option::is_none"
         )
     )]
-    pub publisher_url: Option<PublisherUrl>,
+    pub publisher_url: Option<HttpUrl>,
 
     /// The website for the publisher or ISV.
     #[cfg_attr(
@@ -521,7 +517,7 @@ pub struct LocaleManifest {
             skip_serializing_if = "Option::is_none"
         )
     )]
-    pub publisher_support_url: Option<PublisherSupportUrl>,
+    pub publisher_support_url: Option<HttpUrl>,
 
     /// The privacy website or specific web page provided the publisher or ISV.
     ///
@@ -582,7 +578,7 @@ pub struct LocaleManifest {
             skip_serializing_if = "Option::is_none"
         )
     )]
-    pub package_url: Option<PackageUrl>,
+    pub package_url: Option<HttpUrl>,
 
     /// The license governing the use and or distribution for the product.
     ///
@@ -614,7 +610,7 @@ pub struct LocaleManifest {
             skip_serializing_if = "Option::is_none"
         )
     )]
-    pub license_url: Option<LicenseUrl>,
+    pub license_url: Option<HttpUrl>,
 
     /// The copyright for the package.
     #[cfg_attr(
@@ -642,7 +638,7 @@ pub struct LocaleManifest {
             skip_serializing_if = "Option::is_none"
         )
     )]
-    pub copyright_url: Option<CopyrightUrl>,
+    pub copyright_url: Option<HttpUrl>,
 
     /// The description for a package.
     ///
@@ -722,7 +718,7 @@ pub struct LocaleManifest {
             skip_serializing_if = "Option::is_none"
         )
     )]
-    pub release_notes_url: Option<ReleaseNotesUrl>,
+    pub release_notes_url: Option<HttpUrl>,
 
     /// The purchase url for acquiring entitlement for a package.
     #[cfg_attr(
