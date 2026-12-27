@@ -6,7 +6,10 @@ pub use file_type::IconFileType;
 pub use resolution::IconResolution;
 pub use theme::IconTheme;
 
-use crate::{Sha256String, url::HttpUrl};
+use crate::{BoundedVec, Sha256String, url::HttpUrl};
+
+/// A list of up to 1024 [`Icon`]s, the most that a manifest can have.
+pub type Icons = BoundedVec<Icon, 1024>;
 
 /// An icon for the package.
 #[derive(Ord, PartialOrd, Eq, PartialEq)]

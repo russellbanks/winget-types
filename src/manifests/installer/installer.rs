@@ -2,13 +2,17 @@ use enumset::EnumSet;
 use package_family_name::PackageFamilyName;
 
 use super::{
-    AppsAndFeaturesEntries, Architecture, Authentication, Capabilities, Command, Dependencies,
-    DesiredStateConfiguration, ElevationRequirement, FileExtension, InstallMode,
+    AppsAndFeaturesEntries, Architecture, Authentication, Capabilities, Commands, Dependencies,
+    DesiredStateConfiguration, ElevationRequirement, FileExtensions, InstallMode,
     InstallationMetadata, InstallerManifest, InstallerType, Markets, MinimumOsVersion,
-    NestedInstallerFiles, NestedInstallerType, Platform, Protocol, ReleaseDate, RepairBehavior,
-    ReturnCodes, Scope, Switches, UnsupportedArgument, UnsupportedOsArchitecture, UpgradeBehavior,
+    NestedInstallerFiles, NestedInstallerType, Platform, ProductCode, Protocols, ReleaseDate,
+    RepairBehavior, ReturnCodes, Scope, Switches, UnsupportedArgument, UnsupportedOsArchitecture,
+    UpgradeBehavior,
 };
-use crate::{BoundedSet, BoundedString, LanguageTag, Sha256String, url::HttpUrl};
+use crate::{BoundedVec, LanguageTag, Sha256String, url::HttpUrl};
+
+/// A list of up to 1024 [`Installer`]s, the most that a manifest can have.
+pub type Installers = BoundedVec<Installer, 1024>;
 
 /// One installer of a package version, such as the one for a particular architecture.
 ///
@@ -108,12 +112,12 @@ pub struct Installer {
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "BoundedSet::is_empty",
+            skip_serializing_if = "NestedInstallerFiles::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub nested_installer_files: BoundedSet<NestedInstallerFiles, 1024>,
+    pub nested_installer_files: NestedInstallerFiles,
 
     /// The scope the package is installed under.
     ///
@@ -208,12 +212,12 @@ pub struct Installer {
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "BoundedSet::is_empty",
+            skip_serializing_if = "Commands::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub commands: BoundedSet<Command, 16>,
+    pub commands: Commands,
 
     /// Any protocols (i.e. URI schemes) supported by the package. For example: `["ftp", "ldap"]`.
     /// Entries shouldn't have trailing colons. The Windows Package Manager does not support any
@@ -221,12 +225,12 @@ pub struct Installer {
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "BoundedSet::is_empty",
+            skip_serializing_if = "Protocols::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub protocols: BoundedSet<Protocol, 64>,
+    pub protocols: Protocols,
 
     /// Any file extensions supported by the package.
     ///
@@ -236,12 +240,12 @@ pub struct Installer {
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "BoundedSet::is_empty",
+            skip_serializing_if = "FileExtensions::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub file_extensions: BoundedSet<FileExtension, 512>,
+    pub file_extensions: FileExtensions,
 
     /// Any dependencies required to install or run the package.
     #[cfg_attr(
@@ -284,7 +288,7 @@ pub struct Installer {
             skip_serializing_if = "Option::is_none"
         )
     )]
-    pub product_code: Option<BoundedString<255>>,
+    pub product_code: Option<ProductCode>,
 
     /// The capabilities and restricted capabilities provided by an MSIX package.
     ///
@@ -474,7 +478,7 @@ impl Installer {
             architecture,
             r#type: None,
             nested_installer_type: None,
-            nested_installer_files: BoundedSet::default(),
+            nested_installer_files: NestedInstallerFiles::default(),
             scope: None,
             url,
             sha256,
@@ -483,9 +487,9 @@ impl Installer {
             switches: Switches::default(),
             return_codes: ReturnCodes::new(),
             upgrade_behavior: None,
-            commands: BoundedSet::default(),
-            protocols: BoundedSet::default(),
-            file_extensions: BoundedSet::default(),
+            commands: Commands::default(),
+            protocols: Protocols::default(),
+            file_extensions: FileExtensions::default(),
             dependencies: Dependencies::default(),
             package_family_name: None,
             product_code: None,
@@ -682,10 +686,11 @@ impl Installer {
 #[cfg(test)]
 mod tests {
     use crate::{
-        BoundedPath, BoundedSet,
+        BoundedSet,
         installer::{
-            Architecture, Dependencies, ExpectedReturnCode, InstallationMetadata, InstalledFile,
-            Installer, InstallerReturnCode, ReturnCodes, ReturnResponse,
+            Architecture, DefaultInstallLocation, Dependencies, ExpectedReturnCode,
+            InstallationMetadata, InstalledFile, Installer, InstallerReturnCode, ReturnCodes,
+            ReturnResponse,
         },
     };
 
@@ -739,14 +744,14 @@ mod tests {
     fn merge_with_takes_each_installation_metadata_value() {
         let installed_files = || [InstalledFile::new("app.exe".parse().unwrap())];
 
-        let location = BoundedPath::<2048>::new(r"%ProgramFiles%\App").unwrap();
+        let location = DefaultInstallLocation::new(r"%ProgramFiles%\App").unwrap();
         let installer = Installer {
             installation_metadata: InstallationMetadata::new_install_location(location.clone()),
             ..new_installer(Architecture::X64)
         };
         let other = Installer {
             installation_metadata: InstallationMetadata::new(
-                BoundedPath::<2048>::new(r"%LocalAppData%\App").unwrap(),
+                DefaultInstallLocation::new(r"%LocalAppData%\App").unwrap(),
                 installed_files(),
             ),
             ..new_installer(Architecture::X64)

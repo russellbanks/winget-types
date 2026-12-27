@@ -1,4 +1,4 @@
-pub mod installer_files;
+pub mod installer_file;
 pub mod installer_type;
 mod portable_command_alias;
 

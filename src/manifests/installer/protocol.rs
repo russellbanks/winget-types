@@ -3,12 +3,17 @@ use core::{fmt, str::FromStr};
 use compact_str::CompactString;
 use thiserror::Error;
 
+use crate::BoundedSet;
+
 /// A URI scheme that the package handles, such as `ftp`, without a trailing colon.
 #[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(try_from = "CompactString"))]
 #[repr(transparent)]
 pub struct Protocol(CompactString);
+
+/// A set of up to 64 [`Protocol`]s, the most that a manifest can have.
+pub type Protocols = BoundedSet<Protocol, 64>;
 
 /// The error returned when a value isn't a valid [`Protocol`].
 #[derive(Debug, Error, Eq, PartialEq)]

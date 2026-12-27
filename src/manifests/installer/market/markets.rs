@@ -2,17 +2,17 @@ use core::{borrow::Borrow, fmt::Debug};
 
 use thiserror::Error;
 
-use super::{Market, MarketError};
+use super::{Market, MarketError, MarketSet};
 use crate::{BoundedSet, TooManyItemsError};
 
 /// The markets that a package may be installed in, or the markets that it may not be.
 #[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
 pub enum Markets {
     /// Any markets a package may be installed in.
-    Allowed(BoundedSet<Market, 256>),
+    Allowed(MarketSet),
 
     /// Any markets a package may not be installed in.
-    Excluded(BoundedSet<Market, 256>),
+    Excluded(MarketSet),
 }
 
 /// The error returned when a value isn't a valid [`Markets`].
@@ -387,8 +387,8 @@ impl<'de> serde::Deserialize<'de> for Markets {
             where
                 M: serde::de::MapAccess<'de>,
             {
-                let mut allowed: Option<BoundedSet<Market, 256>> = None;
-                let mut excluded: Option<BoundedSet<Market, 256>> = None;
+                let mut allowed: Option<MarketSet> = None;
+                let mut excluded: Option<MarketSet> = None;
 
                 while let Some(key) = map.next_key::<Field>()? {
                     match key {
@@ -397,19 +397,15 @@ impl<'de> serde::Deserialize<'de> for Markets {
                                 return Err(serde::de::Error::duplicate_field("AllowedMarkets"));
                             }
                             // The schema allows `null` in place of the list
-                            allowed = Some(
-                                map.next_value::<Option<BoundedSet<Market, 256>>>()?
-                                    .unwrap_or_default(),
-                            );
+                            allowed =
+                                Some(map.next_value::<Option<MarketSet>>()?.unwrap_or_default());
                         }
                         Field::ExcludedMarkets => {
                             if excluded.is_some() {
                                 return Err(serde::de::Error::duplicate_field("ExcludedMarkets"));
                             }
-                            excluded = Some(
-                                map.next_value::<Option<BoundedSet<Market, 256>>>()?
-                                    .unwrap_or_default(),
-                            );
+                            excluded =
+                                Some(map.next_value::<Option<MarketSet>>()?.unwrap_or_default());
                         }
                     }
                 }

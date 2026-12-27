@@ -1,4 +1,10 @@
-use crate::{BoundedString, url::HttpUrl};
+use crate::{BoundedString, BoundedVec, url::HttpUrl};
+
+/// The label of a [`Documentation`], with up to 100 characters.
+pub type DocumentLabel = BoundedString<100>;
+
+/// A list of up to 256 [`Documentation`]s, the most that a manifest can have.
+pub type Documentations = BoundedVec<Documentation, 256>;
 
 /// A link to documentation for the package, such as a user guide.
 #[derive(Clone, Debug, Default, Eq, PartialEq, Ord, PartialOrd, Hash)]
@@ -16,7 +22,7 @@ pub struct Documentation {
             skip_serializing_if = "Option::is_none"
         )
     )]
-    pub label: Option<BoundedString<100>>,
+    pub label: Option<DocumentLabel>,
 
     /// The URL for a documentation.
     #[cfg_attr(

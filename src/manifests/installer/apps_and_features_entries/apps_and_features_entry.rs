@@ -3,6 +3,19 @@ use core::fmt;
 use super::DisplayVersion;
 use crate::{BoundedString, Manifest, installer::InstallerType, locale::DefaultLocaleManifest};
 
+/// The name of a package as it appears in Apps & Features, with up to 256 characters.
+pub type DisplayName = BoundedString<256>;
+
+/// The publisher of a package as it appears in Apps & Features, with up to 256 characters.
+pub type AppsAndFeaturesPublisher = BoundedString<256>;
+
+/// The code that identifies an installed package, such as an MSI's product code, with up to 255
+/// characters.
+pub type ProductCode = BoundedString<255>;
+
+/// The code that the versions of an MSI package share, with up to 255 characters.
+pub type UpgradeCode = BoundedString<255>;
+
 /// The values that Windows Apps & Features shows for an installed package.
 ///
 /// WinGet uses them to match a package that's installed to its manifest.
@@ -19,7 +32,7 @@ pub struct AppsAndFeaturesEntry {
             skip_serializing_if = "Option::is_none"
         )
     )]
-    pub display_name: Option<BoundedString<256>>,
+    pub display_name: Option<DisplayName>,
 
     /// The publisher as it appears in Apps and Features.
     #[cfg_attr(
@@ -30,7 +43,7 @@ pub struct AppsAndFeaturesEntry {
             skip_serializing_if = "Option::is_none"
         )
     )]
-    pub publisher: Option<BoundedString<256>>,
+    pub publisher: Option<AppsAndFeaturesPublisher>,
 
     /// The version as it appears in Apps and Features.
     #[cfg_attr(
@@ -52,7 +65,7 @@ pub struct AppsAndFeaturesEntry {
             skip_serializing_if = "Option::is_none"
         )
     )]
-    pub product_code: Option<BoundedString<255>>,
+    pub product_code: Option<ProductCode>,
 
     /// The upgrade code of the installed package, shared by its versions.
     #[cfg_attr(
@@ -63,7 +76,7 @@ pub struct AppsAndFeaturesEntry {
             skip_serializing_if = "Option::is_none"
         )
     )]
-    pub upgrade_code: Option<BoundedString<255>>,
+    pub upgrade_code: Option<UpgradeCode>,
 
     /// The type of installer the entry was installed with.
     #[cfg_attr(

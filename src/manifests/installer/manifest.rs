@@ -3,15 +3,16 @@ use itertools::Itertools;
 use package_family_name::PackageFamilyName;
 
 use super::{
-    AppsAndFeaturesEntries, Authentication, Capabilities, Channel, Command, Dependencies,
-    DesiredStateConfiguration, ElevationRequirement, FileExtension, InstallMode,
-    InstallationMetadata, Installer, InstallerType, Markets, MinimumOsVersion,
-    NestedInstallerFiles, NestedInstallerType, Platform, Protocol, ReleaseDate, RepairBehavior,
-    ReturnCodes, Scope, Switches, UnsupportedArgument, UnsupportedOsArchitecture, UpgradeBehavior,
+    AppsAndFeaturesEntries, Authentication, Capabilities, Channel, Commands, Dependencies,
+    DesiredStateConfiguration, ElevationRequirement, FileExtensions, InstallMode,
+    InstallationMetadata, InstallerType, Installers, Markets, MinimumOsVersion,
+    NestedInstallerFiles, NestedInstallerType, Platform, ProductCode, Protocols, ReleaseDate,
+    RepairBehavior, ReturnCodes, Scope, Switches, UnsupportedArgument, UnsupportedOsArchitecture,
+    UpgradeBehavior,
 };
 use crate::{
-    BoundedSet, BoundedString, BoundedVec, LanguageTag, Manifest, ManifestType, ManifestTypeOf,
-    ManifestVersion, PackageIdentifier, PackageVersion,
+    LanguageTag, Manifest, ManifestType, ManifestTypeOf, ManifestVersion, PackageIdentifier,
+    PackageVersion,
 };
 
 /// An installer manifest, which describes how to install a package version.
@@ -148,12 +149,12 @@ pub struct InstallerManifest {
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "BoundedSet::is_empty",
+            skip_serializing_if = "NestedInstallerFiles::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub nested_installer_files: BoundedSet<NestedInstallerFiles, 1024>,
+    pub nested_installer_files: NestedInstallerFiles,
 
     /// The scope the package is installed under.
     ///
@@ -226,12 +227,12 @@ pub struct InstallerManifest {
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "BoundedSet::is_empty",
+            skip_serializing_if = "Commands::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub commands: BoundedSet<Command, 16>,
+    pub commands: Commands,
 
     /// Any protocols (i.e. URI schemes) supported by the package. For example: `["ftp", "ldap"]`.
     /// Entries shouldn't have trailing colons. The Windows Package Manager does not support any
@@ -239,12 +240,12 @@ pub struct InstallerManifest {
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "BoundedSet::is_empty",
+            skip_serializing_if = "Protocols::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub protocols: BoundedSet<Protocol, 64>,
+    pub protocols: Protocols,
 
     /// Any file extensions supported by the package.
     ///
@@ -254,12 +255,12 @@ pub struct InstallerManifest {
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "BoundedSet::is_empty",
+            skip_serializing_if = "FileExtensions::is_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
-    pub file_extensions: BoundedSet<FileExtension, 512>,
+    pub file_extensions: FileExtensions,
 
     /// Any dependencies required to install or run the package.
     #[cfg_attr(
@@ -302,7 +303,7 @@ pub struct InstallerManifest {
             skip_serializing_if = "Option::is_none"
         )
     )]
-    pub product_code: Option<BoundedString<255>>,
+    pub product_code: Option<ProductCode>,
 
     /// The capabilities and restricted capabilities provided by an MSIX package.
     ///
@@ -459,7 +460,7 @@ pub struct InstallerManifest {
     pub desired_state_configuration: Option<DesiredStateConfiguration>,
 
     /// The installers of the package version, such as one for each architecture or scope.
-    pub installers: BoundedVec<Installer, 1024>,
+    pub installers: Installers,
 
     /// The manifest type.
     ///
@@ -518,15 +519,15 @@ impl InstallerManifest {
             minimum_os_version: None,
             r#type: None,
             nested_installer_type: None,
-            nested_installer_files: BoundedSet::default(),
+            nested_installer_files: NestedInstallerFiles::default(),
             scope: None,
             install_modes: EnumSet::empty(),
             switches: Switches::default(),
             return_codes: ReturnCodes::new(),
             upgrade_behavior: None,
-            commands: BoundedSet::default(),
-            protocols: BoundedSet::default(),
-            file_extensions: BoundedSet::default(),
+            commands: Commands::default(),
+            protocols: Protocols::default(),
+            file_extensions: FileExtensions::default(),
             dependencies: Dependencies::default(),
             package_family_name: None,
             product_code: None,
@@ -547,7 +548,7 @@ impl InstallerManifest {
             archive_binaries_depend_on_path: None,
             authentication: None,
             desired_state_configuration: None,
-            installers: BoundedVec::default(),
+            installers: Installers::default(),
             manifest_type: ManifestTypeOf::new(),
             manifest_version: ManifestVersion::default(),
         }
@@ -1183,12 +1184,12 @@ mod tests {
 
     #[test]
     fn flatten_inherits_each_installation_metadata_value() {
-        use crate::{BoundedPath, installer::InstallationMetadata};
+        use crate::installer::{DefaultInstallLocation, InstallationMetadata};
 
-        let location = BoundedPath::<2048>::new(r"%ProgramFiles%\App").unwrap();
+        let location = DefaultInstallLocation::new(r"%ProgramFiles%\App").unwrap();
         let mut manifest = InstallerManifest {
             installation_metadata: InstallationMetadata::new(
-                None::<BoundedPath<2048>>,
+                None::<DefaultInstallLocation>,
                 installed_files(),
             ),
             installers: [Installer {
@@ -1211,11 +1212,11 @@ mod tests {
 
     #[test]
     fn optimize_moves_shared_installed_files_to_the_root() {
-        use crate::{BoundedPath, installer::InstallationMetadata};
+        use crate::installer::{DefaultInstallLocation, InstallationMetadata};
 
         let installer = |architecture, location: &str| Installer {
             installation_metadata: InstallationMetadata::new(
-                BoundedPath::<2048>::new(location).unwrap(),
+                DefaultInstallLocation::new(location).unwrap(),
                 installed_files(),
             ),
             ..new_installer(architecture)
@@ -1233,12 +1234,12 @@ mod tests {
 
         assert_eq!(
             manifest.installation_metadata,
-            InstallationMetadata::new(None::<BoundedPath<2048>>, installed_files())
+            InstallationMetadata::new(None::<DefaultInstallLocation>, installed_files())
         );
         assert_eq!(
             manifest.installers[0].installation_metadata,
             InstallationMetadata::new_install_location(
-                BoundedPath::<2048>::new(r"%ProgramFiles(x86)%\App").unwrap()
+                DefaultInstallLocation::new(r"%ProgramFiles(x86)%\App").unwrap()
             )
         );
     }

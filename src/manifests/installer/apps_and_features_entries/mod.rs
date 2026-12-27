@@ -4,7 +4,9 @@ mod display_version;
 use alloc::vec::{self, Vec};
 use core::slice;
 
-pub use apps_and_features_entry::AppsAndFeaturesEntry;
+pub use apps_and_features_entry::{
+    AppsAndFeaturesEntry, AppsAndFeaturesPublisher, DisplayName, ProductCode, UpgradeCode,
+};
 pub use display_version::{DisplayVersion, DisplayVersionError};
 
 use crate::{BoundedVec, TooManyItemsError};

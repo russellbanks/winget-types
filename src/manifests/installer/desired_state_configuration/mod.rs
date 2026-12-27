@@ -7,14 +7,12 @@ mod powershell_resource;
 mod powershell_resource_name;
 
 pub use dsc_v3::DscV3;
-pub use dsc_v3_resource::DscV3Resource;
+pub use dsc_v3_resource::{DscV3Resource, DscV3Resources};
 pub use dsc_v3_resource_type::{DscV3ResourceType, DscV3ResourceTypeError};
-pub use powershell_module::PowerShellModule;
+pub use powershell_module::{PowerShellModule, PowerShellModules};
 pub use powershell_module_name::{PowerShellModuleName, PowerShellModuleNameError};
-pub use powershell_resource::PowerShellResource;
+pub use powershell_resource::{PowerShellResource, PowerShellResources};
 pub use powershell_resource_name::{PowerShellResourceName, PowerShellResourceNameError};
-
-use crate::BoundedSet;
 
 /// References to desired state configuration (DSC) resources related to a package.
 #[derive(Clone, Debug, Default, Eq, PartialEq, Ord, PartialOrd, Hash)]
@@ -25,11 +23,11 @@ pub struct DesiredStateConfiguration {
         feature = "serde",
         serde(
             rename = "PowerShell",
-            skip_serializing_if = "BoundedSet::is_empty",
+            skip_serializing_if = "PowerShellModules::is_empty",
             default
         )
     )]
-    pub powershell_modules: BoundedSet<PowerShellModule, 16>,
+    pub powershell_modules: PowerShellModules,
 
     /// DSC resources contained in the package using the DSC v3 specification.
     #[cfg_attr(

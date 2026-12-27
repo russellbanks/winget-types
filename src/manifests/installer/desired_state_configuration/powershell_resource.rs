@@ -1,4 +1,10 @@
 use super::PowerShellResourceName;
+use crate::BoundedVec;
+
+/// A list of up to 64 [`PowerShellResource`]s, the most that a [`PowerShellModule`] can have.
+///
+/// [`PowerShellModule`]: super::PowerShellModule
+pub type PowerShellResources = BoundedVec<PowerShellResource, 64>;
 
 /// A DSC resource in a PowerShell module.
 #[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
