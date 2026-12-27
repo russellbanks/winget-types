@@ -80,6 +80,10 @@ enum Str<'a, 'de> {
 }
 
 impl<'de> Str<'_, 'de> {
+    #[expect(
+        clippy::match_same_arms,
+        reason = "Arms whose strings have different lifetimes can't be merged"
+    )]
     fn as_str(&self) -> &str {
         match self {
             Self::Borrowed(value) => value,

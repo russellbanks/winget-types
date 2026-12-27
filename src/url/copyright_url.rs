@@ -10,6 +10,7 @@ pub struct CopyrightUrl(HttpUrl);
 
 impl CopyrightUrl {
     /// Returns the serialization of this URL.
+    #[must_use]
     pub fn as_str(&self) -> &str {
         self.0.as_str()
     }

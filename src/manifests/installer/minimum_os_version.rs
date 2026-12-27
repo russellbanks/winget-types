@@ -45,7 +45,7 @@ impl MinimumOsVersion {
     /// ```
     #[must_use]
     #[inline]
-    pub const fn major(&self) -> u16 {
+    pub const fn major(self) -> u16 {
         self.0
     }
 
@@ -60,7 +60,7 @@ impl MinimumOsVersion {
     /// ```
     #[must_use]
     #[inline]
-    pub const fn minor(&self) -> u16 {
+    pub const fn minor(self) -> u16 {
         self.1
     }
 
@@ -75,7 +75,7 @@ impl MinimumOsVersion {
     /// ```
     #[must_use]
     #[inline]
-    pub const fn build(&self) -> u16 {
+    pub const fn build(self) -> u16 {
         self.2
     }
 
@@ -90,7 +90,7 @@ impl MinimumOsVersion {
     /// ```
     #[must_use]
     #[inline]
-    pub const fn revision(&self) -> u16 {
+    pub const fn revision(self) -> u16 {
         self.3
     }
 }
@@ -176,7 +176,7 @@ mod tests {
         assert_eq!(
             minimum_os_version.parse::<MinimumOsVersion>().unwrap(),
             expected
-        )
+        );
     }
 
     #[rstest]

@@ -35,7 +35,7 @@ pub struct ExpectedReturnCode {
 
 impl ExpectedReturnCode {
     /// Creates a new [`ExpectedReturnCode`] from an [`InstallerReturnCode`] and
-    /// [`ReturnResponse].
+    /// [`ReturnResponse`].
     ///
     /// # Examples
     ///

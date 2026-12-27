@@ -13,6 +13,7 @@ pub struct SilentSwitch(InstallerSwitch<512>);
 
 impl SilentSwitch {
     /// Returns an iterator over the arguments of this switch.
+    #[must_use]
     #[inline]
     pub fn iter(&self) -> Iter<'_> {
         self.0.iter()

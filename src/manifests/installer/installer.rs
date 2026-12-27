@@ -521,6 +521,7 @@ impl Installer {
 
     /// Returns the scope of this installer, or the scope at the root of `installer_manifest` if
     /// this installer doesn't set one.
+    #[must_use]
     pub fn scope(&self, installer_manifest: &InstallerManifest) -> Option<Scope> {
         self.scope.or(installer_manifest.scope)
     }
@@ -569,6 +570,7 @@ impl Installer {
     /// # Ok::<(), Box<dyn std::error::Error>>(())
     /// ```
     #[must_use]
+    #[expect(clippy::too_many_lines, reason = "Necessary to name every field")]
     pub fn merge_with(self, other: Self) -> Self {
         fn or<T: Default + PartialEq>(value: T, other: T) -> T {
             if value == T::default() { other } else { value }

@@ -266,7 +266,7 @@ mod tests {
     fn try_from_btree_set() {
         assert!(BoundedSet::<_, 2>::try_from(BTreeSet::from([1, 2])).is_ok());
         assert_eq!(
-            BoundedSet::<_, 2>::try_from(BTreeSet::from([1, 2, 3])).map_err(|err| err.max()),
+            BoundedSet::<_, 2>::try_from(BTreeSet::from([1, 2, 3])).map_err(TooManyItemsError::max),
             Err(2)
         );
     }

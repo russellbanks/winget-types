@@ -10,7 +10,7 @@ pub struct DscV3Resource {
 }
 
 impl DscV3Resource {
-    /// Creates a new [DscV3Resource] from a type.
+    /// Creates a new [`DscV3Resource`] from a type.
     #[must_use]
     pub const fn new(r#type: DscV3ResourceType) -> Self {
         Self { r#type }

@@ -349,7 +349,7 @@ mod tests {
     fn version_comparison_and_inequality(#[case] left: Version, #[case] right: Version) {
         assert!(left < right);
         assert!(right > left);
-        assert_ne!(left, right)
+        assert_ne!(left, right);
     }
 
     #[rstest]
@@ -467,7 +467,7 @@ mod tests {
         use alloc::string::ToString;
 
         // The string representation of the parsed version should be the same as the raw version
-        assert_eq!(Version::new(raw_version).to_string(), raw_version.trim())
+        assert_eq!(Version::new(raw_version).to_string(), raw_version.trim());
     }
 
     #[rstest]

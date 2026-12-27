@@ -210,7 +210,7 @@ mod tests {
             assert_eq!(
                 format!("1.2{char}3").parse::<PackageVersion>(),
                 Err(PackageVersionError::InvalidCharacter(char))
-            )
+            );
         }
     }
 

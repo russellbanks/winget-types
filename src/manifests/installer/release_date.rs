@@ -89,7 +89,7 @@ impl ReleaseDate {
     /// ```
     #[must_use]
     #[inline]
-    pub const fn year(&self) -> u16 {
+    pub const fn year(self) -> u16 {
         self.year
     }
 
@@ -104,7 +104,7 @@ impl ReleaseDate {
     /// ```
     #[must_use]
     #[inline]
-    pub const fn month(&self) -> u8 {
+    pub const fn month(self) -> u8 {
         self.month.get()
     }
 
@@ -119,7 +119,7 @@ impl ReleaseDate {
     /// ```
     #[must_use]
     #[inline]
-    pub const fn day(&self) -> u8 {
+    pub const fn day(self) -> u8 {
         self.day.get()
     }
 }
@@ -211,10 +211,13 @@ mod chrono_impls {
         type Error = ReleaseDateError;
 
         /// Converts a chrono date, which fails if its year is outside 0 to 9999.
+        #[expect(
+            clippy::cast_possible_truncation,
+            reason = "A chrono month is from 1 to 12 and a day from 1 to 31, so they fit in a `u8`"
+        )]
         fn try_from(date: NaiveDate) -> Result<Self, Self::Error> {
             let year = u16::try_from(date.year()).map_err(|_| ReleaseDateError::YearOutOfRange)?;
 
-            // A chrono month is from 1 to 12 and a day from 1 to 31, so they fit in a `u8`
             Self::new(year, date.month() as u8, date.day() as u8)
         }
     }
@@ -227,8 +230,11 @@ mod jiff_impls {
     use super::{ReleaseDate, ReleaseDateError};
 
     impl From<ReleaseDate> for Date {
+        #[expect(
+            clippy::cast_possible_wrap,
+            reason = "A year up to 9999 fits in an `i16`, and a month and day fit in an `i8`"
+        )]
         fn from(date: ReleaseDate) -> Self {
-            // A year up to 9999 fits in an `i16`, and a month and day fit in an `i8`
             Self::new(date.year as i16, date.month() as i8, date.day() as i8)
                 .expect("a ReleaseDate is a valid jiff date")
         }
@@ -238,10 +244,13 @@ mod jiff_impls {
         type Error = ReleaseDateError;
 
         /// Converts a jiff date, which fails if its year is negative.
+        #[expect(
+            clippy::cast_sign_loss,
+            reason = "A jiff month is from 1 to 12 and a day from 1 to 31, so they're never negative"
+        )]
         fn try_from(date: Date) -> Result<Self, Self::Error> {
             let year = u16::try_from(date.year()).map_err(|_| ReleaseDateError::YearOutOfRange)?;
 
-            // A jiff month is from 1 to 12 and a day from 1 to 31, so they're never negative
             Self::new(year, date.month() as u8, date.day() as u8)
         }
     }

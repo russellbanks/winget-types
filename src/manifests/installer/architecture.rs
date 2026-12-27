@@ -246,7 +246,7 @@ impl Architecture {
 
     /// Returns the architecture as it's written in a manifest, such as `x64`.
     #[must_use]
-    pub const fn as_str(&self) -> &'static str {
+    pub const fn as_str(self) -> &'static str {
         match self {
             Self::X86 => "x86",
             Self::X64 => "x64",

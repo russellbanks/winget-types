@@ -289,7 +289,7 @@ mod tests {
     fn try_from_vec_and_iter() {
         assert!(BoundedVec::<_, 2>::try_from(vec![1, 2]).is_ok());
         assert_eq!(
-            BoundedVec::<_, 2>::try_from(vec![1, 2, 3]).map_err(|err| err.max()),
+            BoundedVec::<_, 2>::try_from(vec![1, 2, 3]).map_err(TooManyItemsError::max),
             Err(2)
         );
         assert!(BoundedVec::<_, 2>::try_from_iter(0..2).is_ok());
