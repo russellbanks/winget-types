@@ -23,13 +23,13 @@ impl ReleaseNotes {
 
     /// Creates a new `ReleaseNotes` from any type that implements `AsRef<str>`.
     ///
-    /// Release notes greater than 10,000 characters will be truncated to the first line where the
-    /// total number of characters of that line and all previous lines are less than or equal to
-    /// 10,000 characters.
+    /// The whitespace around the release notes is trimmed. If they have more than 10,000
+    /// characters, only the lines that fit in full are kept. If the first line doesn't fit, it's
+    /// cut to 10,000 characters.
     ///
     /// # Errors
     ///
-    /// Returns an `Err` if the release notes are empty.
+    /// Returns an `Err` if the release notes are empty or only whitespace.
     pub fn new<T: AsRef<str>>(release_notes: T) -> Result<Self, ReleaseNotesError> {
         let result =
             truncate_with_lines::<{ Self::MAX_CHAR_LENGTH }>(release_notes.as_ref().trim());
@@ -90,6 +90,8 @@ impl TryFrom<String> for ReleaseNotes {
     }
 }
 
+/// Truncates `value` to the lines that fit in `N` characters, or to the first `N` characters if the
+/// first line doesn't fit.
 fn truncate_with_lines<const N: usize>(value: &str) -> Cow<'_, str> {
     if value.chars().count() <= N {
         return Cow::Borrowed(value);
@@ -99,25 +101,70 @@ fn truncate_with_lines<const N: usize>(value: &str) -> Cow<'_, str> {
     let mut current_size = 0;
 
     for (index, line) in value.lines().enumerate() {
-        let prospective_size = current_size + line.chars().count() + "\n".len();
-        if prospective_size > N {
+        if index != 0 {
+            current_size += "\n".len();
+        }
+        current_size += line.chars().count();
+        if current_size > N {
+            if index == 0 {
+                result.extend(line.chars().take(N));
+            }
             break;
         }
         if index != 0 {
             result.push('\n');
         }
         result.push_str(line);
-        current_size = prospective_size;
     }
+
+    // The cut can leave whitespace or blank lines at the end
+    result.truncate(result.trim_end().len());
 
     Cow::Owned(result)
 }
 
 #[cfg(test)]
 mod tests {
-    use alloc::string::String;
+    use alloc::{format, string::String};
 
-    use super::truncate_with_lines;
+    use rstest::rstest;
+
+    use super::{ReleaseNotes, ReleaseNotesError, truncate_with_lines};
+
+    const MAX: usize = ReleaseNotes::MAX_CHAR_LENGTH;
+
+    #[rstest]
+    #[case("")]
+    #[case(" \n ")]
+    fn empty(#[case] release_notes: &str) {
+        assert_eq!(ReleaseNotes::new(release_notes), Err(ReleaseNotesError));
+    }
+
+    #[test]
+    fn first_line_over_max_is_cut() {
+        let release_notes = ReleaseNotes::new("🦀".repeat(MAX + 1)).unwrap();
+
+        assert_eq!(release_notes.as_str(), "🦀".repeat(MAX));
+    }
+
+    #[test]
+    fn cut_line_has_no_trailing_whitespace() {
+        let line = "a".repeat(MAX - 1);
+        let release_notes = ReleaseNotes::new(format!("{line} b")).unwrap();
+
+        assert_eq!(release_notes.as_str(), line);
+    }
+
+    #[test]
+    fn lines_of_exactly_max_are_kept() {
+        let line = "a".repeat(MAX);
+        let release_notes = ReleaseNotes::new(format!("{line}\nb")).unwrap();
+        assert_eq!(release_notes.as_str(), line);
+
+        let lines = format!("a\n{}", "b".repeat(MAX - 2));
+        let release_notes = ReleaseNotes::new(format!("{lines}\nc")).unwrap();
+        assert_eq!(release_notes.as_str(), lines);
+    }
 
     #[test]
     fn test_truncate_to_lines() {
