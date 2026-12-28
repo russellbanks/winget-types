@@ -23,7 +23,7 @@ pub use icon::{Icon, IconFileType, IconResolution, IconTheme, Icons};
 pub use installation_notes::{InstallationNotes, InstallationNotesError};
 pub use license::{License, LicenseError};
 pub use manifest::{DefaultLocaleManifest, LocaleManifest};
-pub use moniker::Moniker;
+pub use moniker::{Moniker, MonikerError};
 pub use package_name::{PackageName, PackageNameError};
 pub use publisher::{Publisher, PublisherError};
 pub use release_notes::{ReleaseNotes, ReleaseNotesError};

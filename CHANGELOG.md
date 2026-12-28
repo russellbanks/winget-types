@@ -28,6 +28,8 @@ Entries marked **Breaking** may need changes in code that uses this crate.
   ([#74](https://github.com/russellbanks/winget-types/pull/74))
 - `NestedInstallerFile::new`, which makes a `NestedInstallerFile` from its relative file path.
 - `InstalledFile::new`, which makes an `InstalledFile` from its relative file path.
+- `Moniker::new` and `Moniker::MAX_CHAR_LENGTH`, as the other locale types have.
+  ([#93](https://github.com/russellbanks/winget-types/pull/93))
 - `LanguageTag::language`, `LanguageTag::script` and `LanguageTag::region`.
   ([#26](https://github.com/russellbanks/winget-types/pull/26))
 - `InstallerReturnCode::to_bits` and `InstallerReturnCode::from_bits` for the 32-bit DWORD that
@@ -184,6 +186,9 @@ Entries marked **Breaking** may need changes in code that uses this crate.
   `TryFromInstallerTypeError` in place of `()`, so the error has a message and works with `?`.
   `Zip` and `Pwa` are still the types that can't be converted.
   ([#90](https://github.com/russellbanks/winget-types/pull/90))
+- **Breaking:** a `Moniker` that's empty or too long fails with the new `MonikerError` in place of
+  `TagError`, whose message was about a tag.
+  ([#93](https://github.com/russellbanks/winget-types/pull/93))
 - **Breaking:** `MinimumOSVersion`, `MinimumOSVersionError` and `UnsupportedOSArchitecture` are
   renamed to `MinimumOsVersion`, `MinimumOsVersionError` and `UnsupportedOsArchitecture`, as
   Rust names treat an acronym as one word, like `Url` in `PackageUrl`. The manifest keys
