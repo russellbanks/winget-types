@@ -27,12 +27,12 @@ impl PortableCommandAlias {
     /// The maximum number of characters in a [`PortableCommandAlias`].
     pub const MAX_CHAR_LENGTH: usize = 40;
 
-    /// Creates a new `PortableCommandAlias` from any type that implements `AsRef<str>` and
-    /// `Into<CompactString>`.
+    /// Creates a new `PortableCommandAlias` from any type that implements `AsRef<str>`, trimming the
+    /// whitespace around it as WinGet does.
     ///
     /// # Errors
     ///
-    /// Returns an `Err` if the portable command alias is empty or more than 40 characters long.
+    /// Returns an `Err` if the trimmed alias is empty or more than 40 characters long.
     ///
     /// # Examples
     ///
@@ -47,9 +47,7 @@ impl PortableCommandAlias {
     /// # Ok(())
     /// # }
     /// ```
-    pub fn new<T: AsRef<str> + Into<CompactString>>(
-        command_alias: T,
-    ) -> Result<Self, PortableCommandAliasError> {
+    pub fn new<T: AsRef<str>>(command_alias: T) -> Result<Self, PortableCommandAliasError> {
         let alias = command_alias.as_ref().trim();
 
         if alias.is_empty() {
@@ -61,7 +59,7 @@ impl PortableCommandAlias {
             return Err(PortableCommandAliasError::TooLong(char_count));
         }
 
-        Ok(Self(command_alias.into()))
+        Ok(Self(alias.into()))
     }
 
     /// Creates a new `PortableCommandAlias` from any type that implements `Into<CompactString>`
@@ -69,7 +67,7 @@ impl PortableCommandAlias {
     ///
     /// # Safety
     ///
-    /// The command must not be empty or more than 40 characters long.
+    /// The alias must not be empty, have whitespace around it or be more than 40 characters long.
     #[must_use]
     #[inline]
     pub unsafe fn new_unchecked<T: Into<CompactString>>(alias: T) -> Self {
@@ -105,5 +103,43 @@ impl TryFrom<CompactString> for PortableCommandAlias {
     #[inline]
     fn try_from(value: CompactString) -> Result<Self, Self::Error> {
         Self::new(value)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use alloc::format;
+
+    use rstest::rstest;
+
+    use super::{PortableCommandAlias, PortableCommandAliasError};
+
+    #[rstest]
+    fn blank(#[values("", " ", "\t ")] alias: &str) {
+        assert_eq!(
+            PortableCommandAlias::new(alias),
+            Err(PortableCommandAliasError::Empty)
+        );
+    }
+
+    #[rstest]
+    fn trims_whitespace(#[values("ffmpeg", " ffmpeg", "ffmpeg ", "\tffmpeg  ")] alias: &str) {
+        assert_eq!(PortableCommandAlias::new(alias).unwrap().as_str(), "ffmpeg");
+    }
+
+    #[test]
+    fn counts_characters_once_trimmed() {
+        let alias = "é".repeat(PortableCommandAlias::MAX_CHAR_LENGTH);
+
+        assert_eq!(
+            PortableCommandAlias::new(format!(" {alias} "))
+                .unwrap()
+                .as_str(),
+            alias
+        );
+        assert_eq!(
+            PortableCommandAlias::new(format!(" {alias}é ")),
+            Err(PortableCommandAliasError::TooLong(41))
+        );
     }
 }

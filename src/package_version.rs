@@ -35,12 +35,14 @@ pub enum PackageVersionError {
 impl PackageVersion {
     const MAX_CHAR_LENGTH: usize = 128;
 
-    /// Creates a new `PackageVersion` from any type that implements `AsRef<str>`.
+    /// Creates a new `PackageVersion` from any type that implements `AsRef<str>`, trimming the
+    /// whitespace around it.
     ///
     /// # Errors
     ///
-    /// Returns an `Err` if the `PackageVersion` is empty, more than 128 characters long, or
-    /// contains a disallowed character (control or one of [`DISALLOWED_CHARACTERS`]).
+    /// Returns an `Err` if the `PackageVersion` is empty or only whitespace, more than 128
+    /// characters long, or contains a disallowed character (control or one of
+    /// [`DISALLOWED_CHARACTERS`]).
     ///
     /// # Examples
     ///
@@ -59,7 +61,8 @@ impl PackageVersion {
     pub fn new<T: AsRef<str>>(version: T) -> Result<Self, PackageVersionError> {
         let version = version.as_ref();
 
-        if version.is_empty() {
+        // `Version` trims whitespace, so nothing would be left of a version that's only whitespace
+        if version.trim().is_empty() {
             return Err(PackageVersionError::Empty);
         }
 
@@ -83,8 +86,8 @@ impl PackageVersion {
     ///
     /// # Safety
     ///
-    /// The package version must not be more than 128 characters long, or contain a disallowed
-    /// character (control, or one of [`DISALLOWED_CHARACTERS`]).
+    /// The package version must not be empty or only whitespace, be more than 128 characters long,
+    /// or contain a disallowed character (control, or one of [`DISALLOWED_CHARACTERS`]).
     #[inline]
     pub unsafe fn new_unchecked<T: AsRef<str>>(version: T) -> Self {
         Self(Version::new(version))
@@ -197,11 +200,21 @@ impl PartialEq<PackageVersion> for Version {
 mod tests {
     use alloc::format;
 
+    use rstest::rstest;
+
     use super::{DISALLOWED_CHARACTERS, PackageVersion, PackageVersionError};
 
     #[test]
     fn empty_package_version() {
         assert_eq!(PackageVersion::new(""), Err(PackageVersionError::Empty));
+    }
+
+    #[rstest]
+    fn blank_package_version(#[values(" ", "   ", "\u{3000}")] version: &str) {
+        assert_eq!(
+            PackageVersion::new(version),
+            Err(PackageVersionError::Empty)
+        );
     }
 
     #[test]
