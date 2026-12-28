@@ -378,6 +378,9 @@ Entries marked **Breaking** may need changes in code that uses this crate.
   ([#79](https://github.com/russellbanks/winget-types/pull/79))
 - The message of `ParseAuthenticationTypeError` names the authentication type. It said "Upgrade
   behavior did not match" before.
+- `Architecture::from_url` no longer panics in debug builds when the text before the file extension
+  is shorter than an architecture name, such as `a.exe` or `ax64.exe`.
+  ([#94](https://github.com/russellbanks/winget-types/pull/94))
 - `Markets::add` returns `Ok(false)` for a market that's already in a full `Markets`. It failed with
   `TooManyMarkets` before.
 - An optional field written as an empty string, such as `ReleaseNotes: ""` or `Silent: ""` under
