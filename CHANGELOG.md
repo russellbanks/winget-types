@@ -386,6 +386,10 @@ Entries marked **Breaking** may need changes in code that uses this crate.
 - An optional field written as an empty string, such as `ReleaseNotes: ""` or `Silent: ""` under
   `InstallerSwitches`, deserializes the same as leaving the field out, as WinGet reads every empty
   value as `null`. It failed with an error such as "Switch cannot be empty" before.
+- Release notes over 10,000 characters no longer fail with "release notes must not be empty" when
+  their first line has 10,000 characters or more. The first line is kept, and cut to 10,000
+  characters if it's longer.
+  ([#95](https://github.com/russellbanks/winget-types/pull/95))
 - A quoted installer return code, such as `"3010"` under `InstallerSuccessCodes`, deserializes as
   the number it holds, as WinGet reads it. It failed with "invalid type: string" before.
 - **Breaking:** a part of a `ManifestVersion` or `MinimumOsVersion` with a `+` sign or a leading
