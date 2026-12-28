@@ -12,8 +12,6 @@ pub struct MinimumOsVersion(u16, u16, u16, u16);
 #[derive(Error, Debug, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum MinimumOsVersionError {
-    #[error("minimum OS version must have a major part")]
-    NoVersionParts,
     #[error("minimum OS version parts must not have a sign")]
     Sign,
     #[error("minimum OS version parts must not have leading zeros")]
@@ -115,7 +113,8 @@ impl FromStr for MinimumOsVersion {
 
         let mut parts = s.splitn(Self::MAX_PARTS, Self::SEPARATOR);
 
-        let major = parse_part(parts.next().ok_or(MinimumOsVersionError::NoVersionParts)?)?;
+        // There's always a first part, which is empty if the string is
+        let major = parse_part(parts.next().unwrap_or_default())?;
         let minor = parts.next().map_or(Ok(0), parse_part)?;
         let build = parts.next().map_or(Ok(0), parse_part)?;
         let revision = parts.next().map_or(Ok(0), parse_part)?;
@@ -205,6 +204,7 @@ mod tests {
     #[case("10.0.x.0", "minimum OS version part must only have digits")]
     #[case("10.-1", "minimum OS version part must only have digits")]
     #[case("10..0", "minimum OS version part must not be empty")]
+    #[case("", "minimum OS version part must not be empty")]
     fn invalid_part_message(#[case] minimum_os_version: &str, #[case] expected: &str) {
         let error = minimum_os_version.parse::<MinimumOsVersion>().unwrap_err();
 
