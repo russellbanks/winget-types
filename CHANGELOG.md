@@ -376,9 +376,11 @@ Entries marked **Breaking** may need changes in code that uses this crate.
 - **Breaking:** `PackageVersion::new` fails with `Empty` for a version that's only whitespace. The
   whitespace is trimmed, so it returned an empty package version before, which couldn't be read back
   from a manifest.
+  ([#89](https://github.com/russellbanks/winget-types/pull/89))
 - `PortableCommandAlias` trims the whitespace around it, as WinGet does. The whitespace was kept but
   not counted before, so an alias could be written to a manifest with more than the 40 characters
   that the manifest schema allows.
+  ([#89](https://github.com/russellbanks/winget-types/pull/89))
 - A package identifier of exactly 128 characters, the most the manifest schema allows, no longer
   fails with `TooLong`. The length counted a delimiter after the last part.
 - A restricted capability such as `runFullTrust` in the `Capabilities` list no longer fails to
