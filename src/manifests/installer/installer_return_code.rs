@@ -19,11 +19,26 @@ pub type InstallerSuccessCode = InstallerReturnCode;
 /// ordering are by written value. Use [`to_bits`](Self::to_bits) to compare by the exit code
 /// WinGet would see.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
-pub enum InstallerReturnCode {
-    /// Installer Return Code that holds values greater than 0 (1..=[`u32::MAX`]).
+#[repr(transparent)]
+pub struct InstallerReturnCode(Repr);
+
+/// The value of an [`InstallerReturnCode`].
+///
+/// This is private, as a `Negative` could otherwise hold a positive value, which wouldn't be equal
+/// to the same value in a `Positive`.
+///
+/// ```compile_fail,E0599
+/// use core::num::NonZeroI32;
+/// use winget_types::installer::InstallerReturnCode;
+///
+/// let code = NonZeroI32::new(5).map(InstallerReturnCode::Negative);
+/// ```
+#[derive(Clone, Copy, Debug, Eq, PartialEq, Hash)]
+enum Repr {
+    /// A value greater than 0 (1..=[`u32::MAX`]).
     Positive(NonZeroU32),
 
-    /// Installer Return Code that holds values less than 0 ([`i32::MIN`]..=-1).
+    /// A value less than 0 ([`i32::MIN`]..=-1).
     Negative(NonZeroI32),
 }
 
@@ -40,7 +55,7 @@ impl InstallerReturnCode {
     /// assert_eq!(InstallerReturnCode::MIN.to_i32(), Some(i32::MIN));
     /// assert_eq!(InstallerReturnCode::MIN.to_i32(), Some(NonZeroI32::MIN.get()));
     /// ```
-    pub const MIN: Self = Self::Negative(NonZeroI32::MIN);
+    pub const MIN: Self = Self::from_non_zero_i32(NonZeroI32::MIN);
 
     /// The largest value that can be represented by an `InstallerReturnCode`, equal to
     /// [`u32::MAX`].
@@ -54,7 +69,20 @@ impl InstallerReturnCode {
     /// assert_eq!(InstallerReturnCode::MAX.to_u32(), Some(u32::MAX));
     /// assert_eq!(InstallerReturnCode::MAX.to_u32(), Some(NonZeroU32::MAX.get()));
     /// ```
-    pub const MAX: Self = Self::Positive(NonZeroU32::MAX);
+    pub const MAX: Self = Self::from_non_zero_u32(NonZeroU32::MAX);
+
+    const fn from_non_zero_u32(n: NonZeroU32) -> Self {
+        Self(Repr::Positive(n))
+    }
+
+    /// Every signed value is converted here, so that a `Negative` never holds a positive value.
+    const fn from_non_zero_i32(n: NonZeroI32) -> Self {
+        if n.is_positive() {
+            Self(Repr::Positive(n.unsigned_abs()))
+        } else {
+            Self(Repr::Negative(n))
+        }
+    }
 
     /// Creates a new `InstallerReturnCode` from any type that implements
     /// `TryInto<InstallerReturnCode>` if the given value is not zero.
@@ -83,16 +111,17 @@ impl InstallerReturnCode {
     /// # Examples
     ///
     /// ```
-    /// use core::num::NonZeroU32;
     /// use winget_types::installer::InstallerReturnCode;
     ///
     /// let return_code = InstallerReturnCode::from_u32(10);
-    /// assert_eq!(return_code, NonZeroU32::new(10).map(InstallerReturnCode::Positive));
+    /// assert_eq!(return_code.map(InstallerReturnCode::get), Some(10));
+    ///
+    /// assert!(InstallerReturnCode::from_u32(0).is_none());
     /// ```
     #[must_use]
     pub const fn from_u32(n: u32) -> Option<Self> {
         match NonZeroU32::new(n) {
-            Some(n) => Some(Self::Positive(n)),
+            Some(n) => Some(Self::from_non_zero_u32(n)),
             None => None,
         }
     }
@@ -102,22 +131,17 @@ impl InstallerReturnCode {
     /// # Examples
     ///
     /// ```
-    /// use core::num::NonZeroI32;
     /// use winget_types::installer::InstallerReturnCode;
     ///
     /// let return_code = InstallerReturnCode::from_i32(-10);
-    /// assert_eq!(return_code, NonZeroI32::new(-10).map(InstallerReturnCode::Negative));
+    /// assert_eq!(return_code.map(InstallerReturnCode::get), Some(-10));
+    ///
+    /// assert!(InstallerReturnCode::from_i32(0).is_none());
     /// ```
     #[must_use]
     pub const fn from_i32(n: i32) -> Option<Self> {
         match NonZeroI32::new(n) {
-            Some(n) => {
-                if n.is_positive() {
-                    Some(Self::Positive(n.unsigned_abs()))
-                } else {
-                    Some(Self::Negative(n))
-                }
-            }
+            Some(n) => Some(Self::from_non_zero_i32(n)),
             None => None,
         }
     }
@@ -131,7 +155,7 @@ impl InstallerReturnCode {
     #[must_use]
     #[inline]
     pub const unsafe fn from_u32_unchecked(n: u32) -> Self {
-        Self::Positive(unsafe { NonZeroU32::new_unchecked(n) })
+        Self::from_non_zero_u32(unsafe { NonZeroU32::new_unchecked(n) })
     }
 
     /// Creates an `InstallerReturnCode` without checking whether the value is non-zero.
@@ -143,12 +167,7 @@ impl InstallerReturnCode {
     #[must_use]
     #[inline]
     pub const unsafe fn from_i32_unchecked(n: i32) -> Self {
-        let non_zero = unsafe { NonZeroI32::new_unchecked(n) };
-        if non_zero.is_positive() {
-            Self::Positive(non_zero.unsigned_abs())
-        } else {
-            Self::Negative(non_zero)
-        }
+        Self::from_non_zero_i32(unsafe { NonZeroI32::new_unchecked(n) })
     }
 
     /// Returns the contained value as an `i64` as both a `u32` and `i32` fit into an `i64`.
@@ -169,9 +188,9 @@ impl InstallerReturnCode {
     #[must_use]
     #[inline]
     pub const fn get(self) -> i64 {
-        match self {
-            Self::Positive(n) => n.get() as i64,
-            Self::Negative(n) => n.get() as i64,
+        match self.0 {
+            Repr::Positive(n) => n.get() as i64,
+            Repr::Negative(n) => n.get() as i64,
         }
     }
 
@@ -194,9 +213,9 @@ impl InstallerReturnCode {
     /// ```
     #[must_use]
     pub const fn to_u32(self) -> Option<u32> {
-        match self {
-            Self::Positive(n) => Some(n.get()), // 1..=u32::MAX
-            Self::Negative(_) => None,          // Negative values can never convert into a u32
+        match self.0 {
+            Repr::Positive(n) => Some(n.get()), // 1..=u32::MAX
+            Repr::Negative(_) => None,          // Negative values can never convert into a u32
         }
     }
 
@@ -222,12 +241,12 @@ impl InstallerReturnCode {
     /// ```
     #[must_use]
     pub const fn to_i32(self) -> Option<i32> {
-        match self {
+        match self.0 {
             // 1..=i32::MAX
-            Self::Positive(n) if n.get() <= i32::MAX.unsigned_abs() => Some(n.get().cast_signed()),
-            Self::Positive(_) => None,
+            Repr::Positive(n) if n.get() <= i32::MAX.unsigned_abs() => Some(n.get().cast_signed()),
+            Repr::Positive(_) => None,
             // i32::MIN..=-1
-            Self::Negative(n) => Some(n.get()),
+            Repr::Negative(n) => Some(n.get()),
         }
     }
 
@@ -252,9 +271,9 @@ impl InstallerReturnCode {
     #[must_use]
     #[inline]
     pub const fn to_bits(self) -> u32 {
-        match self {
-            Self::Positive(n) => n.get(),
-            Self::Negative(n) => n.get().cast_unsigned(),
+        match self.0 {
+            Repr::Positive(n) => n.get(),
+            Repr::Negative(n) => n.get().cast_unsigned(),
         }
     }
 
@@ -303,7 +322,7 @@ impl InstallerReturnCode {
     #[must_use]
     #[inline]
     pub const fn is_positive(self) -> bool {
-        matches!(self, Self::Positive(_))
+        matches!(self.0, Repr::Positive(_))
     }
 
     /// Returns `true` if the return code is negative.
@@ -324,7 +343,7 @@ impl InstallerReturnCode {
     #[must_use]
     #[inline]
     pub const fn is_negative(self) -> bool {
-        matches!(self, Self::Negative(_))
+        matches!(self.0, Repr::Negative(_))
     }
 
     /// Returns a number representing sign of `self`.
@@ -346,18 +365,18 @@ impl InstallerReturnCode {
     #[must_use]
     #[inline]
     pub const fn signum(self) -> i8 {
-        match self {
-            Self::Positive(_) => 1,
-            Self::Negative(_) => -1,
+        match self.0 {
+            Repr::Positive(_) => 1,
+            Repr::Negative(_) => -1,
         }
     }
 }
 
 impl fmt::Display for InstallerReturnCode {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Positive(n) => n.fmt(f),
-            Self::Negative(n) => n.fmt(f),
+        match self.0 {
+            Repr::Positive(n) => n.fmt(f),
+            Repr::Negative(n) => n.fmt(f),
         }
     }
 }
@@ -367,8 +386,8 @@ impl FromStr for InstallerReturnCode {
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
         NonZeroU32::from_str(s)
-            .map(Self::Positive)
-            .or_else(|_| NonZeroI32::from_str(s).map(Self::Negative))
+            .map(Self::from_non_zero_u32)
+            .or_else(|_| NonZeroI32::from_str(s).map(Self::from_non_zero_i32))
     }
 }
 
@@ -399,11 +418,11 @@ impl TryFrom<i64> for InstallerReturnCode {
         if value.is_negative() {
             i32::try_from(value)
                 .and_then(NonZeroI32::try_from)
-                .map(Self::Negative)
+                .map(Self::from_non_zero_i32)
         } else {
             u32::try_from(value)
                 .and_then(NonZeroU32::try_from)
-                .map(Self::Positive)
+                .map(Self::from_non_zero_u32)
         }
     }
 }
@@ -414,7 +433,7 @@ impl TryFrom<u64> for InstallerReturnCode {
     fn try_from(value: u64) -> Result<Self, Self::Error> {
         u32::try_from(value)
             .and_then(NonZeroU32::try_from)
-            .map(Self::Positive)
+            .map(Self::from_non_zero_u32)
     }
 }
 
@@ -424,16 +443,14 @@ macro_rules! impl_return_code_from_unsigned_int {
             type Error = TryFromIntError;
 
             fn try_from(value: $unsigned) -> Result<Self, Self::Error> {
-                NonZero::<$unsigned>::try_from(value)
-                    .map(NonZeroU32::from)
-                    .map(Self::Positive)
+                NonZero::<$unsigned>::try_from(value).map(Self::from)
             }
         }
 
         impl From<NonZero<$unsigned>> for InstallerReturnCode {
             #[inline]
             fn from(value: NonZero<$unsigned>) -> Self {
-                Self::Positive(NonZeroU32::from(value))
+                Self::from_non_zero_u32(NonZeroU32::from(value))
             }
         }
     )*};
@@ -442,32 +459,25 @@ macro_rules! impl_return_code_from_unsigned_int {
 impl_return_code_from_unsigned_int!(u8, u16, u32);
 
 macro_rules! impl_return_code_from_signed_int {
-    ($($signed:ty => $unsigned:ty),+) => {$(
+    ($($signed:ty), +) => {$(
         impl TryFrom<$signed> for InstallerReturnCode {
             type Error = TryFromIntError;
 
             fn try_from(value: $signed) -> Result<Self, Self::Error> {
-                if value.is_positive() {
-                    NonZero::<$unsigned>::try_from(value.unsigned_abs()).map(NonZeroU32::from).map(Self::Positive)
-                } else {
-                    NonZero::<$signed>::try_from(value).map(NonZeroI32::from).map(Self::Negative)
-                }
+                NonZero::<$signed>::try_from(value).map(Self::from)
             }
         }
 
         impl From<NonZero<$signed>> for InstallerReturnCode {
+            #[inline]
             fn from(value: NonZero<$signed>) -> Self {
-                if value.is_positive() {
-                    Self::Positive(NonZeroU32::from(value.unsigned_abs()))
-                } else {
-                    Self::Negative(NonZeroI32::from(value))
-                }
+                Self::from_non_zero_i32(NonZeroI32::from(value))
             }
         }
     )*};
 }
 
-impl_return_code_from_signed_int!(i8 => u8, i16 => u16, i32 => u32);
+impl_return_code_from_signed_int!(i8, i16, i32);
 
 #[cfg(feature = "serde")]
 impl serde::Serialize for InstallerReturnCode {
@@ -475,9 +485,9 @@ impl serde::Serialize for InstallerReturnCode {
     where
         S: serde::Serializer,
     {
-        match self {
-            Self::Positive(n) => serializer.serialize_u32(n.get()),
-            Self::Negative(n) => serializer.serialize_i32(n.get()),
+        match self.0 {
+            Repr::Positive(n) => serializer.serialize_u32(n.get()),
+            Repr::Negative(n) => serializer.serialize_i32(n.get()),
         }
     }
 }
@@ -548,9 +558,9 @@ impl<'de> serde::Deserialize<'de> for InstallerReturnCode {
 mod tests {
     #[cfg(feature = "serde")]
     use alloc::string::ToString;
-    use core::num::IntErrorKind;
     #[cfg(feature = "serde")]
     use core::num::NonZeroU32;
+    use core::num::{IntErrorKind, NonZeroI8, NonZeroI16, NonZeroI32};
 
     #[cfg(feature = "serde")]
     use indoc::indoc;
@@ -656,6 +666,21 @@ mod tests {
             InstallerReturnCode::try_from(value).unwrap().to_i32(),
             expected
         );
+    }
+
+    #[rstest]
+    #[case(InstallerReturnCode::from_i32(5))]
+    #[case(InstallerReturnCode::new(5_i8))]
+    #[case(InstallerReturnCode::new(5_i16))]
+    #[case(InstallerReturnCode::new(5_i32))]
+    #[case(InstallerReturnCode::new(5_i64))]
+    #[case(NonZeroI8::new(5).map(InstallerReturnCode::from))]
+    #[case(NonZeroI16::new(5).map(InstallerReturnCode::from))]
+    #[case(NonZeroI32::new(5).map(InstallerReturnCode::from))]
+    #[case("5".parse().ok())]
+    fn positive_signed_value_equals_unsigned(#[case] return_code: Option<InstallerReturnCode>) {
+        assert_eq!(return_code, InstallerReturnCode::from_u32(5));
+        assert!(return_code.is_some_and(InstallerReturnCode::is_positive));
     }
 
     #[test]

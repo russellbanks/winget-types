@@ -158,8 +158,13 @@ Entries marked **Breaking** may need changes in code that uses this crate.
 - **Breaking:** the enums and error types are `#[non_exhaustive]`, so a later release can add a
   value, such as a capability or an installer type, or an error variant without breaking code
   that uses this crate. A `match` on one of them needs a `_` arm, and the error structs, such as
-  `ParseScopeError`, can't be built outside this crate. `InstallerReturnCode`, which is either
-  positive or negative, and `Markets`, which are either allowed or excluded, stay exhaustive.
+  `ParseScopeError`, can't be built outside this crate. `Markets`, which are either allowed or
+  excluded, stay exhaustive.
+- **Breaking:** `InstallerReturnCode` is a struct in place of an enum, so its `Positive` and
+  `Negative` variants are removed. A `Negative` could be built with a positive number, which wasn't
+  equal to the same number in a `Positive`. Make one with `new`, `from_u32`, `from_i32` or from a
+  `NonZero` integer, and read it with `get`, `to_u32`, `to_i32`, `is_positive` or `is_negative`.
+  ([#88](https://github.com/russellbanks/winget-types/pull/88))
 - **Breaking:** the `Manifest` trait is sealed, so a later release can add a method or a constant to
   it without breaking code that uses this crate. It can still be used as a bound, such as
   `M: Manifest`, but it can't be implemented for a type outside this crate.
