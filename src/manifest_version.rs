@@ -12,8 +12,6 @@ pub struct ManifestVersion(u16, u16, u16);
 #[derive(Error, Debug, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum ManifestVersionError {
-    #[error("manifest version must have a major part")]
-    NoMajorVersion,
     #[error("manifest version must have a minor part")]
     NoMinorVersion,
     #[error("manifest version must have a patch part")]
@@ -117,7 +115,8 @@ impl FromStr for ManifestVersion {
 
         let mut parts = s.splitn(Self::PARTS_COUNT as usize, Self::SEPARATOR);
 
-        let major = parse_part(parts.next().ok_or(ManifestVersionError::NoMajorVersion)?)?;
+        // There's always a first part, which is empty if the string is
+        let major = parse_part(parts.next().unwrap_or_default())?;
         let minor = parse_part(parts.next().ok_or(ManifestVersionError::NoMinorVersion)?)?;
         let patch = parse_part(parts.next().ok_or(ManifestVersionError::NoPatchVersion)?)?;
 
@@ -184,10 +183,21 @@ mod tests {
     }
 
     #[rstest]
+    #[case("1", ManifestVersionError::NoMinorVersion)]
+    #[case("1.28", ManifestVersionError::NoPatchVersion)]
+    fn missing_manifest_version_part(
+        #[case] manifest_version: &str,
+        #[case] expected: ManifestVersionError,
+    ) {
+        assert_eq!(manifest_version.parse::<ManifestVersion>(), Err(expected));
+    }
+
+    #[rstest]
     #[case("1.65536.0", "manifest version part must not be greater than 65535")]
     #[case("1.x.0", "manifest version part must only have digits")]
     #[case("1.-1.0", "manifest version part must only have digits")]
     #[case("1..0", "manifest version part must not be empty")]
+    #[case("", "manifest version part must not be empty")]
     fn invalid_part_message(#[case] manifest_version: &str, #[case] expected: &str) {
         use alloc::string::ToString;
 

@@ -344,6 +344,9 @@ Entries marked **Breaking** may need changes in code that uses this crate.
 - **Breaking:** `TryFrom<CompactString>` for `ManifestVersion`, `MinimumOsVersion`,
   `Sha256String` and `Market`. `FromStr` accepts the same input.
   ([#24](https://github.com/russellbanks/winget-types/pull/24))
+- **Breaking:** `ManifestVersionError::NoMajorVersion` and `MinimumOsVersionError::NoVersionParts`,
+  which were never returned. An empty version still fails with `InvalidPart`.
+  ([#91](https://github.com/russellbanks/winget-types/pull/91))
 - **Breaking:** `DecodedUrl`, in favor of `HttpUrl`.
   ([#68](https://github.com/russellbanks/winget-types/pull/68))
 - **Breaking:** `CopyrightUrl`, `LicenseUrl`, `PackageUrl`, `PublisherSupportUrl`, `PublisherUrl` and
