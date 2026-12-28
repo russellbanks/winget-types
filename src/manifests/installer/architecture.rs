@@ -119,9 +119,8 @@ impl Architecture {
             for (arch_name, arch) in ARCHITECTURES {
                 if url
                     .rfind(extension)
-                    .map(|index| index - 1)
-                    .filter(|&index| url_bytes.get(index) == Some(&b'.'))
-                    .is_some_and(|end| url.get(end - arch_name.len()..end) == Some(arch_name))
+                    .and_then(|index| url[..index].strip_suffix('.'))
+                    .is_some_and(|name| name.ends_with(arch_name))
                 {
                     return Some(arch);
                 }
@@ -403,6 +402,20 @@ mod tests {
             Architecture::from_url("https://www.example.com/file.exe"),
             None
         );
+    }
+
+    #[rstest]
+    #[case("", None)]
+    #[case("exe", None)]
+    #[case(".exe", None)]
+    #[case("a.exe", None)]
+    #[case("ax64.exe", Some(Architecture::X64))]
+    #[case("a386.exe", Some(Architecture::X86))]
+    fn shorter_than_an_architecture_name(
+        #[case] url: &str,
+        #[case] expected: Option<Architecture>,
+    ) {
+        assert_eq!(Architecture::from_url(url), expected);
     }
 
     #[test]
