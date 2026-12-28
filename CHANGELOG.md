@@ -129,6 +129,11 @@ Entries marked **Breaking** may need changes in code that uses this crate.
   - The names of a `PowerShellModule` and a `PowerShellResource` and the type of a `DscV3Resource`
     are a `PowerShellModuleName`, a `PowerShellResourceName` and a `DscV3ResourceType`, which their
     `new` functions take.
+- **Breaking:** a `LanguageTag` is checked against the manifest schema, which only allows letters and
+  hyphens and at most 20 characters, so a tag such as `es-419` fails to parse or deserialize with the
+  new `LanguageTagError`. `LanguageTag::new` returns a `Result` and is no longer a `const fn`, and
+  `FromStr` returns a `LanguageTagError` in place of an `icu_locale::ParseError`.
+  ([#92](https://github.com/russellbanks/winget-types/pull/92))
 - **Breaking:** a manifest whose `ManifestType` is the type of another manifest fails to deserialize,
   as the manifest schema gives each manifest a fixed type. Any type was accepted before, so a default
   locale manifest could be read as a `LocaleManifest`, which dropped its moniker. The `manifest_type`
