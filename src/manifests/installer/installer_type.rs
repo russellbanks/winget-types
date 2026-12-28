@@ -55,8 +55,14 @@ impl AsRef<str> for InstallerType {
     }
 }
 
+/// The error returned when an [`InstallerType`] isn't a valid [`NestedInstallerType`].
+#[derive(Error, Debug, Eq, PartialEq)]
+#[error("nested installer type must not be `zip` or `pwa`")]
+#[non_exhaustive]
+pub struct TryFromInstallerTypeError;
+
 impl TryFrom<InstallerType> for NestedInstallerType {
-    type Error = ();
+    type Error = TryFromInstallerTypeError;
 
     fn try_from(value: InstallerType) -> Result<Self, Self::Error> {
         match value {
@@ -70,7 +76,7 @@ impl TryFrom<InstallerType> for NestedInstallerType {
             InstallerType::Burn => Ok(Self::Burn),
             InstallerType::Portable => Ok(Self::Portable),
             InstallerType::Font => Ok(Self::Font),
-            InstallerType::Zip | InstallerType::Pwa => Err(()),
+            InstallerType::Zip | InstallerType::Pwa => Err(TryFromInstallerTypeError),
         }
     }
 }
@@ -106,5 +112,27 @@ impl FromStr for InstallerType {
             "font" => Ok(Self::Font),
             _ => Err(ParseInstallerTypeError),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use alloc::string::ToString;
+
+    use rstest::rstest;
+
+    use super::{InstallerType, NestedInstallerType, TryFromInstallerTypeError};
+
+    #[rstest]
+    fn not_a_nested_installer_type(
+        #[values(InstallerType::Zip, InstallerType::Pwa)] installer_type: InstallerType,
+    ) {
+        let error = NestedInstallerType::try_from(installer_type).unwrap_err();
+
+        assert_eq!(error, TryFromInstallerTypeError);
+        assert_eq!(
+            error.to_string(),
+            "nested installer type must not be `zip` or `pwa`"
+        );
     }
 }
