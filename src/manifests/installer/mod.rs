@@ -62,7 +62,7 @@ pub use installation_metadata::{
 };
 pub use installer::{Installer, Installers};
 pub use installer_return_code::{InstallerReturnCode, InstallerSuccessCode};
-pub use installer_type::{InstallerType, ParseInstallerTypeError};
+pub use installer_type::{InstallerType, ParseInstallerTypeError, TryFromInstallerTypeError};
 pub use manifest::InstallerManifest;
 pub use market::{Market, MarketError, MarketSet, Markets, MarketsError};
 pub use minimum_os_version::{MinimumOsVersion, MinimumOsVersionError};

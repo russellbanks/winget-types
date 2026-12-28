@@ -175,6 +175,10 @@ Entries marked **Breaking** may need changes in code that uses this crate.
   `ScopeParseError` and `UpgradeBehaviorParseError` are renamed to `ParseAuthenticationTypeError`,
   `ParseInstallerTypeError`, `ParsePlatformError`, `ParseScopeError` and
   `ParseUpgradeBehaviorError`, and `CapabilityError` to `ParseCapabilityError`.
+- **Breaking:** converting an `InstallerType` to a `NestedInstallerType` fails with the new
+  `TryFromInstallerTypeError` in place of `()`, so the error has a message and works with `?`.
+  `Zip` and `Pwa` are still the types that can't be converted.
+  ([#90](https://github.com/russellbanks/winget-types/pull/90))
 - **Breaking:** `MinimumOSVersion`, `MinimumOSVersionError` and `UnsupportedOSArchitecture` are
   renamed to `MinimumOsVersion`, `MinimumOsVersionError` and `UnsupportedOsArchitecture`, as
   Rust names treat an acronym as one word, like `Url` in `PackageUrl`. The manifest keys
