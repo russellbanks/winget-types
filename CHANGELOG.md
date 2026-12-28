@@ -423,7 +423,8 @@ Entries marked **Breaking** may need changes in code that uses this crate.
   ([#52](https://github.com/russellbanks/winget-types/pull/52))
 - Fields that the WinGet schemas allow to be `null` accept `null`, rather than failing with
   "invalid type: unit value".
-  ([#35](https://github.com/russellbanks/winget-types/pull/35))
+  ([#35](https://github.com/russellbanks/winget-types/pull/35),
+  [#96](https://github.com/russellbanks/winget-types/pull/96))
 - An `Authentication` without `MicrosoftEntraIdAuthenticationInfo` deserializes, as the schema
   doesn't require it.
   ([#35](https://github.com/russellbanks/winget-types/pull/35))
