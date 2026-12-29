@@ -16,7 +16,7 @@ pub struct Protocol(CompactString);
 pub type Protocols = BoundedSet<Protocol, 64>;
 
 /// The error returned when a value isn't a valid [`Protocol`].
-#[derive(Debug, Error, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Error, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum ProtocolError {
     #[error("protocol must not be empty")]

@@ -9,7 +9,7 @@ use crate::utils::{parse_version_part, part_error_reason};
 pub struct MinimumOsVersion(u16, u16, u16, u16);
 
 /// The error returned when a value isn't a valid [`MinimumOsVersion`].
-#[derive(Error, Debug, Eq, PartialEq)]
+#[derive(Error, Clone, Debug, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum MinimumOsVersionError {
     #[error("minimum OS version parts must not have a sign")]

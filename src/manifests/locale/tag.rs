@@ -16,7 +16,7 @@ pub struct Tag(CompactString);
 pub type Tags = BoundedSet<Tag, 16>;
 
 /// The error returned when a value isn't a valid [`Tag`].
-#[derive(Debug, Error, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Error, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum TagError {
     #[error("tag must not be empty")]

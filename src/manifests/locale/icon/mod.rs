@@ -12,7 +12,7 @@ use crate::{BoundedVec, Sha256String, url::HttpUrl};
 pub type Icons = BoundedVec<Icon, 1024>;
 
 /// An icon for the package.
-#[derive(Ord, PartialOrd, Eq, PartialEq)]
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "PascalCase"))]
 pub struct Icon {

@@ -15,7 +15,7 @@ use crate::Version;
 pub struct DisplayVersion(Version);
 
 /// The error returned when a value isn't a valid [`DisplayVersion`].
-#[derive(Debug, Error, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Error, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum DisplayVersionError {
     #[error("display version must not be empty")]

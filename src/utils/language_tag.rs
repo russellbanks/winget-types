@@ -31,7 +31,7 @@ use thiserror::Error;
 pub struct LanguageTag(LanguageIdentifier);
 
 /// The error returned when a value isn't a valid [`LanguageTag`].
-#[derive(Debug, Error, PartialEq)]
+#[derive(Clone, Copy, Debug, Error, PartialEq)]
 #[non_exhaustive]
 pub enum LanguageTagError {
     #[error("language tag must only have letters and hyphens but contains {_0:?}")]

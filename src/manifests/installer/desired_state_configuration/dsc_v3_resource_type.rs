@@ -13,7 +13,7 @@ use thiserror::Error;
 pub struct DscV3ResourceType(CompactString);
 
 /// The error returned when a value isn't a valid [`DscV3ResourceType`].
-#[derive(Debug, Error, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Error, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum DscV3ResourceTypeError {
     #[error("DSC v3 resource type must not be empty")]

@@ -18,7 +18,7 @@ use super::{DISALLOWED_CHARACTERS, version::Version};
 pub struct PackageVersion(Version);
 
 /// The error returned when a value isn't a valid [`PackageVersion`].
-#[derive(Error, Debug, Eq, PartialEq)]
+#[derive(Error, Clone, Copy, Debug, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum PackageVersionError {
     #[error("package version contains invalid character {_0:?}")]

@@ -16,7 +16,7 @@ pub enum Markets {
 }
 
 /// The error returned when a value isn't a valid [`Markets`].
-#[derive(Error, Debug, Eq, PartialEq)]
+#[derive(Error, Clone, Copy, Debug, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum MarketsError {
     #[error("markets must not have more than {} markets", Markets::MAX_ITEMS)]

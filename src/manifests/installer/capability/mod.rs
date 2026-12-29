@@ -151,7 +151,7 @@ impl fmt::Display for Capability {
 
 /// The error returned when a value isn't a valid [`Capability`] or
 /// [`RestrictedCapability`].
-#[derive(Debug, Error, Eq, PartialEq)]
+#[derive(Clone, Debug, Error, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum ParseCapabilityError {
     #[error("capability must not be empty")]

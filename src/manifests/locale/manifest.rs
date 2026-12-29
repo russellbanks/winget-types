@@ -11,6 +11,7 @@ use crate::{
 ///
 /// It has the metadata every package needs, such as its publisher, name, license and short
 /// description.
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "PascalCase"))]
 pub struct DefaultLocaleManifest {
@@ -438,6 +439,7 @@ impl Manifest for DefaultLocaleManifest {
 /// The manifest for a locale of a package version other than its default locale.
 ///
 /// A value that it doesn't set falls back to the value in the [`DefaultLocaleManifest`].
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
 #[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
 #[cfg_attr(feature = "serde", serde(rename_all = "PascalCase"))]
 pub struct LocaleManifest {

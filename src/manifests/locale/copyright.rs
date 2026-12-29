@@ -11,7 +11,7 @@ use thiserror::Error;
 pub struct Copyright(CompactString);
 
 /// The error returned when a value isn't a valid [`Copyright`].
-#[derive(Debug, Error, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Error, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum CopyrightError {
     #[error(

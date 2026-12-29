@@ -110,7 +110,7 @@ impl fmt::Display for Scope {
 }
 
 /// The error returned when a value isn't a valid [`Scope`].
-#[derive(Error, Debug, Eq, PartialEq)]
+#[derive(Error, Clone, Copy, Debug, Eq, PartialEq)]
 #[error("scope must be `{USER}` or `{MACHINE}`")]
 #[non_exhaustive]
 pub struct ParseScopeError;

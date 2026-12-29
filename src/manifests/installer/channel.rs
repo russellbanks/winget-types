@@ -11,7 +11,7 @@ use thiserror::Error;
 pub struct Channel(CompactString);
 
 /// The error returned when a value isn't a valid [`Channel`].
-#[derive(Debug, Error, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Error, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum ChannelError {
     #[error("channel must not be empty")]
