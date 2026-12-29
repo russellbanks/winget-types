@@ -459,6 +459,9 @@ Entries marked **Breaking** may need changes in code that uses this crate.
 - `InstallerManifest::optimize` keeps inherited root values when the installers differ, and leaves
   a manifest without installers unchanged.
   ([#21](https://github.com/russellbanks/winget-types/pull/21))
+- `Sha256String::hash_from_reader` retries a read that's interrupted, as `std::io::copy` does. It
+  returned the `Interrupted` error before.
+  ([#102](https://github.com/russellbanks/winget-types/pull/102))
 - `Version` hashes `latest` and `unknown` without their case, so `Hash` agrees with equality.
   ([#43](https://github.com/russellbanks/winget-types/pull/43))
 

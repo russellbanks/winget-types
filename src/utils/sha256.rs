@@ -119,11 +119,11 @@ impl Sha256String {
 
     /// Creates a `Sha256String` by hashing data from a reader.
     ///
-    /// This will repeatedly read the data into a buffer of length 4096.
+    /// The data is read in chunks, so it isn't all held in memory at once.
     ///
     /// # Errors
     ///
-    /// Returns the propagated `Err` from [`io::read`].
+    /// Returns any `Err` from [`io::read`], other than [`Interrupted`], which is retried.
     ///
     /// # Examples
     ///
@@ -131,6 +131,7 @@ impl Sha256String {
     ///
     /// [`File`]: std::fs::File
     /// [`io::read`]: std::io::Read::read
+    /// [`Interrupted`]: std::io::ErrorKind::Interrupted
     ///
     /// ```no_run
     /// use std::io;
@@ -149,20 +150,13 @@ impl Sha256String {
     /// ```
     #[cfg(feature = "std")]
     pub fn hash_from_reader<R: std::io::Read>(mut reader: R) -> std::io::Result<Self> {
-        use sha2::{Digest, Sha256};
+        use digest_io::IoWrapper;
+        use sha2::Digest;
 
-        let mut hasher = Sha256::new();
-        let mut buffer = [0; 1 << 12];
+        let mut hasher = IoWrapper(Sha256::new());
+        std::io::copy(&mut reader, &mut hasher)?;
 
-        loop {
-            let count = reader.read(&mut buffer)?;
-            if count == 0 {
-                break;
-            }
-            hasher.update(&buffer[..count]);
-        }
-
-        Ok(Self::from_digest(&hasher.finalize()))
+        Ok(Self::from_digest(&hasher.0.finalize()))
     }
 
     /// Returns the 32 bytes of the hash.
@@ -391,6 +385,32 @@ mod tests {
 
         assert_eq!(
             Sha256String::from_digest(&Sha256::digest("abc")),
+            VALID.parse::<Sha256String>().unwrap()
+        );
+    }
+
+    #[cfg(feature = "std")]
+    #[test]
+    fn hash_from_reader_retries_an_interrupted_read() {
+        use std::io::{ErrorKind, Read, Result};
+
+        /// Fails the first read as interrupted, then has nothing to read.
+        struct InterruptOnce(bool);
+
+        impl Read for InterruptOnce {
+            fn read(&mut self, _buffer: &mut [u8]) -> Result<usize> {
+                if core::mem::replace(&mut self.0, true) {
+                    Ok(0)
+                } else {
+                    Err(ErrorKind::Interrupted.into())
+                }
+            }
+        }
+
+        let reader = (&b"a"[..]).chain(InterruptOnce(false)).chain(&b"bc"[..]);
+
+        assert_eq!(
+            Sha256String::hash_from_reader(reader).unwrap(),
             VALID.parse::<Sha256String>().unwrap()
         );
     }
