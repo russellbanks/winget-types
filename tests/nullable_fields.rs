@@ -105,7 +105,8 @@ fn null_installer_field(
         "DownloadCommandProhibited",
         "RepairBehavior",
         "ArchiveBinariesDependOnPath",
-        "Authentication"
+        "Authentication",
+        "DesiredStateConfiguration"
     )]
     field: &str,
 ) {
@@ -227,6 +228,14 @@ fn null_signature_sha256() {
 #[case(
     "  AppsAndFeaturesEntries:\n  - DisplayName: App\n    InstallerType: ~\n",
     "  AppsAndFeaturesEntries:\n  - DisplayName: App\n"
+)]
+#[case(
+    "  DesiredStateConfiguration:\n    PowerShell: ~\n",
+    "  DesiredStateConfiguration: {}\n"
+)]
+#[case(
+    "  DesiredStateConfiguration:\n    DSCv3: ~\n",
+    "  DesiredStateConfiguration: {}\n"
 )]
 #[case("  InstallerSwitches:\n    Silent: ~\n", "  InstallerSwitches: {}\n")]
 #[case(

@@ -24,7 +24,8 @@ pub struct DesiredStateConfiguration {
         serde(
             rename = "PowerShell",
             skip_serializing_if = "PowerShellModules::is_empty",
-            default
+            default,
+            deserialize_with = "crate::utils::deserialize_null_as_default"
         )
     )]
     pub powershell_modules: PowerShellModules,
@@ -32,7 +33,12 @@ pub struct DesiredStateConfiguration {
     /// DSC resources contained in the package using the DSC v3 specification.
     #[cfg_attr(
         feature = "serde",
-        serde(rename = "DSCv3", skip_serializing_if = "DscV3::is_empty", default)
+        serde(
+            rename = "DSCv3",
+            skip_serializing_if = "DscV3::is_empty",
+            default,
+            deserialize_with = "crate::utils::deserialize_null_as_default"
+        )
     )]
     pub dsc_v3: DscV3,
 }
