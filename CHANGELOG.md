@@ -327,8 +327,8 @@ Entries marked **Breaking** may need changes in code that uses this crate.
   dependency replaces all the root dependencies, while each switch, each return code list and each
   installation metadata value is inherited on its own.
   ([#34](https://github.com/russellbanks/winget-types/pull/34))
-- `Architecture::from_url` finds architectures in URL query parameters, such as `arch=x64`, and
-  recognizes `winarm64` as ARM64.
+- `Architecture::from_url` finds architectures in URL query parameters, such as `arch=x64`, and next
+  to a `+` or a percent-escape, such as `%20x64%20`. It also recognizes `winarm64` as ARM64.
 - `Version` stores only its string, so it's 24 bytes instead of 224 and a version of up to 24 bytes
   doesn't allocate. Parsing is about 13 times faster and cloning about 60 times faster, while
   comparing two versions is slower, since both are parsed again.
