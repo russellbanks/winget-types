@@ -376,7 +376,7 @@ pub struct Installer {
     #[cfg_attr(
         feature = "serde",
         serde(
-            skip_serializing_if = "AppsAndFeaturesEntries::is_empty",
+            skip_serializing_if = "super::apps_and_features_entries::all_empty",
             default,
             deserialize_with = "crate::utils::deserialize_null_as_default"
         )
