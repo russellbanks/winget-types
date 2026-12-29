@@ -6,7 +6,10 @@
 #![cfg(feature = "serde")]
 
 use rstest::rstest;
-use winget_types::{DefaultLocaleManifest, InstallerManifest, LocaleManifest};
+use winget_types::{
+    DefaultLocaleManifest, InstallerManifest, LengthError, LocaleManifest,
+    installer::authentication::{AuthenticationScope, Resource},
+};
 
 const HASH: &str = "DC0B8107F389781CE874597D4AD6470BEDD554C7F29A484C776A391591C374BD";
 
@@ -71,6 +74,18 @@ fn dsc_v3_type(count: usize) -> String {
 #[case::installed_file_display_name(
     "InstallationMetadata: {Files: [{RelativeFilePath: a, DisplayName: VALUE}]}",
     256,
+    chars
+)]
+#[case::authentication_resource(
+    "Authentication: {AuthenticationType: microsoftEntraId, MicrosoftEntraIdAuthenticationInfo: \
+     {Resource: VALUE}}",
+    512,
+    chars
+)]
+#[case::authentication_scope(
+    "Authentication: {AuthenticationType: microsoftEntraId, MicrosoftEntraIdAuthenticationInfo: \
+     {Scope: VALUE}}",
+    512,
     chars
 )]
 #[case::powershell_module_name(
@@ -152,6 +167,13 @@ fn required_values_must_not_be_empty(#[case] line: &str) {
     let message = read_installer(line).unwrap_err().to_string();
 
     assert!(message.contains("must not be empty"), "{message}");
+}
+
+/// Both are optional, so an empty value in a manifest is the same as leaving it out.
+#[test]
+fn authentication_strings_must_not_be_empty() {
+    assert_eq!("".parse::<Resource>(), Err(LengthError::Empty));
+    assert_eq!("".parse::<AuthenticationScope>(), Err(LengthError::Empty));
 }
 
 /// The schema allows a display version that's only whitespace, but nothing is left of it once it's

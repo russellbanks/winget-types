@@ -1,8 +1,11 @@
-pub use resource::{Resource, ResourceError};
-pub use scope::{Scope, ScopeError};
+use crate::BoundedString;
 
-mod resource;
-mod scope;
+/// The Microsoft Entra ID resource used to download or install a package, with up to 512
+/// characters.
+pub type Resource = BoundedString<512>;
+
+/// The Microsoft Entra ID scope used to download or install a package, with up to 512 characters.
+pub type AuthenticationScope = BoundedString<512>;
 
 /// The Microsoft Entra ID details used to download or install a package from a private
 /// source.
@@ -32,7 +35,7 @@ pub struct MicrosoftEntraIdAuthenticationInfo {
             skip_serializing_if = "Option::is_none"
         )
     )]
-    pub scope: Option<Scope>,
+    pub scope: Option<AuthenticationScope>,
 }
 
 impl MicrosoftEntraIdAuthenticationInfo {

@@ -160,6 +160,11 @@ Entries marked **Breaking** may need changes in code that uses this crate.
   is, so a label that isn't valid is a `LengthError`.
   ([#86](https://github.com/russellbanks/winget-types/pull/86),
   [#87](https://github.com/russellbanks/winget-types/pull/87))
+- **Breaking:** the resource and scope of a `MicrosoftEntraIdAuthenticationInfo` are aliases of
+  `BoundedString<512>`, so a value that isn't valid is a `LengthError` in place of a `ResourceError`
+  or a `ScopeError`. The scope is renamed from `Scope` to `AuthenticationScope`, as
+  `installer::Scope` is the scope of an installer, and is also exported from `authentication`.
+  ([#98](https://github.com/russellbanks/winget-types/pull/98))
 - **Breaking:** the variants of `Markets` hold a `BoundedSet<Market, 256>`, so they can't be built
   with too many markets.
 - **Breaking:** a URL must start with `http://` or `https://` and have at most 2048 characters, as
