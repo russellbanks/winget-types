@@ -11,7 +11,7 @@ use thiserror::Error;
 pub struct InstallationNotes(String);
 
 /// The error returned when a value isn't a valid [`InstallationNotes`].
-#[derive(Debug, Error, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Error, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum InstallationNotesError {
     #[error("installation notes must not be empty")]

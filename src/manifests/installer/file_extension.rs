@@ -16,7 +16,7 @@ pub struct FileExtension(CompactString);
 pub type FileExtensions = BoundedSet<FileExtension, 512>;
 
 /// The error returned when a value isn't a valid [`FileExtension`].
-#[derive(Debug, Error, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Error, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum FileExtensionError {
     #[error("file extension contains invalid character {_0:?}")]

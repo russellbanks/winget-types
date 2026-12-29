@@ -51,7 +51,7 @@ use url::{ParseError, Url};
 pub struct HttpUrl(Url);
 
 /// The error returned when a value isn't a valid [`HttpUrl`].
-#[derive(Debug, Error, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Error, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum HttpUrlError {
     #[error("URL must start with `http://` or `https://`")]

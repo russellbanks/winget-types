@@ -11,7 +11,7 @@ use thiserror::Error;
 pub struct Description(String);
 
 /// The error returned when a value isn't a valid [`Description`].
-#[derive(Debug, Error, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Error, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum DescriptionError {
     #[error(

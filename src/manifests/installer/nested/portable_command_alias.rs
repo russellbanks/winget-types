@@ -11,7 +11,7 @@ use thiserror::Error;
 pub struct PortableCommandAlias(CompactString);
 
 /// The error returned when a value isn't a valid [`PortableCommandAlias`].
-#[derive(Debug, Error, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Error, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum PortableCommandAliasError {
     #[error("portable command alias must not be empty")]

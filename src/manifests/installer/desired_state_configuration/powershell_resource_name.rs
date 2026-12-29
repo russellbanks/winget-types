@@ -11,7 +11,7 @@ use thiserror::Error;
 pub struct PowerShellResourceName(CompactString);
 
 /// The error returned when a value isn't a valid [`PowerShellResourceName`].
-#[derive(Debug, Error, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Error, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum PowerShellResourceNameError {
     #[error("PowerShell resource name must not be empty")]

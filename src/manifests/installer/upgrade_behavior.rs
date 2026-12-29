@@ -36,7 +36,7 @@ impl fmt::Display for UpgradeBehavior {
 }
 
 /// The error returned when a value isn't a valid [`UpgradeBehavior`].
-#[derive(Error, Debug, Eq, PartialEq)]
+#[derive(Error, Clone, Copy, Debug, Eq, PartialEq)]
 #[error("upgrade behavior must be `{INSTALL}`, `{UNINSTALL_PREVIOUS}` or `{DENY}`")]
 #[non_exhaustive]
 pub struct ParseUpgradeBehaviorError;

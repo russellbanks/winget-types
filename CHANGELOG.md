@@ -78,6 +78,12 @@ Entries marked **Breaking** may need changes in code that uses this crate.
 - **Breaking:** the font extensions `otf`, `ttf`, `fnt`, `ttc` and `otc` in
   `VALID_FILE_EXTENSIONS`, since WinGet supports font installers as of 1.12. The constant's type
   changes from `[&str; 7]` to `[&str; 12]`.
+- `Clone`, `Debug`, `Eq`, `PartialEq`, `Ord`, `PartialOrd` and `Hash` for `DefaultLocaleManifest` and
+  `LocaleManifest`, `Clone`, `Debug` and `Hash` for `Icon`, and `Debug` for `IconResolution`.
+  ([#99](https://github.com/russellbanks/winget-types/pull/99))
+- `Clone` for every error type, and `Copy` for every one except `ManifestVersionError`,
+  `MinimumOsVersionError` and `ParseCapabilityError`, which can hold a value that isn't `Copy`.
+  ([#99](https://github.com/russellbanks/winget-types/pull/99))
 - Re-exports of public types that couldn't be named before, such as `InstalledFile`,
   `InstalledFileType`, `ParseInstallerTypeError`, `ManifestVersionError` and `DscV3`.
   ([#21](https://github.com/russellbanks/winget-types/pull/21))

@@ -11,7 +11,7 @@ use thiserror::Error;
 pub struct PowerShellModuleName(CompactString);
 
 /// The error returned when a value isn't a valid [`PowerShellModuleName`].
-#[derive(Debug, Error, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Error, Eq, PartialEq)]
 #[non_exhaustive]
 pub enum PowerShellModuleNameError {
     #[error("PowerShell module name must not be empty")]

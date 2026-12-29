@@ -56,7 +56,7 @@ impl AsRef<str> for InstallerType {
 }
 
 /// The error returned when an [`InstallerType`] isn't a valid [`NestedInstallerType`].
-#[derive(Error, Debug, Eq, PartialEq)]
+#[derive(Error, Clone, Copy, Debug, Eq, PartialEq)]
 #[error("nested installer type must not be `zip` or `pwa`")]
 #[non_exhaustive]
 pub struct TryFromInstallerTypeError;
@@ -88,7 +88,7 @@ impl fmt::Display for InstallerType {
 }
 
 /// The error returned when a value isn't a valid [`InstallerType`].
-#[derive(Error, Debug, Eq, PartialEq)]
+#[derive(Error, Clone, Copy, Debug, Eq, PartialEq)]
 #[error("unknown installer type")]
 #[non_exhaustive]
 pub struct ParseInstallerTypeError;
