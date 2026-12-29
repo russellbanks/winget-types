@@ -308,6 +308,10 @@ Entries marked **Breaking** may need changes in code that uses this crate.
 - **Breaking:** `Version` equality follows its ordering, so `latest` and `latest.0` are no longer
   equal.
   ([#43](https://github.com/russellbanks/winget-types/pull/43))
+- **Breaking:** `Version` compares the text after a number without its case, as WinGet does, so
+  `1.0-RC1` and `1.0-rc1` are equal. A part that is too large for a `u64` is compared as text rather
+  than as 0, and a part can start with a sign.
+  ([#100](https://github.com/russellbanks/winget-types/pull/100))
 - **Breaking:** the `package-family-name` re-export is updated to version 4.
   ([#33](https://github.com/russellbanks/winget-types/pull/33))
 - **Breaking:** the `release_date` of an `Installer` and an `InstallerManifest` is the new

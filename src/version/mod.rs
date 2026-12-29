@@ -11,7 +11,7 @@ use core::{
 
 use compact_str::CompactString;
 use itertools::Itertools;
-use part::VersionPart;
+use part::{Supplement, VersionPart};
 
 /// A version with no restrictions on convention.
 ///
@@ -41,6 +41,10 @@ impl Version {
     ///
     /// Trailing parts that are `0` are included. They compare equal to a missing part, so only
     /// [`Hash`] has to skip them.
+    ///
+    /// WinGet splits a version in [`Version::Assign`], which removes those trailing parts.
+    ///
+    /// [`Version::Assign`]: https://github.com/microsoft/winget-cli/blob/v1.30.320/src/AppInstallerSharedLib/Versions.cpp#L49-L107
     fn parts(&self) -> impl Iterator<Item = VersionPart<'_>> + Clone {
         let raw = self.raw.as_str();
 
@@ -135,7 +139,7 @@ impl Version {
             // Prefer higher versions
             total_order: Ordering,
             // Reverse order: prefer higher supplements lexicographically
-            supplement_order: Reverse<&'supplement str>,
+            supplement_order: Reverse<Supplement<'supplement>>,
         }
 
         // Find the version with the minimum 'distance'
@@ -156,7 +160,7 @@ impl Version {
                     length_score: 0,
                     numerical_difference: 0,
                     total_order: Ordering::Equal,
-                    supplement_order: Reverse(""),
+                    supplement_order: Reverse(Supplement("")),
                 })
         })
     }
@@ -250,6 +254,11 @@ impl PartialOrd for Version {
 }
 
 impl Ord for Version {
+    /// Compares two versions as WinGet does in [`Version::operator<`], except for two kinds of
+    /// version. WinGet also has approximate versions, such as `< 1.0`, and it reads `latest.0` as
+    /// `latest`.
+    ///
+    /// [`Version::operator<`]: https://github.com/microsoft/winget-cli/blob/v1.30.320/src/AppInstallerSharedLib/Versions.cpp#L109-L160
     fn cmp(&self, other: &Self) -> Ordering {
         if self.raw == other.raw {
             return Ordering::Equal;
@@ -305,7 +314,7 @@ mod tests {
 
     use rstest::rstest;
 
-    use super::{Version, VersionPart};
+    use super::{Supplement, Version, VersionPart};
 
     #[rstest]
     #[case("1.0", "1.0.0")]
@@ -321,6 +330,8 @@ mod tests {
     #[case("foo1", "bar1")]
     #[case("latest", "LATEST")]
     #[case("unknown", "UNKNOWN")]
+    #[case("1.0-RC1", "1.0-rc1")]
+    #[case("1.0-É", "1.0-é")]
     fn version_equality(#[case] left: &str, #[case] right: &str) {
         let left = Version::new(left);
         let right = Version::new(right);
@@ -343,6 +354,11 @@ mod tests {
     #[case("v0.0.1", "v0.0.2")]
     #[case("1.a2", "1.b1")]
     #[case("alpha", "beta")]
+    #[case("1.0-beta", "1.0-RC1")]
+    #[case("99999999999999999999", "0")]
+    #[case("1.18446744073709551616", "1.18446744073709551615")]
+    #[case("1.99999999999999999998", "1.99999999999999999999")]
+    #[case("2.39.13.1", "2.39.13.-1")]
     #[case("99999.99999.99999", "latest")]
     #[case("unknown", "1.2.3")]
     #[case("unknown", "latest")]
@@ -390,7 +406,7 @@ mod tests {
             version.parts().collect::<Vec<_>>(),
             [VersionPart {
                 number: 0,
-                supplement: ALPHA
+                supplement: Supplement(ALPHA)
             }]
         );
     }
@@ -414,10 +430,19 @@ mod tests {
     #[case("alpha.1", &[(0, "alpha"), (1, "")])]
     #[case("a1.2", &[(1, ""), (2, "")])]
     #[case("1.0.", &[(1, ""), (0, ""), (0, "")])]
+    #[case("1.-beta", &[(1, ""), (0, "-beta")])]
+    #[case("1.18446744073709551615", &[(1, ""), (u64::MAX, "")])]
+    #[case("1.18446744073709551616-beta", &[(1, ""), (0, "18446744073709551616-beta")])]
+    #[case("1.-1", &[(1, ""), (u64::MAX, "")])]
+    #[case("1.+5-beta", &[(1, ""), (5, "-beta")])]
+    #[case("1.-18446744073709551616", &[(1, ""), (0, "-18446744073709551616")])]
     fn version_parts(#[case] version: Version, #[case] expected: &[(u64, &str)]) {
         let expected = expected
             .iter()
-            .map(|&(number, supplement)| VersionPart { number, supplement })
+            .map(|&(number, supplement)| VersionPart {
+                number,
+                supplement: Supplement(supplement),
+            })
             .collect::<Vec<_>>();
 
         assert_eq!(version.parts().collect::<Vec<_>>(), expected);
@@ -429,6 +454,7 @@ mod tests {
     #[case("1.2.3", "v1.2.3.0.0")]
     #[case("1.0", "1")]
     #[case("0", "")]
+    #[case("1.0-RC1", "1.0-rc1")]
     fn equal_versions_hash_the_same(#[case] left: Version, #[case] right: Version) {
         use core::hash::BuildHasher;
 
@@ -482,6 +508,7 @@ mod tests {
     #[case("2.2.2", &["2.2.2", "2.2.2", "2.2.3"], "2.2.2")]
     #[case("0.0.2", &["0.0.1", "0.0.3", "0.2.0"], "0.0.3")]
     #[case("999.999.999", &["999.999.998", "1000.0.0"], "999.999.998")]
+    #[case("1.0", &["1.0-beta", "1.0-RC1"], "1.0-RC1")]
     fn closest_version(#[case] version: &str, #[case] versions: &[&str], #[case] expected: &str) {
         let versions = versions.iter().map(Version::new).collect::<Vec<_>>();
         assert_eq!(
