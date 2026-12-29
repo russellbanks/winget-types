@@ -1,5 +1,5 @@
 pub use authentication_type::{AuthenticationType, ParseAuthenticationTypeError};
-pub use info::{MicrosoftEntraIdAuthenticationInfo, Resource, ResourceError};
+pub use info::{AuthenticationScope, MicrosoftEntraIdAuthenticationInfo, Resource};
 
 mod authentication_type;
 /// Microsoft Entra ID authentication details.
