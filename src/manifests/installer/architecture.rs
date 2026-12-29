@@ -24,7 +24,7 @@ pub enum Architecture {
 #[non_exhaustive]
 pub struct ParseArchitectureError;
 
-const DELIMITERS: [u8; 11] = *b",/\\._-()?&=";
+const DELIMITERS: [u8; 12] = *b",/\\._-()?&=+";
 
 const ARCHITECTURES: [(&str, Architecture); 33] = [
     ("x86-64", Architecture::X64),
@@ -66,22 +66,26 @@ impl Architecture {
     /// Finds the architecture named in an installer URL, such as `x64` in `app-x64.msi`.
     ///
     /// Names such as `amd64`, `aarch64` and `i686` are recognized as well as the names a manifest
-    /// uses, ignoring case. A name must have a delimiter such as `-`, `_`, `.` or `/` on each side,
-    /// or come straight before the file extension. If several are found, the one furthest along the
-    /// URL is used.
+    /// uses, ignoring case. A name must have a delimiter such as `-`, `_`, `.` or `/`, or a
+    /// percent-escape such as `%20`, on each side, or come straight before the file extension. If
+    /// several are found, the one furthest along the URL is used.
     ///
     /// Returns `None` if the URL doesn't name an architecture.
     #[must_use]
     pub fn from_url(url: &str) -> Option<Self> {
         fn is_delimited_at(url_bytes: &[u8], start: usize, len: usize) -> bool {
-            (start == 0
-                || url_bytes
-                    .get(start - 1)
-                    .is_some_and(|delimiter| DELIMITERS.contains(delimiter)))
-                && (start + len == url_bytes.len()
-                    || url_bytes
-                        .get(start + len)
-                        .is_some_and(|delimiter| DELIMITERS.contains(delimiter)))
+            let is_escape =
+                |high: &u8, low: &u8| high.is_ascii_hexdigit() && low.is_ascii_hexdigit();
+
+            (match &url_bytes[..start] {
+                [] => true,
+                [.., b'%', high, low] if is_escape(high, low) => true,
+                [.., delimiter] => DELIMITERS.contains(delimiter),
+            }) && (match &url_bytes[start + len..] {
+                [] => true,
+                [b'%', high, low, ..] if is_escape(high, low) => true,
+                [delimiter, ..] => DELIMITERS.contains(delimiter),
+            })
         }
 
         // Ignore the casing of the URL
@@ -311,7 +315,7 @@ mod tests {
             "x86-64", "x86_64", "x64", "64-bit", "64bit", "Win64", "Winx64", "ia64", "amd64"
         )]
         architecture: &str,
-        #[values(',', '/', '\\', '.', '_', '-', '(', ')')] delimiter: char,
+        #[values(',', '/', '\\', '.', '_', '-', '(', ')', '+')] delimiter: char,
     ) {
         assert_eq!(
             Architecture::from_url(&format!(
@@ -342,7 +346,7 @@ mod tests {
             "i686", "386", "486", "586", "686"
         )]
         architecture: &str,
-        #[values(',', '/', '\\', '.', '_', '-', '(', ')')] delimiter: char,
+        #[values(',', '/', '\\', '.', '_', '-', '(', ')', '+')] delimiter: char,
     ) {
         assert_eq!(
             Architecture::from_url(&format!(
@@ -365,7 +369,7 @@ mod tests {
     #[rstest]
     fn arm64_architectures_delimited(
         #[values("arm64ec", "arm64", "aarch64", "win64a")] architecture: &str,
-        #[values(',', '/', '\\', '.', '_', '-', '(', ')')] delimiter: char,
+        #[values(',', '/', '\\', '.', '_', '-', '(', ')', '+')] delimiter: char,
     ) {
         assert_eq!(
             Architecture::from_url(&format!(
@@ -386,13 +390,43 @@ mod tests {
     #[rstest]
     fn arm_architectures_delimited(
         #[values("arm", "armv7", "aarch")] architecture: &str,
-        #[values(',', '/', '\\', '.', '_', '-', '(', ')')] delimiter: char,
+        #[values(',', '/', '\\', '.', '_', '-', '(', ')', '+')] delimiter: char,
     ) {
         assert_eq!(
             Architecture::from_url(&format!(
                 "https://www.example.com/file{delimiter}{architecture}{delimiter}app.exe"
             )),
             Some(Architecture::Arm)
+        );
+    }
+
+    #[rstest]
+    #[case::escaped_spaces(
+        "https://beeper-desktop.download.beeper.com/builds/Beeper%20x64%204.2.229.exe",
+        Architecture::X64
+    )]
+    #[case::escaped_parentheses(
+        "https://resource.ymcs.ylcloud.com/yiot-manager/api/v1/terminal/program/download/f35013ee8f2942a18d927ac8f6ea697a/1/Yealink+USB+Connect%28X86%29-1.41.12.0.msi",
+        Architecture::X86
+    )]
+    // `win32` has a delimiter on each side too, but `x64` is further along the URL
+    #[case::escaped_space_after(
+        "https://storage.googleapis.com/win-installers.admobilize.com/admobilize-viewer/admobilize-desktop-ui-2.1.3-win32-x64%20-%20winget.msi",
+        Architecture::X64
+    )]
+    fn architectures_delimited_by_percent_escapes(
+        #[case] url: &str,
+        #[case] expected: Architecture,
+    ) {
+        assert_eq!(Architecture::from_url(url), Some(expected));
+    }
+
+    /// `%38` is an escaped `8`, so this is `app86`.
+    #[test]
+    fn digits_of_a_percent_escape_are_not_an_architecture() {
+        assert_eq!(
+            Architecture::from_url("https://www.example.com/app%386-setup.exe"),
+            None
         );
     }
 
