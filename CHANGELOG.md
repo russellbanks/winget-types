@@ -109,9 +109,13 @@ Entries marked **Breaking** may need changes in code that uses this crate.
   same way, but `insert` and `push` return a `Result`. Convert an array with `into`, which checks its
   length when it's compiled, and a `Vec`, `BTreeSet` or iterator with `try_into` or
   `try_from_iter`.
-- **Breaking:** `AppsAndFeaturesEntries` holds at most 128 entries. `push` returns a `Result`,
-  `TryFrom<Vec<AppsAndFeaturesEntry>>` replaces the `From` impl, and `try_from_iter` replaces
-  `FromIterator`.
+- **Breaking:** `AppsAndFeaturesEntries` is an alias of `BoundedVec<AppsAndFeaturesEntry, 128>` in
+  place of its own type. `len` and `is_empty` count an entry without any values, which they skipped
+  before, although `iter` returned it. `push` returns a `Result`, `try_into` and `try_from_iter`
+  replace `into` for a `Vec` and `FromIterator`, and a single entry is converted with
+  `[entry].into()` in place of `entry.into()`. A list where no entry has a value is still left out
+  when a manifest is written.
+  ([#97](https://github.com/russellbanks/winget-types/pull/97))
 - **Breaking:** `InstallationMetadata::new` and `PowerShellModule::new` take their list as an array,
   a `BoundedSet` or a `BoundedVec` in place of any iterator.
 - **Breaking:** the fields that were a plain string or path are checked against the manifest schema,

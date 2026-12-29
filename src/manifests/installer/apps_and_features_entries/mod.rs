@@ -1,183 +1,67 @@
 mod apps_and_features_entry;
 mod display_version;
 
-use alloc::vec::{self, Vec};
-use core::slice;
-
 pub use apps_and_features_entry::{
     AppsAndFeaturesEntry, AppsAndFeaturesPublisher, DisplayName, ProductCode, UpgradeCode,
 };
 pub use display_version::{DisplayVersion, DisplayVersionError};
 
-use crate::{BoundedVec, TooManyItemsError};
+use crate::BoundedVec;
 
-/// The [`AppsAndFeaturesEntry`] values of an installer.
-#[derive(Clone, Debug, Default, Eq, PartialEq, Ord, PartialOrd, Hash)]
-#[cfg_attr(feature = "serde", derive(serde::Serialize, serde::Deserialize))]
-#[cfg_attr(feature = "serde", serde(transparent))]
-pub struct AppsAndFeaturesEntries(BoundedVec<AppsAndFeaturesEntry, 128>);
+/// A list of up to 128 [`AppsAndFeaturesEntry`] values, the most that an installer can have.
+pub type AppsAndFeaturesEntries = BoundedVec<AppsAndFeaturesEntry, 128>;
 
-impl AppsAndFeaturesEntries {
-    /// The maximum number of entries, including empty ones.
-    pub const MAX_ITEMS: usize = BoundedVec::<AppsAndFeaturesEntry, 128>::MAX_ITEMS;
-
-    /// Constructs a new, empty `AppsAndFeaturesEntries`.
-    ///
-    /// The collection will not allocate until elements are pushed onto it.
-    ///
-    /// # Examples
-    ///
-    /// ```
-    /// # use winget_types::installer::AppsAndFeaturesEntries;
-    /// let mut apps_and_features_entries = AppsAndFeaturesEntries::new();
-    /// ```
-    #[must_use]
-    #[inline]
-    pub const fn new() -> Self {
-        Self(BoundedVec::new())
-    }
-
-    /// Consumes `self`, returning the inner `Vec<AppsAndFeaturesEntry>`.
-    #[must_use]
-    #[inline]
-    pub fn into_inner(self) -> Vec<AppsAndFeaturesEntry> {
-        self.0.into_inner()
-    }
-
-    /// Creates a new `AppsAndFeaturesEntries` from an iterator of [`AppsAndFeaturesEntry`].
-    ///
-    /// # Errors
-    ///
-    /// Returns an `Err` if there are more than 128 entries.
-    pub fn try_from_iter<I>(entries: I) -> Result<Self, TooManyItemsError>
-    where
-        I: IntoIterator<Item = AppsAndFeaturesEntry>,
-    {
-        BoundedVec::try_from_iter(entries).map(Self)
-    }
-
-    /// Appends an [`AppsAndFeaturesEntry`] to the back of the apps and features entries.
-    ///
-    /// # Errors
-    ///
-    /// Returns an `Err` and leaves the entries unchanged if there are already 128 entries.
-    #[inline]
-    pub fn push(&mut self, entry: AppsAndFeaturesEntry) -> Result<(), TooManyItemsError> {
-        self.0.push(entry)
-    }
-
-    /// Clears the apps and features entries, removing all values.
-    ///
-    /// Note that this method has no effect on the allocated capacity of the apps and features
-    /// entries.
-    #[inline]
-    pub fn clear(&mut self) {
-        self.0.clear();
-    }
-
-    /// Returns the number of non-empty [`AppsAndFeaturesEntry`] in the apps and features entries.
-    #[must_use]
-    pub fn len(&self) -> usize {
-        self.0
-            .iter()
-            .filter(|apps_and_features_entry| !apps_and_features_entry.is_empty())
-            .count()
-    }
-
-    /// Returns `true` if there are no apps and features entries or all of the apps and features
-    /// entries are empty.
-    ///
-    /// # Examples
-    ///
-    /// ```
-    /// # use winget_types::installer::{AppsAndFeaturesEntries, AppsAndFeaturesEntry};
-    /// let mut apps_and_features_entries = AppsAndFeaturesEntries::new();
-    /// assert!(apps_and_features_entries.is_empty());
-    ///
-    /// apps_and_features_entries.push(AppsAndFeaturesEntry::default())?;
-    /// assert!(apps_and_features_entries.is_empty());
-    ///
-    /// apps_and_features_entries.push(AppsAndFeaturesEntry {
-    ///     publisher: Some("Microsoft".parse()?),
-    ///     ..AppsAndFeaturesEntry::default()
-    /// })?;
-    /// assert!(!apps_and_features_entries.is_empty());
-    /// # Ok::<(), Box<dyn std::error::Error>>(())
-    /// ```
-    #[must_use]
-    pub fn is_empty(&self) -> bool {
-        self.0.iter().all(AppsAndFeaturesEntry::is_empty)
-    }
-
-    /// Returns an iterator over the apps and features entries.
-    ///
-    /// The iterator yields all items from start to end.
-    #[inline]
-    pub fn iter(&self) -> slice::Iter<'_, AppsAndFeaturesEntry> {
-        self.into_iter()
-    }
-
-    /// Returns an iterator that allows modifying each apps and features entry.
-    ///
-    /// The iterator yields all items from start to end.
-    #[inline]
-    pub fn iter_mut(&mut self) -> slice::IterMut<'_, AppsAndFeaturesEntry> {
-        self.into_iter()
-    }
+/// Returns `true` if no entry has a value, so that the list isn't written as `- {}`.
+///
+/// [`AppsAndFeaturesEntry::deduplicate`] can leave an entry without values.
+#[cfg(feature = "serde")]
+pub(super) fn all_empty(entries: &[AppsAndFeaturesEntry]) -> bool {
+    entries.iter().all(AppsAndFeaturesEntry::is_empty)
 }
 
-impl<const N: usize> From<[AppsAndFeaturesEntry; N]> for AppsAndFeaturesEntries {
-    /// Creates a new `AppsAndFeaturesEntries` from an array, which fails to compile if the array
-    /// has more than 128 entries.
-    #[inline]
-    fn from(entries: [AppsAndFeaturesEntry; N]) -> Self {
-        Self(entries.into())
+#[cfg(test)]
+mod tests {
+    use super::{AppsAndFeaturesEntries, AppsAndFeaturesEntry};
+
+    #[test]
+    fn len_counts_an_entry_without_values() {
+        let entries = AppsAndFeaturesEntries::from([
+            AppsAndFeaturesEntry::default(),
+            AppsAndFeaturesEntry {
+                publisher: Some("Contoso".parse().unwrap()),
+                ..AppsAndFeaturesEntry::default()
+            },
+        ]);
+
+        assert_eq!(entries.len(), 2);
+        assert_eq!(entries.len(), entries.iter().count());
     }
-}
 
-impl TryFrom<Vec<AppsAndFeaturesEntry>> for AppsAndFeaturesEntries {
-    type Error = TooManyItemsError;
+    #[cfg(feature = "serde")]
+    #[test]
+    fn entries_without_values_are_not_written() {
+        use crate::installer::{Architecture, Installer, InstallerManifest};
 
-    #[inline]
-    fn try_from(entries: Vec<AppsAndFeaturesEntry>) -> Result<Self, Self::Error> {
-        entries.try_into().map(Self)
-    }
-}
+        let empty = || AppsAndFeaturesEntries::from([AppsAndFeaturesEntry::default()]);
 
-impl From<AppsAndFeaturesEntry> for AppsAndFeaturesEntries {
-    /// Creates a new `AppsAndFeaturesEntries` from a single `AppsAndFeaturesEntry`.
-    #[inline]
-    fn from(entry: AppsAndFeaturesEntry) -> Self {
-        Self([entry].into())
-    }
-}
+        let installer = Installer {
+            apps_and_features_entries: empty(),
+            ..Installer::new(
+                Architecture::X64,
+                "https://example.com/app.exe".parse().unwrap(),
+                "BA7816BF8F01CFEA414140DE5DAE2223B00361A396177A9CB410FF61F20015AD"
+                    .parse()
+                    .unwrap(),
+            )
+        };
+        let yaml = serde_yaml::to_string(&installer).unwrap();
+        assert!(!yaml.contains("AppsAndFeaturesEntries"), "{yaml}");
 
-impl IntoIterator for AppsAndFeaturesEntries {
-    type Item = AppsAndFeaturesEntry;
-
-    type IntoIter = vec::IntoIter<Self::Item>;
-
-    fn into_iter(self) -> Self::IntoIter {
-        self.0.into_iter()
-    }
-}
-
-impl<'a> IntoIterator for &'a AppsAndFeaturesEntries {
-    type Item = &'a AppsAndFeaturesEntry;
-
-    type IntoIter = slice::Iter<'a, AppsAndFeaturesEntry>;
-
-    fn into_iter(self) -> Self::IntoIter {
-        self.0.iter()
-    }
-}
-
-impl<'a> IntoIterator for &'a mut AppsAndFeaturesEntries {
-    type Item = &'a mut AppsAndFeaturesEntry;
-
-    type IntoIter = slice::IterMut<'a, AppsAndFeaturesEntry>;
-
-    fn into_iter(self) -> Self::IntoIter {
-        self.0.iter_mut()
+        let manifest = InstallerManifest {
+            apps_and_features_entries: empty(),
+            ..InstallerManifest::new("Contoso.App".parse().unwrap(), "1.2.3".parse().unwrap())
+        };
+        let yaml = serde_yaml::to_string(&manifest).unwrap();
+        assert!(!yaml.contains("AppsAndFeaturesEntries"), "{yaml}");
     }
 }
