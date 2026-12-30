@@ -1,3 +1,5 @@
+use alloc::vec::Vec;
+
 use enumset::EnumSet;
 use itertools::Itertools;
 use package_family_name::PackageFamilyName;
@@ -5,7 +7,7 @@ use package_family_name::PackageFamilyName;
 use super::{
     AppsAndFeaturesEntries, Authentication, Capabilities, Channel, Commands, Dependencies,
     DesiredStateConfiguration, ElevationRequirement, FileExtensions, InstallMode,
-    InstallationMetadata, InstallerType, Installers, Markets, MinimumOsVersion,
+    InstallationMetadata, Installer, InstallerType, Installers, Markets, MinimumOsVersion,
     NestedInstallerFiles, NestedInstallerType, Platform, ProductCode, Protocols, ReleaseDate,
     RepairBehavior, ReturnCodes, Scope, Switches, UnsupportedArgument, UnsupportedOsArchitecture,
     UpgradeBehavior,
@@ -17,9 +19,9 @@ use crate::{
 
 /// An installer manifest, which describes how to install a package version.
 ///
-/// A value at the root of the manifest applies to every installer that doesn't set its own. Use
-/// [`flatten`] to move the root values into the installers, and [`optimize`] to move the values
-/// the installers share back to the root.
+/// A value at the root of the manifest applies to every installer that doesn't set its own, though
+/// some only apply to the installer types that use them. Use [`flatten`] to move the root values
+/// into the installers, and [`optimize`] to move the values the installers share back to the root.
 ///
 /// [`flatten`]: Self::flatten
 /// [`optimize`]: Self::optimize
@@ -577,8 +579,61 @@ impl Manifest for InstallerManifest {
     }
 }
 
+/// The root fields that WinGet only gives to an installer whose type uses them.
+///
+/// See [`ManifestYamlPopulator`] and the types in [`ManifestCommon`].
+///
+/// [`ManifestYamlPopulator`]: https://github.com/microsoft/winget-cli/blob/v1.30.320/src/AppInstallerCommonCore/Manifest/ManifestYamlPopulator.cpp#L1291-L1334
+/// [`ManifestCommon`]: https://github.com/microsoft/winget-cli/blob/v1.30.320/src/AppInstallerCommonCore/Manifest/ManifestCommon.cpp#L883-L925
+#[derive(Clone, Copy)]
+struct Inherits {
+    nested_installer: bool,
+    apps_and_features_entries: bool,
+    package_family_name: bool,
+}
+
+impl Inherits {
+    /// Returns what `installer` inherits from the root of `manifest`.
+    ///
+    /// An installer without a type, or a ZIP without a nested type, isn't valid, so its manifest
+    /// isn't finished. It inherits every field that depends on the missing type.
+    fn new(manifest: &InstallerManifest, installer: &Installer) -> Self {
+        let r#type = installer.r#type.or(manifest.r#type);
+        let is_zip = r#type == Some(InstallerType::Zip);
+        let effective_type = if is_zip {
+            installer
+                .nested_installer_type
+                .or(manifest.nested_installer_type)
+                .map(InstallerType::from)
+        } else {
+            r#type
+        };
+
+        let apps_and_features_entries =
+            effective_type.is_none_or(InstallerType::uses_apps_and_features_entries);
+        let entries = if apps_and_features_entries && installer.apps_and_features_entries.is_empty()
+        {
+            &manifest.apps_and_features_entries
+        } else {
+            &installer.apps_and_features_entries
+        };
+
+        Self {
+            nested_installer: is_zip || r#type.is_none(),
+            apps_and_features_entries,
+            // An EXE can install an MSIX, which its Apps & Features entry then has the type of
+            package_family_name: effective_type.is_none_or(InstallerType::uses_package_family_name)
+                || entries
+                    .iter()
+                    .filter_map(|entry| entry.installer_type)
+                    .any(InstallerType::uses_package_family_name),
+        }
+    }
+}
+
 /// Calls `$callback` with every installer field that can also be set at the root of an
-/// [`InstallerManifest`].
+/// [`InstallerManifest`]. A field that only some installers inherit is followed by `if` and the
+/// [`Inherits`] field that says whether an installer does.
 ///
 /// Fields are listed at the granularity WinGet inherits them at. An installer that sets one switch,
 /// one list of return codes or one installation metadata value still inherits the others from the
@@ -590,8 +645,8 @@ macro_rules! root_fields {
             platform,
             minimum_os_version,
             r#type,
-            nested_installer_type,
-            nested_installer_files,
+            nested_installer_type if nested_installer,
+            nested_installer_files if nested_installer,
             scope,
             install_modes,
             switches.silent,
@@ -609,8 +664,8 @@ macro_rules! root_fields {
             protocols,
             file_extensions,
             dependencies,
-            package_family_name,
-            product_code,
+            package_family_name if package_family_name,
+            product_code if apps_and_features_entries,
             capabilities.unrestricted,
             capabilities.restricted,
             markets,
@@ -621,7 +676,7 @@ macro_rules! root_fields {
             display_install_warnings,
             unsupported_os_architectures,
             unsupported_arguments,
-            apps_and_features_entries,
+            apps_and_features_entries if apps_and_features_entries,
             elevation_requirement,
             installation_metadata.default_install_location,
             installation_metadata.files,
@@ -641,6 +696,17 @@ impl InstallerManifest {
     /// An installer field equal to its default inherits the root value, so the effective value of
     /// every installer is unchanged. Each installer can then be read, changed or replaced on its
     /// own, and [`optimize`] moves the values they share back to the root.
+    ///
+    /// As in WinGet, some root values only apply to installers whose type uses them. The type of a
+    /// ZIP is its nested installer type, except for the nested installer fields themselves.
+    ///
+    /// - The nested installer type and files only apply to a ZIP.
+    /// - The product code and Apps & Features entries don't apply to an MSIX, APPX, PWA or font.
+    /// - The package family name only applies to an MSIX or APPX, or to an installer with an Apps &
+    ///   Features entry of either type.
+    ///
+    /// A root value that no installer inherits is removed, as it has no effect. An installer whose
+    /// type isn't set, either on it or at the root, inherits every value.
     ///
     /// A manifest without installers keeps its root values, as there's nowhere to move them to.
     ///
@@ -682,6 +748,8 @@ impl InstallerManifest {
             return;
         }
 
+        let inherits = self.inherits();
+
         // A code can be in only one list, so a root code that an installer has in its other list
         // isn't inherited. The macro below then finds the root lists empty.
         let return_codes = core::mem::take(&mut self.return_codes);
@@ -702,12 +770,17 @@ impl InstallerManifest {
         }
 
         macro_rules! flatten_keys {
-            ($($($field:ident).+),* $(,)?) => {
+            ($($($field:ident).+ $(if $inherited:ident)?),* $(,)?) => {
                 $(
                     {
                         let root = core::mem::take(&mut self.$($field).+);
                         if <_ as PartialEq>::ne(&root, &Default::default()) {
-                            for installer in &mut self.installers {
+                            let inheriting = self
+                                .installers
+                                .iter_mut()
+                                .zip(&inherits)
+                                $(.filter(|(_, inherits)| inherits.$inherited))?;
+                            for (installer, _) in inheriting {
                                 if <_ as PartialEq>::eq(&installer.$($field).+, &Default::default()) {
                                     installer.$($field).+.clone_from(&root);
                                 }
@@ -725,14 +798,30 @@ impl InstallerManifest {
     /// values down to installers when the installers differ.
     ///
     /// The root values are first moved down with [`flatten`], so the effective value of every
-    /// installer is unchanged.
+    /// installer is unchanged. A value that only some installer types inherit is only moved up if
+    /// every installer has one of those types. WinGet wouldn't give the value to the other installers,
+    /// but [winget-create] would.
+    ///
+    /// The one exception is a product code or Apps & Features entry on an installer whose type can't
+    /// have one, such as an MSIX. It's removed, as WinGet's validation rejects it.
     ///
     /// [`flatten`]: Self::flatten
+    /// [winget-create]: https://github.com/microsoft/winget-create
     pub fn optimize(&mut self) {
         self.manifest_version = ManifestVersion::default();
 
         // Does nothing without installers, so the root values are kept
         self.flatten();
+
+        for installer in &mut self.installers {
+            if installer
+                .effective_installer_type()
+                .is_some_and(|r#type| !r#type.uses_apps_and_features_entries())
+            {
+                installer.product_code = None;
+                installer.apps_and_features_entries = AppsAndFeaturesEntries::default();
+            }
+        }
 
         // With no root value left to inherit, WinGet uses `false` for a flag that an installer leaves
         // out. If another installer has `false`, both are written the same way, so that the value can
@@ -762,14 +851,18 @@ impl InstallerManifest {
             archive_binaries_depend_on_path,
         );
 
+        // Worked out before the types move to the root
+        let inherits = self.inherits();
+
         macro_rules! hoist_keys {
-            ($($($field:ident).+),* $(,)?) => {
+            ($($($field:ident).+ $(if $inherited:ident)?),* $(,)?) => {
                 $(
-                    if let Ok(shared) = self
-                        .installers
-                        .iter_mut()
-                        .map(|installer| &mut installer.$($field).+)
-                        .all_equal_value()
+                    if $(inherits.iter().all(|inherits| inherits.$inherited) &&)?
+                        let Ok(shared) = self
+                            .installers
+                            .iter_mut()
+                            .map(|installer| &mut installer.$($field).+)
+                            .all_equal_value()
                         && <_ as PartialEq>::ne(shared, &Default::default())
                     {
                         self.$($field).+ = core::mem::take(shared);
@@ -786,16 +879,27 @@ impl InstallerManifest {
         self.installers.sort_unstable();
         self.installers.dedup();
     }
+
+    /// Returns what each installer inherits from the root, in the order of the installers.
+    fn inherits(&self) -> Vec<Inherits> {
+        self.installers
+            .iter()
+            .map(|installer| Inherits::new(self, installer))
+            .collect()
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use alloc::vec::Vec;
 
+    use rstest::rstest;
+
     use crate::{
         BoundedSet, BoundedVec, LanguageTag,
         installer::{
-            Architecture, Dependencies, Installer, InstallerManifest, PackageDependency, Scope,
+            AppsAndFeaturesEntry, Architecture, Dependencies, Installer, InstallerManifest,
+            InstallerType, NestedInstallerFile, NestedInstallerType, PackageDependency, Scope,
             Switches,
         },
     };
@@ -1296,6 +1400,297 @@ mod tests {
                     | RestrictedCapability::AllowElevation,
                 ..Capabilities::default()
             }
+        );
+    }
+
+    /// Returns a manifest with a root value for each field that only some installer types inherit.
+    fn new_manifest_with_typed_fields<const N: usize>(
+        installers: [Installer; N],
+    ) -> InstallerManifest {
+        InstallerManifest {
+            nested_installer_type: Some(NestedInstallerType::Exe),
+            nested_installer_files: [NestedInstallerFile::new("app.exe".parse().unwrap())].into(),
+            package_family_name: Some("Contoso.App_8wekyb3d8bbwe".parse().unwrap()),
+            product_code: Some("Contoso".parse().unwrap()),
+            apps_and_features_entries: [new_entry(None)].into(),
+            installers: installers.into(),
+            ..new_manifest()
+        }
+    }
+
+    fn new_entry(installer_type: Option<InstallerType>) -> AppsAndFeaturesEntry {
+        AppsAndFeaturesEntry {
+            display_name: "Contoso App".parse().ok(),
+            installer_type,
+            ..AppsAndFeaturesEntry::default()
+        }
+    }
+
+    fn new_typed_installer(architecture: Architecture, r#type: InstallerType) -> Installer {
+        Installer {
+            r#type: Some(r#type),
+            ..new_installer(architecture)
+        }
+    }
+
+    /// Returns whether an installer has each of the fields that only some installer types inherit:
+    /// the nested type, nested files, Apps & Features entries, product code and package family name.
+    fn typed_fields(installer: &Installer) -> [bool; 5] {
+        [
+            installer.nested_installer_type.is_some(),
+            !installer.nested_installer_files.is_empty(),
+            !installer.apps_and_features_entries.is_empty(),
+            installer.product_code.is_some(),
+            installer.package_family_name.is_some(),
+        ]
+    }
+
+    #[rstest]
+    #[case::exe(InstallerType::Exe, [false, false, true, true, false])]
+    #[case::inno(InstallerType::Inno, [false, false, true, true, false])]
+    #[case::msi(InstallerType::Msi, [false, false, true, true, false])]
+    #[case::nullsoft(InstallerType::Nullsoft, [false, false, true, true, false])]
+    #[case::wix(InstallerType::Wix, [false, false, true, true, false])]
+    #[case::burn(InstallerType::Burn, [false, false, true, true, false])]
+    #[case::portable(InstallerType::Portable, [false, false, true, true, false])]
+    #[case::msix(InstallerType::Msix, [false, false, false, false, true])]
+    #[case::appx(InstallerType::Appx, [false, false, false, false, true])]
+    #[case::pwa(InstallerType::Pwa, [false, false, false, false, false])]
+    #[case::font(InstallerType::Font, [false, false, false, false, false])]
+    // The nested type is `exe`
+    #[case::zip(InstallerType::Zip, [true, true, true, true, false])]
+    fn flatten_inherits_only_what_the_installer_type_uses(
+        #[case] r#type: InstallerType,
+        #[case] inherited: [bool; 5],
+        #[values(false, true)] type_at_root: bool,
+    ) {
+        let mut manifest =
+            new_manifest_with_typed_fields([new_typed_installer(Architecture::X64, r#type)]);
+        if type_at_root {
+            manifest.r#type = manifest.installers[0].r#type.take();
+        }
+
+        manifest.flatten();
+
+        assert_eq!(typed_fields(&manifest.installers[0]), inherited);
+        // A value that no installer uses isn't left behind
+        assert_eq!(
+            manifest,
+            InstallerManifest {
+                installers: manifest.installers.clone(),
+                ..new_manifest()
+            }
+        );
+    }
+
+    #[test]
+    fn flatten_uses_the_nested_type_of_a_zip() {
+        // The first installer's nested type is the root's `exe`
+        let mut manifest = new_manifest_with_typed_fields([
+            new_typed_installer(Architecture::X86, InstallerType::Zip),
+            Installer {
+                nested_installer_type: Some(NestedInstallerType::Msix),
+                ..new_typed_installer(Architecture::X64, InstallerType::Zip)
+            },
+        ]);
+
+        manifest.flatten();
+
+        assert_eq!(
+            typed_fields(&manifest.installers[0]),
+            [true, true, true, true, false]
+        );
+        assert_eq!(
+            typed_fields(&manifest.installers[1]),
+            [true, true, false, false, true]
+        );
+    }
+
+    #[test]
+    fn flatten_inherits_a_family_name_for_an_msix_apps_and_features_entry() {
+        // An EXE that installs an MSIX. The first installer inherits the entry, and the second has
+        // an entry of its own that isn't for an MSIX.
+        let mut manifest = InstallerManifest {
+            apps_and_features_entries: [new_entry(Some(InstallerType::Msix))].into(),
+            ..new_manifest_with_typed_fields([
+                new_typed_installer(Architecture::X86, InstallerType::Exe),
+                Installer {
+                    apps_and_features_entries: [new_entry(Some(InstallerType::Msi))].into(),
+                    ..new_typed_installer(Architecture::X64, InstallerType::Exe)
+                },
+            ])
+        };
+
+        manifest.flatten();
+
+        assert!(manifest.installers[0].package_family_name.is_some());
+        assert_eq!(manifest.installers[1].package_family_name, None);
+    }
+
+    #[test]
+    fn flatten_inherits_every_field_without_an_installer_type() {
+        let mut manifest = new_manifest_with_typed_fields([new_installer(Architecture::X64)]);
+
+        manifest.flatten();
+
+        assert_eq!(typed_fields(&manifest.installers[0]), [true; 5]);
+    }
+
+    #[test]
+    fn optimize_keeps_what_only_some_installer_types_use_on_the_installers() {
+        let mut manifest = new_manifest_with_typed_fields([
+            new_typed_installer(Architecture::X86, InstallerType::Msix),
+            new_typed_installer(Architecture::X64, InstallerType::Exe),
+            new_typed_installer(Architecture::Arm64, InstallerType::Zip),
+        ]);
+        let mut flattened = manifest.clone();
+        flattened.flatten();
+
+        manifest.optimize();
+
+        // Tools such as winget-create would give a root value to the other installers too
+        assert_eq!(manifest, flattened);
+        // A ZIP still has its own nested type
+        assert_eq!(
+            manifest
+                .installers
+                .iter()
+                .map(Installer::effective_installer_type)
+                .collect::<Vec<_>>(),
+            [
+                Some(InstallerType::Msix),
+                Some(InstallerType::Exe),
+                Some(InstallerType::Exe)
+            ]
+        );
+    }
+
+    #[rstest]
+    #[case::exe_and_msi(InstallerType::Exe, InstallerType::Msi)]
+    #[case::msix_and_appx(InstallerType::Msix, InstallerType::Appx)]
+    fn optimize_reverses_flatten_with_types_that_use_the_same_fields(
+        #[case] first: InstallerType,
+        #[case] second: InstallerType,
+    ) {
+        let mut manifest = new_manifest_with_typed_fields([
+            new_typed_installer(Architecture::X86, first),
+            new_typed_installer(Architecture::X64, second),
+        ]);
+        manifest.optimize();
+        let optimized = manifest.clone();
+        assert!(manifest.product_code.is_some() || manifest.package_family_name.is_some());
+
+        manifest.flatten();
+        assert_ne!(manifest, optimized);
+        manifest.optimize();
+
+        assert_eq!(manifest, optimized);
+    }
+
+    #[test]
+    fn optimize_does_not_give_an_msix_the_old_product_code() {
+        let product_code = |code: &str| Some(code.parse().unwrap());
+        let mut manifest = InstallerManifest {
+            product_code: product_code("Contoso 1"),
+            installers: [
+                new_typed_installer(Architecture::X86, InstallerType::Exe),
+                new_typed_installer(Architecture::X64, InstallerType::Msix),
+                new_typed_installer(Architecture::Arm64, InstallerType::Exe),
+            ]
+            .into(),
+            ..new_manifest()
+        };
+
+        manifest.flatten();
+        for installer in &mut manifest.installers {
+            if installer.r#type == Some(InstallerType::Exe) {
+                installer.product_code = product_code("Contoso 2");
+            }
+        }
+        manifest.optimize();
+
+        assert_eq!(manifest.product_code, None);
+        assert_eq!(
+            manifest
+                .installers
+                .iter()
+                .map(|installer| installer.product_code.clone())
+                .collect::<Vec<_>>(),
+            [product_code("Contoso 2"), None, product_code("Contoso 2")]
+        );
+    }
+
+    #[rstest]
+    fn optimize_removes_what_validation_rejects_on_an_installer(
+        #[values(
+            InstallerType::Msix,
+            InstallerType::Appx,
+            InstallerType::Pwa,
+            InstallerType::Font
+        )]
+        installer_type: InstallerType,
+        #[values(false, true)] with_exe: bool,
+    ) {
+        let with_entry = |architecture, r#type| Installer {
+            product_code: Some("Contoso".parse().unwrap()),
+            apps_and_features_entries: [new_entry(None)].into(),
+            ..new_typed_installer(architecture, r#type)
+        };
+        let other_type = if with_exe {
+            InstallerType::Exe
+        } else {
+            installer_type
+        };
+        let mut manifest = InstallerManifest {
+            installers: [
+                with_entry(Architecture::X86, installer_type),
+                with_entry(Architecture::X64, other_type),
+            ]
+            .into(),
+            ..new_manifest()
+        };
+
+        manifest.optimize();
+
+        assert_eq!(manifest.product_code, None);
+        assert!(manifest.apps_and_features_entries.is_empty());
+        assert_eq!(typed_fields(&manifest.installers[0]), [false; 5]);
+        assert_eq!(
+            typed_fields(&manifest.installers[1]),
+            [false, false, with_exe, with_exe, false]
+        );
+    }
+
+    #[test]
+    fn optimize_keeps_a_family_name_on_an_exe() {
+        // WinGet's validation only warns about it, and uses it
+        let exe = |architecture, family_name: &str| Installer {
+            package_family_name: Some(family_name.parse().unwrap()),
+            ..new_typed_installer(architecture, InstallerType::Exe)
+        };
+        let installers = BoundedVec::from([
+            exe(Architecture::X86, "Contoso.App_8wekyb3d8bbwe"),
+            exe(Architecture::X64, "Contoso.App_8wekyb3d8bbwe"),
+        ]);
+        let mut manifest = InstallerManifest {
+            installers: installers.clone(),
+            ..new_manifest()
+        };
+
+        manifest.optimize();
+
+        // An EXE without an MSIX entry wouldn't inherit it from the root
+        assert_eq!(manifest.package_family_name, None);
+        assert_eq!(
+            manifest
+                .installers
+                .iter()
+                .map(|installer| &installer.package_family_name)
+                .collect::<Vec<_>>(),
+            installers
+                .iter()
+                .map(|installer| &installer.package_family_name)
+                .collect::<Vec<_>>()
         );
     }
 }

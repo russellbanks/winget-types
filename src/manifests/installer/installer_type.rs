@@ -46,6 +46,26 @@ impl InstallerType {
             Self::Font => "font",
         }
     }
+
+    /// Returns whether WinGet expects this type to add an Apps & Features entry, which it finds by
+    /// its product code.
+    pub(super) const fn uses_apps_and_features_entries(self) -> bool {
+        match self {
+            Self::Msi
+            | Self::Exe
+            | Self::Inno
+            | Self::Nullsoft
+            | Self::Wix
+            | Self::Burn
+            | Self::Portable => true,
+            Self::Msix | Self::Appx | Self::Pwa | Self::Zip | Self::Font => false,
+        }
+    }
+
+    /// Returns whether WinGet finds a package installed with this type by its package family name.
+    pub(super) const fn uses_package_family_name(self) -> bool {
+        matches!(self, Self::Msix | Self::Appx)
+    }
 }
 
 impl AsRef<str> for InstallerType {
