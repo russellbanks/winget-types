@@ -325,8 +325,13 @@ Entries marked **Breaking** may need changes in code that uses this crate.
   ([#48](https://github.com/russellbanks/winget-types/pull/48))
 - `InstallerManifest::optimize` inherits root values as WinGet does. An installer that sets any
   dependency replaces all the root dependencies, while each switch, each return code list and each
-  installation metadata value is inherited on its own.
-  ([#34](https://github.com/russellbanks/winget-types/pull/34))
+  installation metadata value is inherited on its own. The product code, Apps & Features entries,
+  package family name and nested installer fields are only inherited by the installer types that use
+  them, so an MSIX no longer gets the product code of an EXE. They only move to the root if every
+  installer uses them. A root value that no installer inherits is removed, as is a product code or
+  Apps & Features entry on an installer whose type can't have one, which WinGet's validation rejects.
+  ([#34](https://github.com/russellbanks/winget-types/pull/34),
+  [#103](https://github.com/russellbanks/winget-types/pull/103))
 - `Architecture::from_url` finds architectures in URL query parameters, such as `arch=x64`, and next
   to a `+` or a percent-escape, such as `%20x64%20`. It also recognizes `winarm64` as ARM64.
 - `Version` stores only its string, so it's 24 bytes instead of 224 and a version of up to 24 bytes
