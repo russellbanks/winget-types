@@ -2,7 +2,7 @@ use core::{fmt, str::FromStr};
 
 use thiserror::Error;
 
-use super::{DISALLOWED_CHARACTERS, version::Version};
+use super::{DISALLOWED_CHARACTERS, utils::is_reserved_name, version::Version};
 
 /// The version of a package, such as `1.2.3`.
 ///
@@ -25,6 +25,8 @@ pub enum PackageVersionError {
     InvalidCharacter(char),
     #[error("package version must not be empty")]
     Empty,
+    #[error("package version must not be a reserved name such as `..` or `CON`")]
+    Reserved,
     #[error(
         "package version must not have more than {} characters",
         PackageVersion::MAX_CHAR_LENGTH
@@ -40,9 +42,9 @@ impl PackageVersion {
     ///
     /// # Errors
     ///
-    /// Returns an `Err` if the `PackageVersion` is empty or only whitespace, more than 128
-    /// characters long, or contains a disallowed character (control or one of
-    /// [`DISALLOWED_CHARACTERS`]).
+    /// Returns an `Err` if the trimmed version is empty, more than 128 characters long, contains a
+    /// disallowed character (control or one of [`DISALLOWED_CHARACTERS`]), or is a name that
+    /// Windows reserves, such as `..` or `CON`.
     ///
     /// # Examples
     ///
@@ -59,11 +61,17 @@ impl PackageVersion {
     /// # }
     /// ```
     pub fn new<T: AsRef<str>>(version: T) -> Result<Self, PackageVersionError> {
-        let version = version.as_ref();
+        // `Version` trims whitespace, so only what's left of the version is checked
+        let version = version.as_ref().trim();
 
-        // `Version` trims whitespace, so nothing would be left of a version that's only whitespace
-        if version.trim().is_empty() {
+        if version.is_empty() {
             return Err(PackageVersionError::Empty);
+        }
+
+        // WinGet uses the version in the names of files and folders, where `..` is the parent folder
+        // https://github.com/microsoft/winget-cli/blob/v1.30.320/src/AppInstallerCommonCore/Manifest/ManifestValidation.cpp#L166-L183
+        if is_reserved_name(version) {
+            return Err(PackageVersionError::Reserved);
         }
 
         let char_count = version.chars().try_fold(0, |char_count, char| {
@@ -86,8 +94,9 @@ impl PackageVersion {
     ///
     /// # Safety
     ///
-    /// The package version must not be empty or only whitespace, be more than 128 characters long,
-    /// or contain a disallowed character (control, or one of [`DISALLOWED_CHARACTERS`]).
+    /// The trimmed version must not be empty, be more than 128 characters long, contain a
+    /// disallowed character (control, or one of [`DISALLOWED_CHARACTERS`]), or be a name that Windows
+    /// reserves, such as `..` or `CON`.
     #[inline]
     pub unsafe fn new_unchecked<T: AsRef<str>>(version: T) -> Self {
         Self(Version::new(version))
@@ -215,6 +224,47 @@ mod tests {
             PackageVersion::new(version),
             Err(PackageVersionError::Empty)
         );
+    }
+
+    #[rstest]
+    fn trims_whitespace(
+        #[values(" 1.2.3 ", "\t1.2.3", "1.2.3\r\n", "\u{3000}1.2.3")] version: &str,
+    ) {
+        assert_eq!(PackageVersion::new(version).unwrap().as_str(), "1.2.3");
+    }
+
+    #[test]
+    fn counts_characters_once_trimmed() {
+        let version = "1".repeat(PackageVersion::MAX_CHAR_LENGTH);
+
+        assert_eq!(
+            PackageVersion::new(format!(" {version} "))
+                .unwrap()
+                .as_str(),
+            version
+        );
+    }
+
+    /// Only the whitespace around a version is trimmed.
+    #[test]
+    fn control_character_inside_package_version() {
+        assert_eq!(
+            PackageVersion::new("1.2\t3"),
+            Err(PackageVersionError::InvalidCharacter('\t'))
+        );
+    }
+
+    #[rstest]
+    fn reserved_package_version(#[values("..", " .. ", "..1", "CON", "nul.1")] version: &str) {
+        assert_eq!(
+            PackageVersion::new(version),
+            Err(PackageVersionError::Reserved)
+        );
+    }
+
+    #[rstest]
+    fn dots_in_package_version(#[values(".1.21.0", "1..2", "1..")] version: &str) {
+        assert_eq!(PackageVersion::new(version).unwrap().as_str(), version);
     }
 
     #[test]

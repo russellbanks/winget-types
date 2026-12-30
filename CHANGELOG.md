@@ -425,6 +425,13 @@ Entries marked **Breaking** may need changes in code that uses this crate.
   whitespace is trimmed, so it returned an empty package version before, which couldn't be read back
   from a manifest.
   ([#89](https://github.com/russellbanks/winget-types/pull/89))
+- `PackageVersion::new` trims the whitespace around a version before checking it, as deserializing
+  one does. It counted that whitespace towards the 128 characters and rejected a tab or line break
+  around the version before.
+  ([#104](https://github.com/russellbanks/winget-types/pull/104))
+- `PackageIdentifier::new` and `PackageVersion::new` reject names that Windows reserves, such as `CON`
+  and `..`, as WinGet's validation does. Both are used as file or folder names.
+  ([#104](https://github.com/russellbanks/winget-types/pull/104))
 - `PortableCommandAlias` trims the whitespace around it, as WinGet does. The whitespace was kept but
   not counted before, so an alias could be written to a manifest with more than the 40 characters
   that the manifest schema allows.

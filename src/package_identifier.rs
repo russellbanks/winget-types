@@ -3,7 +3,7 @@ use core::{fmt, str::FromStr};
 use compact_str::CompactString;
 use thiserror::Error;
 
-use super::DISALLOWED_CHARACTERS;
+use super::{DISALLOWED_CHARACTERS, utils::is_reserved_name};
 
 /// The unique identifier for a given package.
 ///
@@ -42,6 +42,8 @@ pub enum PackageIdentifierError {
         PackageIdentifier::MAX_PARTS
     )]
     InvalidPartCount,
+    #[error("package identifier must not have a reserved name such as `CON` as its first part")]
+    Reserved,
 }
 
 impl PackageIdentifier {
@@ -65,6 +67,8 @@ impl PackageIdentifier {
     /// 3. Is more than 128 characters long
     /// 4. Has a part more than 32 characters long
     /// 5. Contains a disallowed character (control, whitespace, or one of [`DISALLOWED_CHARACTERS`])
+    /// 6. Does not have between 2 and 8 parts
+    /// 7. Has a name that Windows reserves as its first part, such as `CON`
     pub fn new<T: AsRef<str> + Into<CompactString>>(
         identifier: T,
     ) -> Result<Self, PackageIdentifierError> {
@@ -114,6 +118,12 @@ impl PackageIdentifier {
             return Err(PackageIdentifierError::InvalidPartCount);
         }
 
+        // WinGet uses the whole identifier in the names of files and folders
+        // https://github.com/microsoft/winget-cli/blob/v1.30.320/src/AppInstallerCommonCore/Manifest/ManifestValidation.cpp#L166-L183
+        if is_reserved_name(identifier_str) {
+            return Err(PackageIdentifierError::Reserved);
+        }
+
         Ok(Self(identifier.into()))
     }
 
@@ -128,6 +138,8 @@ impl PackageIdentifier {
     /// 3. Be more than 128 characters long
     /// 4. Have a part more than 32 characters long
     /// 5. Contain a disallowed character (control, whitespace, or one of [`DISALLOWED_CHARACTERS`])
+    /// 6. Have fewer than 2 or more than 8 parts
+    /// 7. Have a name that Windows reserves as its first part, such as `CON`
     #[must_use]
     #[inline]
     pub unsafe fn new_unchecked<T: Into<CompactString>>(identifier: T) -> Self {
@@ -310,6 +322,24 @@ mod tests {
             "a..b".parse::<PackageIdentifier>(),
             Err(PackageIdentifierError::EmptyPart)
         );
+    }
+
+    #[rstest]
+    fn reserved_package_identifier(
+        #[values("CON.App", "nul.App", "Com1.App.Beta")] identifier: &str,
+    ) {
+        assert_eq!(
+            identifier.parse::<PackageIdentifier>(),
+            Err(PackageIdentifierError::Reserved)
+        );
+    }
+
+    /// WinGet uses the whole identifier as a name, so only the first part can make it reserved.
+    #[rstest]
+    fn reserved_name_later_in_package_identifier(
+        #[values("Contoso.CON", "Contoso.Aux.App", "Contoso.App.1")] identifier: &str,
+    ) {
+        assert!(identifier.parse::<PackageIdentifier>().is_ok());
     }
 
     #[cfg(feature = "serde")]
