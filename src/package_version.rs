@@ -139,6 +139,8 @@ impl PackageVersion {
 
     /// Finds the closest version to this version from a given list of package versions.
     ///
+    /// See [`Version::closest`] for how the closest version is chosen.
+    ///
     /// # Examples
     ///
     /// ```

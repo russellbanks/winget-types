@@ -2,7 +2,7 @@ mod part;
 
 use alloc::{borrow::Cow, string::String};
 use core::{
-    cmp::{Ordering, Reverse},
+    cmp::Ordering,
     convert::Infallible,
     fmt,
     hash::{Hash, Hasher},
@@ -10,7 +10,7 @@ use core::{
 };
 
 use compact_str::CompactString;
-use itertools::Itertools;
+use itertools::{EitherOrBoth, Itertools};
 use part::VersionPart;
 
 /// A version with no restrictions on convention.
@@ -114,7 +114,11 @@ impl Version {
 
     /// Finds the closest version to this version from a given list of versions.
     ///
-    /// No other version in the list is between this version and the closest one.
+    /// No other version in the list is between this version and the closest one. If there are
+    /// versions on both sides, the closest is the one with the smaller difference, where a part
+    /// counts for more than all the parts after it. Out of `1.9.9` and `3.0.0`, the closest to
+    /// `2.0.0` is `1.9.9`, but out of `1.0.0` and `2.0.0`, the closest to `1.9.9` is `1.0.0`. If
+    /// both are equally close, the higher version is returned.
     ///
     /// As `latest` is greater than every other version and `unknown` is less, the closest to
     /// `latest` is the greatest version and the closest to `unknown` is the least. Neither is the
@@ -136,52 +140,63 @@ impl Version {
         I: IntoIterator<Item = &'iter T>,
         &'iter T: Into<&'iter Self>,
     {
-        // The closest version is always next to this one in order, so it's either the highest of the
-        // lower versions or the lowest of the others
+        // Unless the list has this version, the closest is next to it in order, so it's either the
+        // highest of the lower versions or the lowest of the higher ones
         let mut lower = None::<&T>;
         let mut higher = None::<&T>;
 
         for version in versions {
-            if version.into() < self {
-                if lower.is_none_or(|lower| version.into() > lower.into()) {
+            match version.into().cmp(self) {
+                Ordering::Equal => return Some(version),
+                Ordering::Less if lower.is_none_or(|lower| version.into() > lower.into()) => {
                     lower = Some(version);
                 }
-            } else if higher.is_none_or(|higher| version.into() < higher.into()) {
-                higher = Some(version);
+                Ordering::Greater if higher.is_none_or(|higher| version.into() < higher.into()) => {
+                    higher = Some(version);
+                }
+                _ => {}
             }
         }
 
         match (lower, higher) {
-            (Some(lower), Some(higher))
-                if self.similarity(lower.into()) > self.similarity(higher.into()) =>
-            {
+            (Some(lower), Some(higher)) if self.is_closer_to_lower(lower.into(), higher.into()) => {
                 Some(lower)
             }
             _ => higher.or(lower),
         }
     }
 
-    /// Returns how many parts two versions have in common before the first that differs, and then
-    /// how far apart the numbers of that part are.
-    ///
-    /// `latest` and `unknown` have no parts to compare, so they aren't similar to any version.
-    fn similarity(&self, other: &Self) -> Option<(usize, Reverse<u64>)> {
-        if [self, other]
-            .iter()
-            .any(|version| version.is_latest() || version.is_unknown())
-        {
-            return None;
+    /// Returns true if this version is closer to a lower version than to a higher one.
+    fn is_closer_to_lower(&self, lower: &Self, higher: &Self) -> bool {
+        // `unknown` and `latest` have no parts to compare, so any other version is closer
+        if lower.is_unknown() {
+            return false;
+        }
+        if higher.is_latest() {
+            return true;
         }
 
+        self.differences(lower)
+            .zip_longest(higher.differences(self))
+            .map(EitherOrBoth::or_default)
+            .find(|(to_lower, to_higher)| to_lower != to_higher)
+            .is_some_and(|(to_lower, to_higher)| to_lower < to_higher)
+    }
+
+    /// Subtracts each part of a lower version from the same part of this one.
+    ///
+    /// The text after a number can't be subtracted, so each number comes with whether the parts
+    /// differ at all.
+    fn differences(&self, lower: &Self) -> impl Iterator<Item = (i128, bool)> {
         self.parts()
-            .zip_longest(other.parts())
+            .zip_longest(lower.parts())
             .map(|pair| pair.or(VersionPart::DEFAULT, VersionPart::DEFAULT))
-            .enumerate()
-            .find(|(_, (part, other_part))| part != other_part)
-            .map(|(index, (part, other_part))| {
-                (index, Reverse(part.number.abs_diff(other_part.number)))
+            .map(|(part, lower_part)| {
+                (
+                    i128::from(part.number) - i128::from(lower_part.number),
+                    part != lower_part,
+                )
             })
-            .or(Some((usize::MAX, Reverse(0))))
     }
 }
 
@@ -538,6 +553,19 @@ mod tests {
     #[case("1.0-alpha", &["1.0-rc", "1.0-beta"], "1.0-beta")]
     #[case("1.0-alpha", &["1.0", "1.0-beta"], "1.0-beta")]
     #[case("1.0-rc", &["1.0-alpha", "1.0-beta"], "1.0-beta")]
+    // The first part that differs does so by the same amount on both sides, so later parts decide
+    #[case("2.0.0", &["1.9.9", "3.0.0"], "1.9.9")]
+    #[case("2", &["1.9", "3"], "1.9")]
+    #[case("1.3.0", &["1.2.9", "1.4.0"], "1.2.9")]
+    #[case("1.3.0", &["1.2.0", "1.4.1"], "1.2.0")]
+    #[case("1.3.4", &["1.2.9", "1.4.0"], "1.2.9")]
+    #[case("1.3.5", &["1.2.9", "1.4.0"], "1.4.0")]
+    #[case("1.0-beta.3", &["1.0-alpha.9", "1.0-rc.1"], "1.0-alpha.9")]
+    #[case("2.0", &["1.18446744073709551615", "3.0"], "1.18446744073709551615")]
+    // Later parts don't outweigh an earlier one
+    #[case("1.9.9", &["1.0.0", "2.0.0"], "1.0.0")]
+    #[case("2.0", &["1.0-beta", "2.99"], "2.99")]
+    #[case("1.0", &["1.0-beta", "1.0.1"], "1.0.1")]
     // `latest` is greater than every other version
     #[case("latest", &["1.0", "9.0", "9.5", "unknown"], "9.5")]
     #[case("latest", &["9.0", "LATEST"], "LATEST")]

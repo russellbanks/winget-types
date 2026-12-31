@@ -476,7 +476,8 @@ Entries marked **Breaking** may need changes in code that uses this crate.
   ([#102](https://github.com/russellbanks/winget-types/pull/102))
 - `Version::closest` and `PackageVersion::closest` never skip a version that is nearer in order. If
   several versions first differed at the same part and by the same amount, the first in the list or
-  the highest pre-release was returned, such as `1.3.9` instead of `1.3.0` for `1.2.3`. `latest` and
+  the highest pre-release was returned, such as `1.3.9` instead of `1.3.0` for `1.2.3`. Later parts
+  are now compared too, so the closest to `2.0.0` is `1.9.9` instead of `3.0.0`. `latest` and
   `unknown` were also read as version 0. They're now the greatest and the least version, as in
   comparisons.
   ([#105](https://github.com/russellbanks/winget-types/pull/105))
