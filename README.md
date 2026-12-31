@@ -17,7 +17,7 @@ Add this to your `Cargo.toml`, with the `serde` feature to read and write manife
 
 ```toml
 [dependencies]
-winget-types = { version = "0.6", features = ["serde"] }
+winget-types = { version = "0.7", features = ["serde"] }
 ```
 
 Then read a manifest with any serde YAML crate, such as [`yaml_serde`](https://crates.io/crates/yaml_serde):
@@ -47,7 +47,7 @@ For `no_std`, turn off the default features:
 
 ```toml
 [dependencies]
-winget-types = { version = "0.6", default-features = false, features = ["serde"] }
+winget-types = { version = "0.7", default-features = false, features = ["serde"] }
 ```
 
 ## License
