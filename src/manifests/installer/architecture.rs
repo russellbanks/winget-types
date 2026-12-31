@@ -1,6 +1,7 @@
 use core::{fmt, str::FromStr};
 
 use thiserror::Error;
+use url::Url;
 
 use super::VALID_FILE_EXTENSIONS;
 
@@ -26,7 +27,7 @@ pub struct ParseArchitectureError;
 
 const DELIMITERS: [u8; 12] = *b",/\\._-()?&=+";
 
-const ARCHITECTURES: [(&str, Architecture); 33] = [
+const ARCHITECTURES: [(&str, Architecture); 32] = [
     ("x86-64", Architecture::X64),
     ("x86_64", Architecture::X64),
     ("x64", Architecture::X64),
@@ -42,7 +43,6 @@ const ARCHITECTURES: [(&str, Architecture); 33] = [
     ("x32", Architecture::X86),
     ("32-bit", Architecture::X86),
     ("32bit", Architecture::X86),
-    ("win32", Architecture::X86),
     ("winx86", Architecture::X86),
     ("ia32", Architecture::X86),
     ("i386", Architecture::X86),
@@ -68,11 +68,31 @@ impl Architecture {
     /// Names such as `amd64`, `aarch64` and `i686` are recognized as well as the names a manifest
     /// uses, ignoring case. A name must have a delimiter such as `-`, `_`, `.` or `/`, or a
     /// percent-escape such as `%20`, on each side, or come straight before the file extension. If
-    /// several are found, the one furthest along the URL is used.
+    /// several are found, the one furthest along the URL is used. If no explicit architecture
+    /// matches, `win32` in the installer filename can indicate x86.
     ///
     /// Returns `None` if the URL doesn't name an architecture.
     #[must_use]
     pub fn from_url(url: &str) -> Option<Self> {
+        const LEGACY_ALIAS: &str = "win32";
+
+        let url = url.to_ascii_lowercase();
+        Self::from_url_with_aliases(&url, &ARCHITECTURES).or_else(|| {
+            if !url.contains(LEGACY_ALIAS) {
+                return None;
+            }
+
+            let parsed_url = Url::parse(&url).ok();
+            let filename = match &parsed_url {
+                Some(url) => url.path_segments()?.next_back(),
+                None => url.split(['?', '#']).next()?.rsplit(['/', '\\']).next(),
+            }?;
+
+            Self::from_url_with_aliases(filename, &[(LEGACY_ALIAS, Self::X86)])
+        })
+    }
+
+    fn from_url_with_aliases(url: &str, aliases: &[(&str, Self)]) -> Option<Self> {
         fn is_delimited_at(url_bytes: &[u8], start: usize, len: usize) -> bool {
             let is_escape =
                 |high: &u8, low: &u8| high.is_ascii_hexdigit() && low.is_ascii_hexdigit();
@@ -88,14 +108,12 @@ impl Architecture {
             })
         }
 
-        // Ignore the casing of the URL
-        let url = url.to_ascii_lowercase();
-
         let url_bytes = url.as_bytes();
 
         // Check for {delimiter}{architecture}{delimiter}
-        if let Some(arch) = ARCHITECTURES
-            .into_iter()
+        if let Some(arch) = aliases
+            .iter()
+            .copied()
             // For each architecture name/type pair, try to find delimited matches in the URL
             .filter_map(|(name, arch)| {
                 // Find all occurrences of this architecture name in the URL (from right to left)
@@ -120,7 +138,7 @@ impl Architecture {
 
         // If the architecture has not been found, check for {architecture}.{extension}
         for extension in VALID_FILE_EXTENSIONS {
-            for (arch_name, arch) in ARCHITECTURES {
+            for &(arch_name, arch) in aliases {
                 if url
                     .rfind(extension)
                     .and_then(|index| url[..index].strip_suffix('.'))
@@ -328,8 +346,8 @@ mod tests {
     #[rstest]
     fn x86_architectures_at_end(
         #[values(
-            "x86", "x32", "32-bit", "32bit", "win32", "winx86", "ia32", "i386", "i486", "i586",
-            "i686", "386", "486", "586", "686"
+            "x86", "x32", "32-bit", "32bit", "winx86", "ia32", "i386", "i486", "i586", "i686",
+            "386", "486", "586", "686"
         )]
         architecture: &str,
     ) {
@@ -342,8 +360,8 @@ mod tests {
     #[rstest]
     fn x86_architectures_delimited(
         #[values(
-            "x86", "x32", "32-bit", "32bit", "win32", "winx86", "ia32", "i386", "i486", "i586",
-            "i686", "386", "486", "586", "686"
+            "x86", "x32", "32-bit", "32bit", "winx86", "ia32", "i386", "i486", "i586", "i686",
+            "386", "486", "586", "686"
         )]
         architecture: &str,
         #[values(',', '/', '\\', '.', '_', '-', '(', ')', '+')] delimiter: char,
@@ -409,7 +427,6 @@ mod tests {
         "https://resource.ymcs.ylcloud.com/yiot-manager/api/v1/terminal/program/download/f35013ee8f2942a18d927ac8f6ea697a/1/Yealink+USB+Connect%28X86%29-1.41.12.0.msi",
         Architecture::X86
     )]
-    // `win32` has a delimiter on each side too, but `x64` is further along the URL
     #[case::escaped_space_after(
         "https://storage.googleapis.com/win-installers.admobilize.com/admobilize-viewer/admobilize-desktop-ui-2.1.3-win32-x64%20-%20winget.msi",
         Architecture::X64
@@ -461,8 +478,18 @@ mod tests {
         "https://github.com/xhcoding/sshpass-win32/releases/download/v1.0.7/sshpass.exe",
         None
     )]
-    #[case::filename_suffix("https://www.example.com/setupWIN32.exe", None)]
-    fn win32_is_not_an_architecture(#[case] url: &str, #[case] expected: Option<Architecture>) {
+    #[case::directory("https://example.com/downloads/win32/setup.exe", None)]
+    #[case::query("https://example.com/setup.exe?arch=win32", None)]
+    #[case::fragment("https://example.com/setup.exe#arch=win32", None)]
+    #[case::host("https://win32.example.com", None)]
+    #[case::legacy_archive("https://example.com/setup-win32.zip", Some(Architecture::X86))]
+    #[case::bare_legacy_archive("setup-win32.zip", Some(Architecture::X86))]
+    #[case::legacy_filename_suffix("https://example.com/setupWIN32.exe", Some(Architecture::X86))]
+    #[case::explicit_suffix(
+        "https://example.com/setup-win32-installerAMD64.exe",
+        Some(Architecture::X64)
+    )]
+    fn win32_filename_fallback(#[case] url: &str, #[case] expected: Option<Architecture>) {
         assert_eq!(Architecture::from_url(url), expected);
     }
 
