@@ -59,6 +59,16 @@ impl Version {
         version.split(Self::SEPARATOR).map(VersionPart::from)
     }
 
+    /// Pairs the parts of two versions. If one has fewer parts, the others are paired with `0`.
+    fn zip_parts<'a, 'b>(
+        &'a self,
+        other: &'b Self,
+    ) -> impl Iterator<Item = (VersionPart<'a>, VersionPart<'b>)> {
+        self.parts()
+            .zip_longest(other.parts())
+            .map(|pair| pair.or(VersionPart::DEFAULT, VersionPart::DEFAULT))
+    }
+
     /// Returns true if the version matches `latest` (case-insensitive).
     ///
     /// The latest version is always the greatest of any versions.
@@ -179,28 +189,26 @@ impl Version {
             return true;
         }
 
-        // How far apart two texts are is unknown, so if both sides differ by text in the same
-        // direction, they're equally close, and the parts after it don't matter
-        self.differences(lower)
-            .zip_longest(higher.differences(self))
+        self.difference(lower)
+            .zip_longest(higher.difference(self))
             .map(|pair| pair.or((0, Ordering::Equal), (0, Ordering::Equal)))
-            .find(|(to_lower, to_higher)| to_lower != to_higher || to_lower.1.is_ne())
+            .find(|(to_lower, to_higher)| to_lower != to_higher)
             .is_some_and(|(to_lower, to_higher)| to_lower < to_higher)
     }
 
     /// Subtracts each part of a lower version from the same part of this one.
     ///
-    /// The text after a number can't be subtracted, so it's compared instead.
-    fn differences(&self, lower: &Self) -> impl Iterator<Item = (i128, Ordering)> {
-        self.parts()
-            .zip_longest(lower.parts())
-            .map(|pair| pair.or(VersionPart::DEFAULT, VersionPart::DEFAULT))
+    /// The text after a number can't be subtracted, so it's compared instead. As that doesn't say
+    /// how far apart two texts are, the first text that differs is where the difference ends.
+    fn difference(&self, lower: &Self) -> impl Iterator<Item = (i128, Ordering)> {
+        self.zip_parts(lower)
             .map(|(part, lower_part)| {
                 (
                     i128::from(part.number) - i128::from(lower_part.number),
                     part.supplement.cmp(&lower_part.supplement),
                 )
             })
+            .take_while_inclusive(|(_, text)| text.is_eq())
     }
 }
 
@@ -311,13 +319,8 @@ impl Ord for Version {
                 (true, false) => Ordering::Less,
                 (false, true) => Ordering::Greater,
                 (false, false) => self
-                    .parts()
-                    .zip_longest(other.parts())
-                    .map(|pair| {
-                        let (part, other_part) =
-                            pair.or(VersionPart::DEFAULT, VersionPart::DEFAULT);
-                        part.cmp(&other_part)
-                    })
+                    .zip_parts(other)
+                    .map(|(part, other_part)| part.cmp(&other_part))
                     .find(|ordering| ordering.is_ne())
                     .unwrap_or(Ordering::Equal),
             },
