@@ -24,42 +24,54 @@ pub enum Architecture {
 #[non_exhaustive]
 pub struct ParseArchitectureError;
 
-const DELIMITERS: [u8; 12] = *b",/\\._-()?&=+";
+/// The characters that can be next to the name of an architecture within a part of a URL.
+const DELIMITERS: [u8; 7] = *b",._-()+";
 
-const ARCHITECTURES: [(&str, Architecture); 33] = [
+/// The characters that separate the parts of a URL, such as its directories and query values.
+const PART_SEPARATORS: [char; 6] = ['/', '\\', '?', '&', '#', '='];
+
+/// The names of architectures in URLs, in order of priority.
+///
+/// If one part of a URL has several names, the first one in this list is used.
+const ARCHITECTURES: [(&str, Architecture); 34] = [
     ("x86-64", Architecture::X64),
     ("x86_64", Architecture::X64),
     ("x64", Architecture::X64),
-    ("64-bit", Architecture::X64),
-    ("64bit", Architecture::X64),
-    ("win64a", Architecture::Arm64),
-    ("winarm64", Architecture::Arm64),
-    ("win64", Architecture::X64),
     ("winx64", Architecture::X64),
     ("ia64", Architecture::X64),
     ("amd64", Architecture::X64),
+    ("win64a", Architecture::Arm64),
+    ("win64-arm", Architecture::Arm64),
+    ("winarm64", Architecture::Arm64),
+    ("arm64ec", Architecture::Arm64),
+    ("arm64", Architecture::Arm64),
+    ("aarch64", Architecture::Arm64),
+    // Before `x86`, for `x86-64bit`, but after `arm64`, as `win64` can mean any 64-bit Windows
+    ("64-bit", Architecture::X64),
+    ("64bit", Architecture::X64),
+    ("win64", Architecture::X64),
     ("x86", Architecture::X86),
     ("x32", Architecture::X86),
     ("32-bit", Architecture::X86),
     ("32bit", Architecture::X86),
-    ("win32", Architecture::X86),
     ("winx86", Architecture::X86),
     ("ia32", Architecture::X86),
     ("i386", Architecture::X86),
     ("i486", Architecture::X86),
     ("i586", Architecture::X86),
     ("i686", Architecture::X86),
+    ("neutral", Architecture::Neutral),
+    // This can mean Windows rather than an architecture, as in `win32-arm64`
+    ("win32", Architecture::X86),
+    // After the names above, as `arm` can be what a compiler builds for rather than what it runs on
+    ("arm", Architecture::Arm),
+    ("armv7", Architecture::Arm),
+    ("aarch", Architecture::Arm),
+    // These can be part of a version number
     ("386", Architecture::X86),
     ("486", Architecture::X86),
     ("586", Architecture::X86),
     ("686", Architecture::X86),
-    ("arm64ec", Architecture::Arm64),
-    ("arm64", Architecture::Arm64),
-    ("aarch64", Architecture::Arm64),
-    ("arm", Architecture::Arm),
-    ("armv7", Architecture::Arm),
-    ("aarch", Architecture::Arm),
-    ("neutral", Architecture::Neutral),
 ];
 
 impl Architecture {
@@ -67,21 +79,24 @@ impl Architecture {
     ///
     /// Names such as `amd64`, `aarch64` and `i686` are recognized as well as the names a manifest
     /// uses, ignoring case. A name must have a delimiter such as `-`, `_`, `.` or `/`, or a
-    /// percent-escape such as `%20`, on each side, or come straight before the file extension. If
-    /// several are found, the one furthest along the URL is used.
+    /// percent-escape such as `%20`, on each side, or come straight before the file extension.
+    ///
+    /// If several parts of the URL name an architecture, such as a directory and the file name, the
+    /// last of them is used. If that part has several names, they have an order of priority. For
+    /// example, `win32` often only means Windows, so `app-x86_64-pc-win32.msi` is x64.
     ///
     /// Returns `None` if the URL doesn't name an architecture.
     #[must_use]
     pub fn from_url(url: &str) -> Option<Self> {
-        fn is_delimited_at(url_bytes: &[u8], start: usize, len: usize) -> bool {
+        fn is_delimited_at(part: &[u8], start: usize, len: usize) -> bool {
             let is_escape =
                 |high: &u8, low: &u8| high.is_ascii_hexdigit() && low.is_ascii_hexdigit();
 
-            (match &url_bytes[..start] {
+            (match &part[..start] {
                 [] => true,
                 [.., b'%', high, low] if is_escape(high, low) => true,
                 [.., delimiter] => DELIMITERS.contains(delimiter),
-            }) && (match &url_bytes[start + len..] {
+            }) && (match &part[start + len..] {
                 [] => true,
                 [b'%', high, low, ..] if is_escape(high, low) => true,
                 [delimiter, ..] => DELIMITERS.contains(delimiter),
@@ -91,30 +106,16 @@ impl Architecture {
         // Ignore the casing of the URL
         let url = url.to_ascii_lowercase();
 
-        let url_bytes = url.as_bytes();
-
-        // Check for {delimiter}{architecture}{delimiter}
-        if let Some(arch) = ARCHITECTURES
-            .into_iter()
-            // For each architecture name/type pair, try to find delimited matches in the URL
-            .filter_map(|(name, arch)| {
-                // Find all occurrences of this architecture name in the URL (from right to left)
-                url.rmatch_indices(name)
-                    // Find the first (rightmost) occurrence that is properly delimited
-                    .find(|&(index, _)| is_delimited_at(url_bytes, index, name.len()))
-                    // If found, return a tuple of (name, arch_type, index) for comparison
-                    .map(|(index, _)| (name, arch, index))
-            })
-            // Select the best match based on position and specificity
-            .max_by_key(|(name, _, index)| {
-                (
-                    *index,     // Primary: prefer matches found later in the URL
-                    name.len(), // Secondary: prefer longer names (e.g., x86_64 over x86)
-                )
-            })
-            // Extract just the architecture type from the winning match
-            .map(|(_, arch, _)| arch)
-        {
+        // Check each part of the URL for {delimiter}{architecture}{delimiter}, from last to first
+        if let Some(arch) = url.rsplit(PART_SEPARATORS).find_map(|part| {
+            ARCHITECTURES
+                .into_iter()
+                .find(|(name, _)| {
+                    part.match_indices(name)
+                        .any(|(index, _)| is_delimited_at(part.as_bytes(), index, name.len()))
+                })
+                .map(|(_, arch)| arch)
+        }) {
             return Some(arch);
         }
 
@@ -409,7 +410,7 @@ mod tests {
         "https://resource.ymcs.ylcloud.com/yiot-manager/api/v1/terminal/program/download/f35013ee8f2942a18d927ac8f6ea697a/1/Yealink+USB+Connect%28X86%29-1.41.12.0.msi",
         Architecture::X86
     )]
-    // `win32` has a delimiter on each side too, but `x64` is further along the URL
+    // `win32` has a delimiter on each side too, but `x64` has priority over it
     #[case::escaped_space_after(
         "https://storage.googleapis.com/win-installers.admobilize.com/admobilize-viewer/admobilize-desktop-ui-2.1.3-win32-x64%20-%20winget.msi",
         Architecture::X64
@@ -450,6 +451,96 @@ mod tests {
         #[case] expected: Option<Architecture>,
     ) {
         assert_eq!(Architecture::from_url(url), expected);
+    }
+
+    #[rstest]
+    #[case::x86_64_and_win32(
+        "https://github.com/VirtusLab/scala-cli/releases/download/v1.15.0/scala-cli-x86_64-pc-win32.msi",
+        Architecture::X64
+    )]
+    #[case::arm64_and_win32(
+        "https://download.racket-lang.org/releases/8.14/installers/racket-8.14-arm64-win32-cs.exe",
+        Architecture::Arm64
+    )]
+    #[case::win32_and_arm64(
+        "https://prod.download.desktop.kiro.dev/releases/stable/win32-arm64/signed/1.4.121/kiro-ide-1.4.121-stable-win32-arm64.exe",
+        Architecture::Arm64
+    )]
+    #[case::win64_and_aarch64(
+        "https://github.com/ghostery/user-agent-desktop/releases/download/2023-07-21/Ghostery-2023.6.en-US.win64-aarch64.installer-stub.exe",
+        Architecture::Arm64
+    )]
+    #[case::win64_and_arm(
+        "https://downloads.sourceforge.net/midi-router-client/midi-router-client-2.46.0-win64-ARM.exe",
+        Architecture::Arm64
+    )]
+    #[case::win32_and_win64(
+        "https://downloads.dell.com/FOLDER15013494M/2/Dell-Command-Update-for-Win32_WYJ59_WIN64_5.7.2_A00.EXE",
+        Architecture::X64
+    )]
+    #[case::win64_and_x86(
+        "https://github.com/FreeFem/FreeFem-sources/releases/download/v4.14/FreeFem++-4.14-win64-x86-26jan.exe",
+        Architecture::X64
+    )]
+    #[case::win32_and_neutral(
+        "https://www.example.com/App.Win32_1.0.0.0_neutral__8wekyb3d8bbwe.msix",
+        Architecture::Neutral
+    )]
+    #[case::x86_and_64bit(
+        "https://cdn.mysql.com//Downloads/MySQL-Shell/mysql-shell-8.4.0-windows-x86-64bit.msi",
+        Architecture::X64
+    )]
+    // Compilers that run on x86 or x64 and build for ARM
+    #[case::arm_and_win32(
+        "https://armkeil.blob.core.windows.net/developer/Files/downloads/gnu-rm/10.3-2021.10/gcc-arm-none-eabi-10.3-2021.10-win32.exe",
+        Architecture::X86
+    )]
+    #[case::i686_and_arm(
+        "https://armkeil.blob.core.windows.net/developer/Files/downloads/gnu/13.3.rel1/binrel/arm-gnu-toolchain-13.3.rel1-mingw-w64-i686-arm-none-eabi.exe",
+        Architecture::X86
+    )]
+    #[case::x86_64_and_arm(
+        "https://gitlab.arm.com/api/v4/projects/tooling%2Fgnu-toolchains-for-arm/packages/generic/gnu-toolchain/16.2.rel1/arm-gnu-toolchain-16.2.rel1-mingw-w64-x86_64-arm-none-eabi.msi",
+        Architecture::X64
+    )]
+    #[case::version_number_and_arm(
+        "https://www.example.com/app-1.0.386-arm.exe",
+        Architecture::Arm
+    )]
+    fn priority_in_the_same_part_of_a_url(#[case] url: &str, #[case] expected: Architecture) {
+        assert_eq!(Architecture::from_url(url), Some(expected));
+    }
+
+    #[rstest]
+    #[case::repository(
+        "https://github.com/libvips/build-win64-mxe/releases/download/v8.18.1/vips-dev-x86-all-8.18.1.zip",
+        Architecture::X86
+    )]
+    #[case::directory("https://www.example.com/x64/app-win32.exe", Architecture::X86)]
+    #[case::file_name("https://www.example.com/app-x64.exe?arch=x86", Architecture::X86)]
+    fn last_part_of_a_url_has_priority(#[case] url: &str, #[case] expected: Architecture) {
+        assert_eq!(Architecture::from_url(url), Some(expected));
+    }
+
+    #[rstest]
+    #[case::directory(
+        "https://download-installer.cdn.mozilla.net/pub/firefox/releases/115.0/win32/en-US/Firefox%20Setup%20115.0.exe"
+    )]
+    #[case::directory_name(
+        "https://sourceforge.net/projects/sdcc/files/sdcc-win32/4.2.0/sdcc-4.2.0-setup.exe"
+    )]
+    #[case::escaped_directory_name(
+        "https://sourceforge.net/projects/astrogrep/files/AstroGrep%20(Win32)/AstroGrep%20v4.4.7/AstroGrep_Setup_v4.4.7.exe/download"
+    )]
+    #[case::before_download(
+        "https://sourceforge.net/projects/foo/files/foo-1.0-win32.exe/download"
+    )]
+    #[case::query("https://www.example.com/setup.exe?arch=win32")]
+    #[case::file_name_in_query("https://www.example.com/download.php?file=setup-win32.exe")]
+    #[case::port_without_scheme("example.com:8080/setup-win32.exe")]
+    #[case::windows_path(r"C:\downloads\setup-win32.exe")]
+    fn win32_is_x86(#[case] url: &str) {
+        assert_eq!(Architecture::from_url(url), Some(Architecture::X86));
     }
 
     #[test]
