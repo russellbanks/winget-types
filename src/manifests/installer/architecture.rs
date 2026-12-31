@@ -452,6 +452,20 @@ mod tests {
         assert_eq!(Architecture::from_url(url), expected);
     }
 
+    #[rstest]
+    #[case::target_triple(
+        "https://www.example.com/scala-cli-x86_64-pc-win32.msi",
+        Some(Architecture::X64)
+    )]
+    #[case::repository_slug(
+        "https://github.com/xhcoding/sshpass-win32/releases/download/v1.0.7/sshpass.exe",
+        None
+    )]
+    #[case::filename_suffix("https://www.example.com/setupWIN32.exe", None)]
+    fn win32_is_not_an_architecture(#[case] url: &str, #[case] expected: Option<Architecture>) {
+        assert_eq!(Architecture::from_url(url), expected);
+    }
+
     #[test]
     fn win32_and_arm64_in_url() {
         assert_eq!(
