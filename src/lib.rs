@@ -21,7 +21,7 @@
 //!
 //! ```toml
 //! [dependencies]
-//! winget-types = { version = "0.6", features = ["serde"] }
+//! winget-types = { version = "0.7", features = ["serde"] }
 //! ```
 //!
 //! ```
