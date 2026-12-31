@@ -343,7 +343,6 @@ mod tests {
     use alloc::vec::Vec;
     use core::cmp::Ordering;
 
-    use itertools::Itertools;
     use rstest::rstest;
 
     use super::{
@@ -598,11 +597,15 @@ mod tests {
         .map(Version::new);
         assert!(versions.is_sorted());
 
-        for [low, middle, high] in versions.iter().array_combinations() {
-            assert_eq!(low.closest([middle, high]), Some(middle));
-            assert_eq!(low.closest([high, middle]), Some(middle));
-            assert_eq!(high.closest([middle, low]), Some(middle));
-            assert_eq!(high.closest([low, middle]), Some(middle));
+        for (index, middle) in versions.iter().enumerate() {
+            for low in &versions[..index] {
+                for high in &versions[index + 1..] {
+                    assert_eq!(low.closest([middle, high]), Some(middle));
+                    assert_eq!(low.closest([high, middle]), Some(middle));
+                    assert_eq!(high.closest([middle, low]), Some(middle));
+                    assert_eq!(high.closest([low, middle]), Some(middle));
+                }
+            }
         }
     }
 }
