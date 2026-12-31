@@ -69,7 +69,7 @@ impl Architecture {
     /// uses, ignoring case. A name must have a delimiter such as `-`, `_`, `.` or `/`, or a
     /// percent-escape such as `%20`, on each side, or come straight before the file extension. If
     /// several are found, the one furthest along the URL is used. If no explicit architecture
-    /// matches, `win32` in the installer filename can indicate x86.
+    /// matches, `win32` in a filename with a supported installer extension can indicate x86.
     ///
     /// Returns `None` if the URL doesn't name an architecture.
     #[must_use]
@@ -84,9 +84,16 @@ impl Architecture {
 
             let parsed_url = Url::parse(&url).ok();
             let filename = match &parsed_url {
-                Some(url) => url.path_segments()?.next_back(),
-                None => url.split(['?', '#']).next()?.rsplit(['/', '\\']).next(),
+                Some(url) if !url.cannot_be_a_base() || url.scheme().len() != 1 => {
+                    url.path_segments()?.next_back()
+                }
+                _ => url.split(['?', '#']).next()?.rsplit(['/', '\\']).next(),
             }?;
+
+            let (_, extension) = filename.rsplit_once('.')?;
+            if !VALID_FILE_EXTENSIONS.contains(&extension) {
+                return None;
+            }
 
             Self::from_url_with_aliases(filename, &[(LEGACY_ALIAS, Self::X86)])
         })
@@ -478,12 +485,17 @@ mod tests {
         "https://github.com/xhcoding/sshpass-win32/releases/download/v1.0.7/sshpass.exe",
         None
     )]
+    #[case::repository_endpoint("https://github.com/xhcoding/sshpass-win32", None)]
     #[case::directory("https://example.com/downloads/win32/setup.exe", None)]
     #[case::query("https://example.com/setup.exe?arch=win32", None)]
     #[case::fragment("https://example.com/setup.exe#arch=win32", None)]
+    #[case::query_extension("https://example.com/setup-win32?file=download.exe", None)]
+    #[case::fragment_extension("https://example.com/setup-win32#download.exe", None)]
     #[case::host("https://win32.example.com", None)]
+    #[case::opaque_url("mailto:setup-win32.exe", None)]
     #[case::legacy_archive("https://example.com/setup-win32.zip", Some(Architecture::X86))]
     #[case::bare_legacy_archive("setup-win32.zip", Some(Architecture::X86))]
+    #[case::windows_drive_path(r"C:\downloads\setup-win32.exe", Some(Architecture::X86))]
     #[case::legacy_filename_suffix("https://example.com/setupWIN32.exe", Some(Architecture::X86))]
     #[case::explicit_suffix(
         "https://example.com/setup-win32-installerAMD64.exe",
