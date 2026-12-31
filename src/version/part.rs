@@ -82,12 +82,7 @@ impl Ord for VersionPart<'_> {
     fn cmp(&self, other: &Self) -> Ordering {
         self.number
             .cmp(&other.number)
-            .then_with(|| match (self.supplement.0, other.supplement.0) {
-                ("", "") => Ordering::Equal,
-                ("", _) => Ordering::Greater,
-                (_, "") => Ordering::Less,
-                _ => self.supplement.cmp(&other.supplement),
-            })
+            .then_with(|| self.supplement.cmp(&other.supplement))
     }
 }
 
@@ -132,7 +127,13 @@ impl PartialOrd for Supplement<'_> {
 }
 
 impl Ord for Supplement<'_> {
+    /// Compares the text, where no text is the greatest.
     fn cmp(&self, other: &Self) -> Ordering {
-        self.lowercase().cmp(other.lowercase())
+        match (self.0, other.0) {
+            ("", "") => Ordering::Equal,
+            ("", _) => Ordering::Greater,
+            (_, "") => Ordering::Less,
+            _ => self.lowercase().cmp(other.lowercase()),
+        }
     }
 }

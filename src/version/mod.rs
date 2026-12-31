@@ -2,7 +2,7 @@ mod part;
 
 use alloc::{borrow::Cow, string::String};
 use core::{
-    cmp::{Ordering, Reverse},
+    cmp::Ordering,
     convert::Infallible,
     fmt,
     hash::{Hash, Hasher},
@@ -11,7 +11,7 @@ use core::{
 
 use compact_str::CompactString;
 use itertools::Itertools;
-use part::{Supplement, VersionPart};
+use part::VersionPart;
 
 /// A version with no restrictions on convention.
 ///
@@ -57,6 +57,16 @@ impl Version {
         };
 
         version.split(Self::SEPARATOR).map(VersionPart::from)
+    }
+
+    /// Pairs the parts of two versions. If one has fewer parts, the others are paired with `0`.
+    fn zip_parts<'a, 'b>(
+        &'a self,
+        other: &'b Self,
+    ) -> impl Iterator<Item = (VersionPart<'a>, VersionPart<'b>)> {
+        self.parts()
+            .zip_longest(other.parts())
+            .map(|pair| pair.or(VersionPart::DEFAULT, VersionPart::DEFAULT))
     }
 
     /// Returns true if the version matches `latest` (case-insensitive).
@@ -114,6 +124,19 @@ impl Version {
 
     /// Finds the closest version to this version from a given list of versions.
     ///
+    /// No other version in the list is between this version and the closest one. If there are
+    /// versions on both sides, the closest is the one with the smaller difference, where a part
+    /// counts for more than all the parts after it. Out of `1.9.9` and `3.0.0`, the closest to
+    /// `2.0.0` is `1.9.9`, but out of `1.0.0` and `2.0.0`, the closest to `1.9.9` is `1.0.0`. If
+    /// both are equally close, the higher version is returned.
+    ///
+    /// The text after a number has an order but no size, so `1.0-alpha` and `1.0-rc` are equally
+    /// close to `1.0-beta`.
+    ///
+    /// As `latest` is greater than every other version and `unknown` is less, the closest to
+    /// `latest` is the greatest version and the closest to `unknown` is the least. Neither is the
+    /// closest to any other version, unless there's nothing else in the list.
+    ///
     /// # Examples
     ///
     /// ```
@@ -130,39 +153,62 @@ impl Version {
         I: IntoIterator<Item = &'iter T>,
         &'iter T: Into<&'iter Self>,
     {
-        #[derive(PartialEq, Eq, PartialOrd, Ord)]
-        struct DistanceKey<'supplement> {
-            // Prefer versions that diverge later
-            length_score: usize,
-            // Prefer smaller numerical differences
-            numerical_difference: u64,
-            // Prefer higher versions
-            total_order: Ordering,
-            // Reverse order: prefer higher supplements lexicographically
-            supplement_order: Reverse<Supplement<'supplement>>,
+        // Unless the list has this version, the closest is next to it in order, so it's either the
+        // highest of the lower versions or the lowest of the higher ones
+        let mut lower = None::<&T>;
+        let mut higher = None::<&T>;
+
+        for version in versions {
+            match version.into().cmp(self) {
+                Ordering::Equal => return Some(version),
+                Ordering::Less if lower.is_none_or(|lower| version.into() > lower.into()) => {
+                    lower = Some(version);
+                }
+                Ordering::Greater if higher.is_none_or(|higher| version.into() < higher.into()) => {
+                    higher = Some(version);
+                }
+                _ => {}
+            }
         }
 
-        // Find the version with the minimum 'distance'
-        versions.into_iter().min_by_key(|&other| {
-            self.parts()
-                .zip_longest(other.into().parts())
-                .map(|pair| pair.or(VersionPart::DEFAULT, VersionPart::DEFAULT))
-                .enumerate()
-                .find_map(|(index, (part, other_part))| {
-                    (part != other_part).then(|| DistanceKey {
-                        length_score: !index,
-                        numerical_difference: part.number.abs_diff(other_part.number),
-                        total_order: part.cmp(&other_part),
-                        supplement_order: Reverse(other_part.supplement),
-                    })
-                })
-                .unwrap_or(DistanceKey {
-                    length_score: 0,
-                    numerical_difference: 0,
-                    total_order: Ordering::Equal,
-                    supplement_order: Reverse(Supplement("")),
-                })
-        })
+        match (lower, higher) {
+            (Some(lower), Some(higher)) if self.is_closer_to_lower(lower.into(), higher.into()) => {
+                Some(lower)
+            }
+            _ => higher.or(lower),
+        }
+    }
+
+    /// Returns true if this version is closer to a lower version than to a higher one.
+    fn is_closer_to_lower(&self, lower: &Self, higher: &Self) -> bool {
+        // `unknown` and `latest` have no parts to compare, so any other version is closer
+        if lower.is_unknown() {
+            return false;
+        }
+        if higher.is_latest() {
+            return true;
+        }
+
+        self.difference(lower)
+            .zip_longest(higher.difference(self))
+            .map(|pair| pair.or((0, Ordering::Equal), (0, Ordering::Equal)))
+            .find(|(to_lower, to_higher)| to_lower != to_higher)
+            .is_some_and(|(to_lower, to_higher)| to_lower < to_higher)
+    }
+
+    /// Subtracts each part of a lower version from the same part of this one.
+    ///
+    /// The text after a number can't be subtracted, so it's compared instead. As that doesn't say
+    /// how far apart two texts are, the first text that differs is where the difference ends.
+    fn difference(&self, lower: &Self) -> impl Iterator<Item = (i128, Ordering)> {
+        self.zip_parts(lower)
+            .map(|(part, lower_part)| {
+                (
+                    i128::from(part.number) - i128::from(lower_part.number),
+                    part.supplement.cmp(&lower_part.supplement),
+                )
+            })
+            .take_while_inclusive(|(_, text)| text.is_eq())
     }
 }
 
@@ -273,13 +319,8 @@ impl Ord for Version {
                 (true, false) => Ordering::Less,
                 (false, true) => Ordering::Greater,
                 (false, false) => self
-                    .parts()
-                    .zip_longest(other.parts())
-                    .map(|pair| {
-                        let (part, other_part) =
-                            pair.or(VersionPart::DEFAULT, VersionPart::DEFAULT);
-                        part.cmp(&other_part)
-                    })
+                    .zip_parts(other)
+                    .map(|(part, other_part)| part.cmp(&other_part))
                     .find(|ordering| ordering.is_ne())
                     .unwrap_or(Ordering::Equal),
             },
@@ -314,7 +355,10 @@ mod tests {
 
     use rstest::rstest;
 
-    use super::{Supplement, Version, VersionPart};
+    use super::{
+        Version,
+        part::{Supplement, VersionPart},
+    };
 
     #[rstest]
     #[case("1.0", "1.0.0")]
@@ -509,11 +553,134 @@ mod tests {
     #[case("0.0.2", &["0.0.1", "0.0.3", "0.2.0"], "0.0.3")]
     #[case("999.999.999", &["999.999.998", "1000.0.0"], "999.999.998")]
     #[case("1.0", &["1.0-beta", "1.0-RC1"], "1.0-RC1")]
+    // Versions that differ at the same part, by the same amount
+    #[case("1.2.3", &["1.3.9", "1.3.0"], "1.3.0")]
+    #[case("1.2.3", &["1.3.0", "1.3.9"], "1.3.0")]
+    #[case("2.0.0", &["1.0.1", "1.9.0"], "1.9.0")]
+    #[case("1.0-alpha", &["1.0-rc", "1.0-beta"], "1.0-beta")]
+    #[case("1.0-alpha", &["1.0", "1.0-beta"], "1.0-beta")]
+    #[case("1.0-rc", &["1.0-alpha", "1.0-beta"], "1.0-beta")]
+    // The first part that differs does so by the same amount on both sides, so later parts decide
+    #[case("2.0.0", &["1.9.9", "3.0.0"], "1.9.9")]
+    #[case("2", &["1.9", "3"], "1.9")]
+    #[case("1.3.0", &["1.2.9", "1.4.0"], "1.2.9")]
+    #[case("1.3.0", &["1.2.0", "1.4.1"], "1.2.0")]
+    #[case("1.3.4", &["1.2.9", "1.4.0"], "1.2.9")]
+    #[case("1.3.5", &["1.2.9", "1.4.0"], "1.4.0")]
+    #[case("2.0", &["1.18446744073709551615", "3.0"], "1.18446744073709551615")]
+    // Later parts don't outweigh an earlier one
+    #[case("1.9.9", &["1.0.0", "2.0.0"], "1.0.0")]
+    #[case("2.0", &["1.0-beta", "2.99"], "2.99")]
+    #[case("1.0", &["1.0-beta", "1.0.1"], "1.0.1")]
+    // A pre-release is less than its release
+    #[case("2.0", &["1.0", "3.0-beta"], "3.0-beta")]
+    #[case("2.0", &["1.0-beta", "3.0"], "3.0")]
+    #[case("2.0-beta", &["1.0", "3.0"], "1.0")]
+    #[case("1.2.0", &["1.1.0", "1.3.0-beta"], "1.3.0-beta")]
+    #[case("1.5.0-beta.1", &["1.4.0", "1.6.0"], "1.4.0")]
+    #[case("2-beta", &["1", "3"], "1")]
+    // How far apart two texts are is unknown, so the parts after them don't matter
+    #[case("1.0-beta.3", &["1.0-alpha.9", "1.0-rc.1"], "1.0-rc.1")]
+    #[case("1.0-rc.1", &["1.0-alpha.9", "1.0"], "1.0")]
+    // `latest` is greater than every other version
+    #[case("latest", &["1.0", "9.0", "9.5", "unknown"], "9.5")]
+    #[case("latest", &["9.0", "LATEST"], "LATEST")]
+    #[case("1.0", &["latest", "3.0"], "3.0")]
+    #[case("0", &["latest", "3.0"], "3.0")]
+    // `unknown` is less than every other version
+    #[case("unknown", &["latest", "9.0", "1.5", "1.0"], "1.0")]
+    #[case("unknown", &["0", "UNKNOWN"], "UNKNOWN")]
+    #[case("1.0", &["unknown", "3.0"], "3.0")]
+    #[case("0", &["unknown", "3.0"], "3.0")]
+    // They're still found if there's nothing closer
+    #[case("1.0", &["unknown", "latest"], "latest")]
+    #[case("1.0", &["latest", "unknown"], "latest")]
+    #[case("1.0", &["unknown"], "unknown")]
     fn closest_version(#[case] version: &str, #[case] versions: &[&str], #[case] expected: &str) {
         let versions = versions.iter().map(Version::new).collect::<Vec<_>>();
         assert_eq!(
             Version::new(version).closest(&versions),
             Some(&Version::new(expected))
         );
+    }
+
+    fn versions_in_order() -> Vec<Version> {
+        let versions = [
+            "unknown",
+            "0",
+            "0.9",
+            "1.0-alpha",
+            "1.0-beta",
+            "1.0-beta.2",
+            "1.0-rc",
+            "1.0-rc.9",
+            "1.0",
+            "1.0.1",
+            "1.2.3",
+            "1.3.0",
+            "1.3.9",
+            "1.9.0",
+            "2.0-beta",
+            "2.0",
+            "3.0-beta",
+            "3.0",
+            "10",
+            "latest",
+        ]
+        .map(Version::new);
+        assert!(versions.is_sorted());
+
+        versions.into()
+    }
+
+    /// Of any three versions in order, the one in the middle is the closest to both of the others.
+    #[test]
+    fn closest_version_is_nearest_in_order() {
+        let versions = versions_in_order();
+
+        for (index, middle) in versions.iter().enumerate() {
+            for low in &versions[..index] {
+                for high in &versions[index + 1..] {
+                    assert_eq!(low.closest([middle, high]), Some(middle));
+                    assert_eq!(low.closest([high, middle]), Some(middle));
+                    assert_eq!(high.closest([middle, low]), Some(middle));
+                    assert_eq!(high.closest([low, middle]), Some(middle));
+                }
+            }
+        }
+    }
+
+    /// The closest version is still the closest if it's replaced by one that is nearer in order.
+    #[test]
+    fn closest_version_is_closest_when_nearer() {
+        let versions = versions_in_order();
+
+        for (index, version) in versions.iter().enumerate() {
+            let is_low_closest = |low: usize, high: usize| {
+                version.closest([&versions[low], &versions[high]]) == Some(&versions[low])
+            };
+
+            for low in 0..index {
+                for high in index + 1..versions.len() {
+                    if is_low_closest(low, high) {
+                        assert!(
+                            low + 1 == index || is_low_closest(low + 1, high),
+                            "{} is closer to {version} than {} is, but {} isn't",
+                            versions[low],
+                            versions[high],
+                            versions[low + 1],
+                        );
+                    } else {
+                        assert!(
+                            high - 1 == index || !is_low_closest(low, high - 1),
+                            "{} is closer to {version} than {} is, but {} isn't",
+                            versions[high],
+                            versions[low],
+                            versions[high - 1],
+                        );
+                    }
+                }
+            }
+        }
     }
 }
