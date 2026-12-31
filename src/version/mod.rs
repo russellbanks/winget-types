@@ -136,64 +136,52 @@ impl Version {
         I: IntoIterator<Item = &'iter T>,
         &'iter T: Into<&'iter Self>,
     {
-        #[derive(PartialEq, Eq, PartialOrd, Ord)]
-        struct DistanceKey<'version> {
-            // Prefer any other version to `unknown`, and then any other version to `latest`
-            is_unknown: bool,
-            is_latest: bool,
-            // Prefer versions that diverge later
-            length_score: usize,
-            // Prefer smaller numerical differences
-            numerical_difference: u64,
-            // Prefer the nearest version in order
-            position: Position<'version>,
-        }
+        // The closest version is always next to this one in order, so it's either the highest of the
+        // lower versions or the lowest of the others
+        let mut lower = None::<&T>;
+        let mut higher = None::<&T>;
 
-        // Prefer versions that aren't lower
-        #[derive(PartialEq, Eq, PartialOrd, Ord)]
-        enum Position<'version> {
-            // Prefer the lowest of the versions that aren't lower
-            NotLower(&'version Version),
-            // Prefer the highest of the lower versions
-            Lower(Reverse<&'version Version>),
-        }
-
-        let versions = versions.into_iter();
-
-        // `latest` and `unknown` have no parts to compare, only a place in the order of versions
-        if self.is_latest() {
-            return versions.min_by_key(|&other| Reverse(other.into()));
-        } else if self.is_unknown() {
-            return versions.min_by_key(|&other| other.into());
-        }
-
-        // Find the version with the minimum 'distance'
-        versions.min_by_key(|&other| {
-            let other = other.into();
-
-            // The index and numerical difference of the first part that differs, if any does
-            let difference = self
-                .parts()
-                .zip_longest(other.parts())
-                .map(|pair| pair.or(VersionPart::DEFAULT, VersionPart::DEFAULT))
-                .enumerate()
-                .find(|(_, (part, other_part))| part != other_part)
-                .map(|(index, (part, other_part))| {
-                    (index, part.number.abs_diff(other_part.number))
-                });
-
-            DistanceKey {
-                is_unknown: other.is_unknown(),
-                is_latest: other.is_latest(),
-                length_score: difference.map_or(0, |(index, _)| !index),
-                numerical_difference: difference.map_or(0, |(_, difference)| difference),
-                position: if other < self {
-                    Position::Lower(Reverse(other))
-                } else {
-                    Position::NotLower(other)
-                },
+        for version in versions {
+            if version.into() < self {
+                if lower.is_none_or(|lower| version.into() > lower.into()) {
+                    lower = Some(version);
+                }
+            } else if higher.is_none_or(|higher| version.into() < higher.into()) {
+                higher = Some(version);
             }
-        })
+        }
+
+        match (lower, higher) {
+            (Some(lower), Some(higher))
+                if self.similarity(lower.into()) > self.similarity(higher.into()) =>
+            {
+                Some(lower)
+            }
+            _ => higher.or(lower),
+        }
+    }
+
+    /// Returns how many parts two versions have in common before the first that differs, and then
+    /// how far apart the numbers of that part are.
+    ///
+    /// `latest` and `unknown` have no parts to compare, so they aren't similar to any version.
+    fn similarity(&self, other: &Self) -> Option<(usize, Reverse<u64>)> {
+        if [self, other]
+            .iter()
+            .any(|version| version.is_latest() || version.is_unknown())
+        {
+            return None;
+        }
+
+        self.parts()
+            .zip_longest(other.parts())
+            .map(|pair| pair.or(VersionPart::DEFAULT, VersionPart::DEFAULT))
+            .enumerate()
+            .find(|(_, (part, other_part))| part != other_part)
+            .map(|(index, (part, other_part))| {
+                (index, Reverse(part.number.abs_diff(other_part.number)))
+            })
+            .or(Some((usize::MAX, Reverse(0))))
     }
 }
 
