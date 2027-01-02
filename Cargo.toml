@@ -56,7 +56,7 @@ std = [
 time = ["dep:time"]
 
 [dev-dependencies]
-gix = { version = "0.91", default-features = false, features = [
+gix = { version = "0.92", default-features = false, features = [
     "blocking-http-transport-reqwest-rust-tls",
     "max-performance",
     "sha1"
